@@ -17,10 +17,16 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Get help | Tap the book for controls, camera tools and fullscreen where supported. |
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
 
-Performance is the default quality. If your phone has room for more detailed lighting, select Balanced or High. Local progress belongs to this browser and site. The standalone file, website, and desktop editions may have separate saves.
+## Ultra graphics
+
+Open the gear and choose **Graphics → Ultra**. The label shows the current 3D resolution. Ultra restores the desktop coat, dense grass and tree canopies, longer shadows, and higher resolution lake and puddle reflections. HDR lighting and reflections depend on browser support. The phone uses a lighter edge smoothing filter than the desktop renderer.
+
+Ultra adjusts the 3D resolution as you play. It reduces the pixel count when frames slow down and increases it after sustained smooth play. Under sustained load it also reduces distant foliage, shadow work and reflection detail. Text and touch controls stay sharp. The other three presets keep a fixed resolution. Select Performance to reduce battery use.
+
+The game remembers your choice. On a fresh save, it starts in Ultra if HDR render targets and 4096-pixel textures are available and the browser reports at least 4 GB of memory or no memory estimate. Other devices start in Performance. Local progress belongs to this browser and site. The standalone file, website, and desktop editions may have separate saves.
 
 ## Build and review
 
 From the repository root with Node.js 22 or later, run `npm ci`, then `node mobile/build.mjs`. The build uses the same game source, models, sound, and collision logic as the desktop alpha. Phone-specific input, graphics and menu changes apply during bundling. Both `docs/index.html` for GitHub Pages and `mobile/out/Mosslight-Mobile.html` for releases contain the entire game in one file.
 
-Run `node --test mobile/gestures.test.mjs` to check the input handlers. Start `node mobile/test-server.mjs`, then open [the local preview](http://127.0.0.1:47037/) or [the interaction checks](http://127.0.0.1:47037/check). The checks use an isolated save and simulated pointer events. They do not measure physical phone performance.
+Run `node --test mobile/*.test.mjs` to check the input handlers, quality selection and adaptive resolution. Start `node mobile/test-server.mjs`, then open [the local preview](http://127.0.0.1:47037/) or [the interaction checks](http://127.0.0.1:47037/check). The checks use an isolated save and simulated pointer events. They do not measure physical phone performance.

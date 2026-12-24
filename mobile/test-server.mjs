@@ -84,6 +84,20 @@ async function exercise(){
 
   await click('#ml-settings')
   await until(()=>visible('#settings[open]'),'settings dialog')
+  const preset=async name=>{
+   const option='#settings input[name=quality][value='+name+']'
+   await click(option)
+   assert($(option).checked&&JSON.parse(localStorage.getItem('phone.mosslight.options.v1')).quality===name,'Preset persistence')
+   assert(!fault&&$('#world').height>0,'Rendering '+name)
+   return $('#world').width
+  }
+  const low=await preset('performance'),balanced=await preset('balanced'),high=await preset('high')
+  assert(low<balanced&&balanced<high,'Fixed preset resolutions')
+  const ultra=await preset('ultra')
+  assert(ultra>low&&$('#note-quality').textContent.includes('Adaptive resolution'),'Ultra resolution')
+  assert($('#note-quality').textContent.includes(ultra+' × '+$('#world').height),'Adaptive resolution readout')
+  assert(!$('#opt-reflections').disabled||$('#note-reflections').textContent.includes('Unavailable'),'Reflection support')
+  pass('Ultra & presets')
   for(const index of [0,1,2]){
    const selector='#settings nav [data-section="'+index+'"]'
    await click(selector)

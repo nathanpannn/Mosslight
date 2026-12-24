@@ -30,13 +30,23 @@ function mobile(path,source){
   replace("from './hud.js'","from '../mobile/phone.js'")
   replace('const ui=makeHud(hud,g)','const ui=makeHud(hud,g,stage,interact,sound.start,()=>{painted=""})')
   replace('antialias:true','antialias:false')
-  replace('Math.min(devicePixelRatio||1,1.6,2310/Math.max(w,h))','Math.min(devicePixelRatio||1,2,1632/Math.max(w,h),Math.sqrt(1550000/(w*h)))')
-  replace('window.localStorage','mobileStore(window.localStorage)')
-  s="import {mobileStore} from '../mobile/phone.js'\n"+s
+  s="import {mobileStore} from '../mobile/phone.js'\nimport {detail,prepareDevice,attachQuality} from '../mobile/quality.js'\nimport {preferences} from './preferences.js'\n"+s
+  // Read the saved tier before generating meshes and textures.
+  replace(/ let store=null\s+if\(!qa\)\{try\{store=window.localStorage\}catch\{\}\}/,'')
+  replace('const scene=new T.Scene()',[
+   'let store=null; if(!qa){try{store=mobileStore(window.localStorage)}catch{}}',
+   'prepareDevice(renderer)',
+   "detail.set(preferences(store).options.quality==='ultra',false,1)",
+   'const scene=new T.Scene()'
+  ].join('\n'))
+  replace('const settings=makeSettings','const quality=attachQuality(renderer,g,sky,insideKey,distant)\n const settings=makeSettings')
+  replace("if(k==='quality'||k==='reset')resize(width,height)","if(k==='quality'||k==='reset'){resize(width,height);if(!g.inside)foliage.update(0,g.time,g.p)}")
+  replace(/  let dpi=qa[\s\S]+?(?=  camera\.aspect=w\/h)/,"  quality.resize(w,h)\n  if(g.panel==='settings')settings.sync()\n")
+  replace('const dt=clamp((now-last)','quality.frame(now);const dt=clamp((now-last)')
   replace(/ function grab\(\)[\s\S]+?(?= window.addEventListener\('resize')/,'')
   replace(/ window.addEventListener\('mousedown'[\s\S]+?(?= window.addEventListener\('blur')/,'')
   replace("window.addEventListener('blur',()=>{keys.clear();if(!g.panel)settings.open();sound.volume(false);painted=''})",
-   "document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();if(!g.panel)settings.open();sound.volume(false)}painted=''})")
+   "document.addEventListener('visibilitychange',()=>{quality.pause();if(document.hidden){keys.clear();if(!g.panel)settings.open();sound.volume(false)}painted=''})")
   replace('if(!state||painted!==state){','if(!document.hidden&&(!state||painted!==state)){')
   replace('if(!__QA__)boot()', 'if(!__QA__)requestAnimationFrame(()=>requestAnimationFrame(()=>boot()))')
   replace('g.keys.clear();g.panel=\'help\'',"g.keys.clear();ui.reset();if(!g.panel)g.panel='help'")
@@ -64,11 +74,18 @@ function mobile(path,source){
   s=s.replaceAll("'E   ","'")
  }
  if(path==='src/home.js')replace('E   Hide and seek','Hide and seek')
- if(path==='src/preferences.js')replace("quality:'high'","quality:'performance'")
+ if(path==='src/preferences.js'){
+  s="import {detail} from '../mobile/quality.js'\n"+s
+  replace('high:1}', 'high:1,ultra:1}')
+  replace("quality:'high'","get quality(){return detail.defaultQuality}")
+ }
  if(path==='src/settings.js'){
+  s="import {qualityLabel} from '../mobile/quality.js'\n"+s
   replace('Mouse and arrow key turn speed.','Adjust how fast the camera turns when you swipe.')
-  replace('67% resolution and simpler lighting.','Lower resolution for smoother play on phones.')
-  replace('Full resolution with cinematic lighting.','Highest phone resolution and cinematic lighting.')
+  replace("['performance','balanced','high']","['performance','balanced','high','ultra']")
+  replace(/textContent=\{high:[^\n]*\[options.quality\]/,'textContent=qualityLabel(g,hdr)')
+  replace('Choose Balanced or High to enable.','Choose Balanced, High or Ultra.')
+  replace('g.settings={open,close,quality,weather,panel}', 'g.settings={open,close,quality,weather,panel,sync}')
   replace('Controls & sound','Controls')
  }
  return s
