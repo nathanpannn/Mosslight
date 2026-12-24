@@ -1,5 +1,9 @@
 # Mosslight · Autumn trails
 
+**[Download the playable alpha](https://github.com/nathanpannn/Mosslight/releases/tag/v0.1.0-alpha)** · [Windows build guide](desktop/README.md)
+
+On Windows x64, double-click **Mosslight-v0.1.0-alpha-win-x64.exe** to play in its own window. Press **F11** to toggle fullscreen. The unsigned app uses Microsoft Edge WebView2 and keeps its own local save. For the browser edition, download **Mosslight.html** instead. Both editions work offline.
+
 Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware acceleration. Everything needed to play is in that one file. Reload the page if the game is already open. A key press or click enables sound.
 
 ## Your first walk
