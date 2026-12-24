@@ -173,20 +173,30 @@ export function boot(qa=false){
   if(stage.requestPointerLock&&!document.pointerLockElement)try{stage.requestPointerLock()?.catch(()=>g.message('Drag to look around'))}catch{}
  }
  window.addEventListener('resize',()=>resize())
+ // Some virtual keyboards send the key name without a physical scan code.
+ // Keep physical bindings on all layouts when a code is available.
+ function keyCode(e){
+  if(e.code&&e.code!=='Unidentified')return e.code
+  if(/^[a-z]$/i.test(e.key))return 'Key'+e.key.toUpperCase()
+  if(/^[0-9]$/.test(e.key))return 'Digit'+e.key
+  if(e.key===' ')return 'Space'
+  if(e.key==='Shift')return e.location===2?'ShiftRight':'ShiftLeft'
+  return e.key
+ }
  window.addEventListener('keydown',e=>{
+  const code=keyCode(e)
   if(g.panel==='settings'){
-   if(e.code==='Escape'){e.preventDefault();settings.close()}
+   if(code==='Escape'){e.preventDefault();settings.close()}
    return
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Tab'].includes(e.code))e.preventDefault()
-  if(e.code==='Escape')e.preventDefault()
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Tab','Escape'].includes(code))e.preventDefault()
   if(e.repeat)return
   sound.start()
-  if(!g.panel)keys.add(e.code)
-  interact(e.code)
+  if(!g.panel)keys.add(code)
+  interact(code)
  })
- window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('keyup',e=>keys.delete(keyCode(e)))
  window.addEventListener('contextmenu',e=>e.preventDefault())
  window.addEventListener('wheel',e=>{if(!g.panel)g.zoom=clamp(g.zoom+e.deltaY*.0052,g.inside?3.2:4.6,g.inside?7.25:14.6)},{passive:true})
  window.addEventListener('mousedown',e=>{
