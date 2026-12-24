@@ -1,31 +1,72 @@
-# Mosslight · Autumn trails
+# Mosslight · The Living Valley
 
-**[Download the playable alpha](https://github.com/nathanpannn/Mosslight/releases/tag/v0.1.0-alpha)** · [Windows build guide](desktop/README.md)
+[Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Get v0.2.0-alpha](https://github.com/nathanpannn/Mosslight/releases/tag/v0.2.0-alpha) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
 
-On Windows x64, double-click **Mosslight-v0.1.0-alpha-win-x64.exe** to play in its own window. Press **F11** to toggle fullscreen. The unsigned app uses Microsoft Edge WebView2 and keeps its own local save. For the browser edition, download **Mosslight.html** instead. Both editions work offline.
+On a phone, tap **Stories** to visit a new friend or **Items** for the inventory, crafting, farm plots, barber and Acorn Shop. Drag the paw stick to walk and swipe the scenery to look around. Open **Settings → Graphics → Ultra** for adaptive resolution. Progress stays in the current browser or app profile.
 
 Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware acceleration. Everything needed to play is in that one file. Reload the page if the game is already open. A key press or click enables sound.
 
+## Acorn Shop and Barber
+
+Press **Tab → Acorn Shop** immediately below **Barber**. You can also open **Inventory → Shop** or **U → Supplies & outfits → Acorn Shop**. Select clothes, hats, glasses or moustaches and use the turn buttons to check the fit. Look for the duck on the back of the rain jacket.
+
+- **Buy** once with 4–15 spirit seeds or one mountain acorn. The shop displays the unspent balance. Each of the seven mountain acorns pays for one item and stays on the quest tracker. You can use spirit seeds for every item. Chop trees and walk over the drops to earn more.
+- **Try in Barber** takes your purchase to the mirror. You can also open **Tab → Barber → Wardrobe** later. Choose one piece per category and press **Save look**. Closing the mirror with **Esc** leaves your saved outfit and purchases intact.
+- **None** removes one piece. **Take all off** removes all shop pieces. Press **Save look** to confirm. Hats cover hair, clips and the story hat. Clothes cover the story sash and scarf. Remove the covering piece to show the original again.
+
+## The Forgotten Spirits
+
+Press **U** or click **The Living Valley**. Choose **Track** for footprints or **Visit** for a shortcut to the next encounter. Press **E** to interact. You can switch stories at any time. **Return to valley guide** restores the original tutorial. The six stories can be completed in any order.
+
+- **Chihiro** needs cedar, mint and a steady hand to reopen the baths. Guests pay spirit coins every 90 seconds of play. Trade at the spirit market.
+- **No-Face** waits near the bridge. Gather reeds, build his cottage and weave cloth for your room.
+- **Haku** guards the river shrines. After recovering his memories, choose **Ride Haku** outdoors. Fly with **WASD**, ascend with **Space**, descend with **Shift**, land with **E** and visit Cloud Orchard with **U**.
+- **Sophie** unlocks a hat and scarf colours in **U → Supplies & outfits**. You can also give a favourite item to each friend.
+- **Calcifer** needs wood and a hot meal. Fish and catch stars by pressing **E** in the gold band. Use the furnace to forge lanterns.
+- **Howl** opens three realms through the colour door. Follow five rings on a flight through the hills. Land with **E** to retry. Finishing improves gliding.
+- **The Great Awakening** begins on Dreaming Peak after all six friendships. Visit the summit again through the journal to relight the festival.
+
+Ring the castle bell to board. Each new indoor area has a fixed overhead camera. Use **WASD** to move and **Tab** to leave. The coloured realms return to the castle first.
+
+After winning hide-and-seek, choose **U → Little Totoros**. **Roam freely** keeps Blue and White in the garden, **Follow me** brings them along outdoors and indoors, and **Hidden** hides them until you change the setting. Both participate in replays regardless of your choice. Your preference, story progress, friendships, supplies and clothing save in this browser.
+
 ## Your first walk
 
-1. **WASD** moves Totoro. Use the **arrows** or drag with the right mouse button to look around. Follow the paw prints to a crate and press **E** to break it. Step back and press **E** to regrow it. You keep the spirit seeds.
-2. Follow the prints across the bridge to Orchard House. Press **E** at the stone to wake the orchard spirit. Find Blue or White in the garden and press **E** to say hello. They walk their own routes around the house.
-3. Press **E** at the front porch to go inside. Explore the two floors using **M** for the floor plan. The staircase is in the central hall. **Z** switches to first person for tight spaces.
-4. When the prompt offers hide-and-seek, press **E**. One Totoro hides on each floor. Press **E** for a ten-second clue and trail, then **E** up close to tag a Totoro. Find both for 12 seeds. Use the actions menu to replay, leave or return mid-round.
-5. Head up Dreaming Peak. The prints guide you along the golden acorns. Press **E** to rest with the giant and **E** again to soar. Hold **Space** to glide.
-6. Awaken all five spirits and gather all seven acorns. The giant or the five awakened spirits unlock free wind calls. Complete all 11 chapters to earn 30 extra seeds. You can explore in any order.
+On a new save, a single tip shows the next control. Follow the gold outline and paw prints. **Skip tips** hides the instructions. Press **K** and then **E** to bring them back. If tracking a destination, the first **K**, **E** returns to the chapter.
+
+1. **WASD** moves Totoro. Use the **arrows** or drag with the right mouse button to look around. Follow the paw prints to a crate and **left-click** to break it. Wait for the glowing drop to land and move close to collect it. Step back and press **E** to regrow the crate. You keep the spirit seeds.
+2. **A little garden** introduces your first crop. Left-click a glowing berry bush, then hold the left mouse button at a tree. Collect the seed pouch and logs. Open **Crafting** in the bottom-right corner and choose **Craft 4 fences**. Close the menu and press **E** to preview a plot. Use **WASD** and the arrows to adjust a red preview. When it’s green, press **E** to place the plot. Plant with **E** or right-click the soil with a seed selected. Select the fence in slot **3** and right-click open ground to place one section. Use **E** at the plot to water, then harvest.
+3. Follow the prints across the bridge to Orchard House. Press **E** at the stone to wake the orchard spirit. Find Blue or White in the garden and press **E** to say hello. They walk their own routes around the house.
+4. Press **E** at the front porch to go inside. Explore the two floors using **M** for the floor plan. The staircase is in the central hall. **Z** switches to first person for tight spaces.
+5. When the prompt offers hide-and-seek, press **E**. One Totoro hides on each floor. Press **E** for a ten-second clue and trail, then **E** up close to tag a Totoro. Find both for 12 seeds. Use the actions menu to replay, leave or return mid-round.
+6. Head up Dreaming Peak. The prints guide you along the golden acorns. Press **E** to rest with the giant and **E** again to soar. Hold **Space** to glide.
+7. Awaken all five spirits and gather all seven acorns. The giant or the five awakened spirits unlock free wind calls. Complete all 12 chapters to earn 30 extra seeds. You can explore in any order.
+
+## Your garden and appearance
+
+- **Tab** opens Actions. Select **Inventory**, **Crafting**, **New farm plot**, **Barber** or **Acorn Shop** with the arrows and **E**, or click. These tools are available from the start. Use the **wheel**, press **1–9** or click a slot to select an item. Select the same slot again to hide the preview. Choose **Inventory** for the full grid. **Actions** and **Guide** are on the left.
+- **Right-click** to place one item at the cursor. Slot **1** places a glowing acorn, **2** places a log pile and **3** places a fence section. Slots **4–6** plant raspberry, blueberry or goldenberry seeds in an empty plot. Slots **7–9** place baskets of the corresponding fruit. Left-click decorations and fences to put them back in your hotbar.
+- In **Inventory**, click a raspberry, blueberry or goldenberry seed pouch and choose **Use seeds**. **Find bush** tracks the nearest matching plant. **Find a tree** tracks a source of wood. Move close to the dropped items to collect them. A bush gives 3 seeds and regrows after a minute of play once you step away. Each tree gives 4 wood and 4 spirit seeds.
+- **Farm plots** lists up to 12 plots, their location and growth. Use **Track plot** to return. Planting costs 1 seed. Fruit takes 32 seconds of play to ripen. Water or rain doubles growth speed. Each harvest gives 3 fruit and 1 seed. Menus pause growth. Select **Save garden lesson for later** to move on to other adventures.
+- **4 wood** makes **4 individual fence sections**. Aim at clear, dry ground within 7 m. Green means the section will fit. Red means something is in the way or the ground is unsuitable. Aim at the top or side of an end post. A gold ring and **Snapped to post** show where the next section will join. Press **Z** to rotate in 45° steps around that post, then right-click to add the section. Two rings mark a gap you can close with one piece. Either section can be picked up without removing the shared post from its neighbor. Fences work anywhere suitable outdoors, even without a plot.
+- Old fence kits convert to four sections each. Older circular fences stay in place. Stand near one and choose **Tab → Pack old fence** to recover four sections. Empty plots can be packed up after removing any old circular fence. **Esc** cancels plot placement.
+- **Barber** previews the classic look and three umbrella looks. Try different coats, hairstyles and accessories. Rotate the model and use **Save look** to keep your changes. **Esc** discards an unsaved preview. Totoro puts the umbrella away indoors and during actions such as chopping, gliding and swimming.
 
 ## Controls
 
-**E** always performs the shown action. When nothing is in reach, E opens a list. Use **Tab** or click **…** beside a prompt for other choices. Choose with **W / S** or **↑ / ↓**, then confirm with **E**. You can also click an action directly.
+**Left-click** breaks objects. **E** handles interactions and confirmations. When nothing is in reach, E opens a list. Use **Tab** or click **…** beside a prompt for other choices. Choose with **W / S** or **↑ / ↓**, then confirm with **E**. You can also click an action directly.
 
 | Key | Use |
 | --- | --- |
 | WASD, Shift | Walk, swim and sprint |
-| Arrows, right drag | Turn the camera. Right click requests mouse capture where supported. |
-| Wheel, C | Zoom and recenter the camera |
+| Arrows, right drag | Turn the camera. Middle-click requests mouse capture where supported. |
+| Wheel, 1–9 | Select an item on the hotbar. Number keys still choose destinations on the map. |
+| Right-click | Place the selected item or plant the selected seeds in an empty plot. |
+| Z | Rotate a fence outdoors or switch camera view indoors. |
+| Shift + wheel, C | Zoom and recenter the camera |
 | Space | Jump, leap from water or hold to glide |
-| E | Use a nearby object, talk, tag, regrow, ride the wind or confirm a choice. Hold E on a tough object for repeated hits. Press E in midair for a ground pound. |
+| E | Use a nearby object, talk, tag, regrow, ride the wind or confirm a choice. |
+| Left mouse button | Retrieve a placed item or break a nearby object. Hold for repeated hits on the same target. Click in midair for a ground pound. |
 | Esc | Close the active panel or open Settings. Release mouse capture to pause. |
 | K | Check the quest journal. E returns to chapter guidance if following a custom destination. Otherwise E toggles quest hints. |
 | M | Choose a destination with ↑ / ↓ and E. A sleeping spirit sets a trail. An awakened one allows travel. Indoors, use ↑ / ↓ to change floors. |
@@ -46,14 +87,14 @@ High and Balanced use a half-float HDR lighting pass on compatible hardware. The
 
 ## Valley and saves
 
-Orchard House contains 13 furnished spaces across two floors. The other landmarks have exteriors. The valley spans about 308 m, with 453 breakable trees, crates, rocks, crystals and fence sections. Buildings, bridges, lanterns, ground and indoor furniture stay intact.
+Orchard House contains 13 furnished spaces across two floors. The bathhouse, cottage, moving castle, sunken shrine, three coloured realms and Cloud Orchard have separate explorable areas. The valley spans about 308 m, with 495 breakable objects including 42 wild berry bushes, trees, crates, rocks, crystals and fence sections. Buildings, bridges, lanterns, ground and indoor furniture stay intact.
 
-The game remembers quest milestones, the best hide-and-seek time, awakened spirits, mountain acorns, the summit encounter, broken objects, seeds and settings in browser storage. You restart in the meadow. A round in progress, the current room visit count and your exact position last for the current session. Moving the file or changing browsers may create a separate save.
+The game remembers quest milestones, the best hide-and-seek time, awakened spirits, mountain acorns, the summit encounter, broken objects, uncollected drops, seeds, fruit, wood, the selected hotbar slot, plots, crop growth, individual fence sections, placed decorations, appearance and settings in browser storage. You restart in the meadow. A round in progress, the current room visit count and your exact position last for the current session. Moving the file or changing browsers may create a separate save.
 
 ## Source and tests
 
-The models were built procedurally using the supplied character, house and landscape references. Environmental recordings and effects were generated with Sound. Three.js is bundled under its MIT license.
+The models were built procedurally using the supplied character, house and landscape references. The story journal displays portraits from the supplied images. Environmental recordings and effects were generated with Sound. Three.js is bundled under its MIT license. The illustrated menus and tutorial use Fraunces and Nunito. Both fonts and their SIL Open Font Licenses are embedded for offline play.
 
-Use Node.js 22 or newer. Run `npm ci`, then `npm test` and `npm run build`. For a local WebGL review, run `node build.mjs --qa` followed by `node qa/server.mjs`. Open `http://127.0.0.1:47027/` for the test route or `http://127.0.0.1:47027/play` for the release. The test route refreshes the named files under `qa/captures`. Stop the server after the review.
+Use Node.js 22 or newer. Run `npm ci`, then `npm test` and `npm run build`. For a local WebGL review, run `node build.mjs --qa` followed by `node qa/server.mjs`. Open `http://127.0.0.1:47027/` for the test route or `http://127.0.0.1:47027/play` for the release. The test route refreshes the named files under `qa/captures`. Use `node qa/server.mjs --garden` for a separate set in `qa/garden`. Run `node qa/server.mjs --woodland` and open `http://127.0.0.1:47030/` to refresh the placement and interface review in `qa/woodland`. Use `node qa/server.mjs --valley` on port 47031 for the story and companion review under `qa/valley`. Use `node qa/server.mjs --shop` on port 47032 for the full route including shop and wardrobe checks under `qa/shop`. Stop the test server after the review.
 
-[Gallery](Gallery.html) · [Review notes](QA.md) · [Automated tests](qa/test-results.txt) · [Live checks](qa/captures/report.json)
+[Gallery](Gallery.html) · [Review notes](QA.md) · [Automated tests](qa/test-results.txt) · [Mobile build and playtests](mobile/README.md#build-and-review)
