@@ -64,7 +64,7 @@ export function makeReflection(lake,u,pool=false) {
     return true;
   }
 
-  function prepare(renderer,camera) {
+  function prepare(renderer,camera,high) {
     camera.updateWorldMatrix(true,false);
     mirror.position.setFromMatrixPosition(camera.matrixWorld);
     const y=pool?u.planeY.value:0;
@@ -80,9 +80,9 @@ export function makeReflection(lake,u,pool=false) {
     worldToClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(worldToClip);
     renderer.getDrawingBufferSize(size);
-    const scale=Math.min(.5,1024/size.x,576/size.y);
+    const scale=high?Math.min(.667,1344/size.x,756/size.y):Math.min(.5,1024/size.x,576/size.y);
     if(pool){
-      const s=Math.min(.43,896/size.x,540/size.y);
+      const s=high?Math.min(.55,1088/size.x,612/size.y):Math.min(.43,896/size.x,540/size.y);
       target.setSize(Math.max(1,Math.round(size.x*s)),Math.max(1,Math.round(size.y*s)));
     }else if(!crop(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale))))return false;
 
@@ -103,8 +103,8 @@ export function makeReflection(lake,u,pool=false) {
   }
 
   let drawing=false;
-  return function renderMirror(renderer,scene,camera) {
-    if(drawing||!lake.visible||!prepare(renderer,camera))return;
+  return function renderMirror(renderer,scene,camera,high=false) {
+    if(drawing||!lake.visible||!prepare(renderer,camera,high))return;
     const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel();
     const shadows=renderer.shadowMap,auto=shadows.autoUpdate,dirty=shadows.needsUpdate,xr=renderer.xr.enabled;
     drawing=true;lake.visible=false;

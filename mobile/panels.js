@@ -8,7 +8,7 @@ const art = new WeakMap()
 export function valleyArt(g) {
   if (!art.has(g)) art.set(g, [])
   const season = g.options.season
-  return art.get(g)[season] ??= atlas(g, !season)
+  return art.get(g)[season] ??= atlas(g, season)
 }
 
 const drawings = {

@@ -281,6 +281,7 @@ export function makeRain(scene,terrain,noiseTex){
   }
  }
  function update(dt,g,camera){
+  if(g.options?.season===2){root.visible=false;return}
   const storm=clamp(g.rain||0,0,1),wet=clamp(g.wet||0,0,1)
   root.visible=storm>.001||wet>.001
   if(!root.visible)return

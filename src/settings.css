@@ -43,6 +43,8 @@
 #settings output{min-width:45px;text-align:right;font-variant-numeric:tabular-nums;color:var(--rust);font-weight:800}
 #settings .pills{background:var(--oat);display:flex;padding:4px;border-radius:13px;flex-shrink:0}
 #settings .pills label{position:relative}
+#settings [data-key="season"] .pills span{padding-inline:9px}
+@media(max-width:430px){#settings [data-key="season"] .pills{display:grid;grid-template-columns:1fr 1fr}}
 #settings .pills input{position:absolute;opacity:0;inset:0;width:100%;height:100%}
 #settings .pills span{display:block;color:var(--muted);font-size:14px;text-align:center;border-radius:10px;padding:8px 14px}
 #settings .pills label:hover span{color:var(--rust)}

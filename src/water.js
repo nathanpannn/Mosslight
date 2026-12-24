@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {bridges,river,PI,TAU,V,rng} from './land.js'
 import {makeReflection} from './reflection.js'
+import {caustics,waterLight} from './waterLight.js'
 
 // Stream, lake and cascade share the same palette, wind noise and waterline.
 const vshader=`
@@ -20,7 +21,7 @@ const shared=`
  uniform float night;
  float band(float d, float w){return 1.-smoothstep(.0,w,abs(d));}
 `
-const lakeShader=shared+`
+const lakeShader=shared+caustics+`
  uniform sampler2D mirrorMap;
  uniform mat4 mirrorVP;
  uniform vec2 mirrorPixel;
@@ -74,6 +75,9 @@ const lakeShader=shared+`
      water=mix(water,light*vec3(.866,.968,.989),visibility);
      sunVisible=.23+.77*smoothstep(.47,1.38,lum);
    }
+   vec2 bend=texture2D(field,p*.026+tick*vec2(-.003,.008)).rg-.5;
+   float focus=focusLight(p,depth,bend)*(1.-fresnel)*(1.-.89*flow.y);
+   water+=vec3(.27,.55,.43)*focus*(1.-.74*shadow)*detail;
    float glint=pow(max(0.,dot(reflect(-viewDir,normal),solar)),96.);
    float spark=smoothstep(.77,.96,(m.b+n.g)*.5)*smoothstep(.43,.68,n.r);
    water+=foam*((.63*glint+2.33*glint*glint)*sunVisible+spark*1.49*detail);
@@ -118,6 +122,7 @@ export function makeWater(scene,terrain,tex){
   const rng01=rng(9762),rnd=(a,b)=>a+(b-a)*rng01(),pick=a=>a[Math.floor(rng01()*a.length)];
   const solids=[],rails=[], u={tick:{value:0},field:{value:tex},player:{value:new V()},night:{value:0},solar:{value:new V()}};
   let lake,renderMirror;
+  Object.assign(u,waterLight(scene))
   u.mirrorMap={value:null};u.mirrorOn={value:0};
   u.mirrorVP={value:new T.Matrix4()};u.mirrorPixel={value:new T.Vector2()};
   for(const key of ['deep','shallow','foam','sky'])u[key]={value:new T.Color()};
@@ -391,20 +396,22 @@ export function makeWater(scene,terrain,tex){
     [0x205c8d,0x56bcae,0xffedd5,0xf8b99e,-.55,.167,-1],
     [0x062657,0x0b7796,0x83ccef,0x3d679a,.52,.39,-1]
   ];
-  function update(time,playerPos,mode=0,solar){
+  function update(time,playerPos,mode=0,solar,cloud=0){
     if(mode!==current){
       const [a,b,c,d,x,y,z]=palettes[mode];
       u.deep.value.set(a);u.shallow.value.set(b);u.foam.value.set(c);u.sky.value.set(d);
       u.solar.value.set(x,y,z).normalize();u.night.value=Number(mode===2);current=mode;
     }
     if(solar)u.solar.value.copy(solar).normalize();
+    u.waterSun.value.copy(u.solar.value);u.waterTime.value=time;
+    u.waterPower.value=[1,.52,.015][mode]*(1-.9*cloud);
     u.tick.value=time;u.player.value.copy(playerPos);
   }
-  function reflect(renderer,world,camera,enabled){
+  function reflect(renderer,world,camera,enabled,high=false){
     u.mirrorOn.value=0;
     if(!enabled||typeof window==='undefined'||!renderer?.isWebGLRenderer||!camera?.isPerspectiveCamera)return;
     if(!renderMirror)renderMirror=makeReflection(lake,u);
-    renderMirror(renderer,world,camera);
+    renderMirror(renderer,world,camera,high);
   }
   update(0,new V(0,0,0),0);
   return {solids:solids.concat(rails),update,reflect};

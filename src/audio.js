@@ -1,17 +1,41 @@
 const sources=__SOUNDS__
-export function audioSystem(){
+export function audioSystem(makeContext=()=>new AudioContext()){
  let ctx,bg,master,fx,field,rain,filter,ready=false,audible=null
+ let score,season=-1,levelWanted=0,woodland
+ async function buffer(i){
+  const encoded=atob(sources[i]),data=new Uint8Array(encoded.length)
+  for(let n=0;n<data.length;n++)data[n]=encoded.charCodeAt(n)
+  return ctx.decodeAudioData(data.buffer)
+ }
+ // Decode only the selected recording. A fast second change invalidates the
+ // previous request before it can replace the current track.
+ let request=0
+ async function switchTrack(index){
+  season=index
+  const current=++request
+  try{
+   const take=await buffer(index+3)
+   if(request!==current)return
+   const now=ctx.currentTime,source=ctx.createBufferSource(),mix=ctx.createGain()
+   if(score){
+    score.mix.gain.setTargetAtTime(0,now,.21)
+    score.source.stop(now+1.55)
+   }
+   source.buffer=take;source.loop=true;mix.gain.value=0
+   source.connect(mix).connect(master)
+   score={source,mix};source.start()
+   mix.gain.setTargetAtTime(levelWanted,now,.44)
+   return source
+  }catch{if(current===request&&score)score.mix.gain.setTargetAtTime(0,ctx.currentTime,.2)}
+ }
  function start(){
   if(!window.AudioContext)return
   if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
-  ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination);master.gain.value=0
-  async function buffer(i){
-   const data=Uint8Array.from(atob(sources[i]),q=>q.charCodeAt(0))
-   return await ctx.decodeAudioData(data.buffer)
-  }
-  Promise.all([buffer(0),buffer(1),buffer(2)]).then(([birds,foley,shower])=>{
+  ctx=makeContext();master=ctx.createGain();master.connect(ctx.destination);master.gain.value=0
+  return Promise.all([buffer(0),buffer(1),buffer(2)]).then(([birds,foley,shower])=>{
    fx=foley;ready=true;bg=ctx.createBufferSource();bg.buffer=birds;bg.loop=true
-   field=ctx.createGain();field.gain.value=.5;bg.connect(field).connect(master);bg.start()
+   woodland=ctx.createBiquadFilter();woodland.type='lowpass'
+   field=ctx.createGain();field.gain.value=0;bg.connect(woodland).connect(field).connect(master);bg.start()
    const drops=ctx.createBufferSource();drops.buffer=shower;drops.loop=true
    filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=20000
    rain=ctx.createGain();rain.gain.value=0;drops.connect(filter).connect(rain).connect(master);drops.start()
@@ -30,12 +54,24 @@ export function audioSystem(){
  }
  let prev=''
  function weather(g){
-  const level=Math.round(g.rain*64)/64,stamp=String(level)+g.inside
-  if(!ready||prev===stamp)return
+  if(!ctx)return
+  const s=g.options.season,inside=!!(g.inside||g.valley?.zone),winter=s===2
+  const level=Math.round(g.rain*64)/64,stamp=[level,inside,s,g.mode,g.options.music].join('/')
+  if(prev===stamp)return
+  const time=ctx.currentTime
+  levelWanted=g.options.music*.007*(inside?.72:1)*(1-level*.25)
+  let changed
+  if(season!==s)changed=switchTrack(s)
+  else if(score)score.mix.gain.setTargetAtTime(levelWanted,time,.22)
+  if(!ready)return changed
   prev=stamp
-  field.gain.setTargetAtTime((1-.89*level)*(g.inside?.12:.5),ctx.currentTime,.27)
-  rain.gain.setTargetAtTime(level*(g.inside?.39:.76),ctx.currentTime,.22)
-  filter.frequency.setTargetAtTime(g.inside?2450:20000,ctx.currentTime,.18)
+  const woods=[.44,.53,.27,.65][s]*(inside?.23:1)*(g.mode===2?.36:1)
+  field.gain.setTargetAtTime((1-.77*level)*woods,time,.27)
+  bg.playbackRate.setTargetAtTime([.95,1,.83,1.055][s],time,.4)
+  woodland.frequency.setTargetAtTime(inside?1600:[7100,14300,1860,19000][s],time,.37)
+  rain.gain.setTargetAtTime(level*(inside?.39:.76)*(winter?.32:1),time,.22)
+  filter.frequency.setTargetAtTime(winter?680:inside?2450:20000,time,.18)
+  return changed
  }
  return {start,volume,trigger,weather}
 }

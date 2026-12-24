@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {paintedRelief} from './relief.js';
 
 // The valley's five landmarks. Each building is drawn in its own local frame.
 // Bake the static pieces together, keeping only the animated pivots separate.
@@ -40,8 +41,9 @@ function surfaceTexture(wood) {
 
 function supplies() {
   const wallMap=surfaceTexture(false), woodMap=surfaceTexture(true);
+  const woodDetail=paintedRelief(woodMap,true),wallDetail=paintedRelief(wallMap,false);
   const paint=(map,roughness,metalness=0)=>new T.MeshStandardMaterial({
-    vertexColors:true,map,roughness,metalness
+    vertexColors:true,map,roughness,metalness,...(map===woodMap?woodDetail:wallDetail)
   });
   return {
     clay:paint(wallMap,.92), wood:paint(woodMap,.85), copper:paint(wallMap,.46,.17),
@@ -900,8 +902,11 @@ export function makePlaces(scene,terrain) {
   });
   finish();
   let elapsed=0;
-  function update(dt,time){
+  function update(dt,time,mode=0,cloud=0){
     elapsed=Number.isFinite(time)?time:elapsed+dt;
+    // The painted lantern panes are already linear HDR emitters.
+    const radiance=[1.08,1.48,2.08][mode]+cloud*.32+Math.sin(elapsed*2.9)*.024;
+    mat.light.color.setRGB(radiance,radiance*.97,radiance*.96);
     for(const apply of animate)apply(elapsed);
   }
   update(0,0);

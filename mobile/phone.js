@@ -258,13 +258,13 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   if(!special)updateMap()
   const options=choices(g),primary=options[0]
   const canBreak=!special&&!g.rest&&!g.inside&&!g.swim&&!!(g.attention||!g.grounded)
-  const hit=canBreak&&(!g.grounded||['more','guideFarm'].includes(primary?.id)||
+  const hit=canBreak&&(!g.grounded||!primary||primary.id==='guideFarm'||
    (primary?.id==='restore'&&g.journal.current?.[0]!=='restore'))
   smash.hidden=!canBreak||hit
-  action.dataset.key=hit?'Mouse0':'KeyE'
+  action.dataset.key=hit?'Mouse0':primary||special?'KeyE':'Tab'
   jump.dataset.key=g.inside?'KeyZ':v.zone||f.placing?'Tab':'Space'
   more.dataset.key=v.flight?'ShiftLeft':'Tab'
-  more.hidden=!!(v.zone||f.placing||(!v.flight&&!hit&&(primary?.id==='more'||options.length<2)))
+  more.hidden=!!(v.zone||f.placing||(!v.flight&&!hit&&!primary))
   setButton(more,v.flight?'Down':'',v.flight?'down':'more',v.flight?'Descend':'More actions')
   if(v.flight)setButton(action,'Land','leaf','Land')
   else if(v.zone){
@@ -280,7 +280,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
    if(id==='stone'&&primary.label==='Fast travel')label='Travel'
    if(id==='door'&&g.inside)label='Exit'
    setButton(action,label,signs[id]||'hand',primary.label)
-  }
+  }else setButton(action,'Actions','hand','Actions')
   if(!v.zone)action.hidden=false
   if(v.flight)setButton(jump,'Up','up','Ascend')
   else if(v.zone)setButton(jump,'Exit','door','Exit area')

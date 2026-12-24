@@ -111,11 +111,16 @@ export function makeSky(scene,tex){
  for(let i=0;i<11;i++){
   const bird=new T.Mesh(wing,feather);scene.add(bird);birds.push({bird,a:random()*TAU,r:random()*31+22,y:17+random()*11})
  }
- let mode=-1,season=-1
+ let mode=-1,season=-1,month=-1
+ const snowDay={...skies[0],top:0x477bad,rim:0xe6efff,fog:0xc2daef,cloud:0xfffaff,sun:0xffe2c6,ambient:0xc2dcff,earth:0xa1b2c9,power:3.27,fill:1.58}
+ const blossomDay={...skies[0],top:0x3199cd,rim:0xffebdf,fog:0xb9d5df,cloud:0xfff4e7,sun:0xffe1c8,earth:0xffcbbd,power:4.3}
  const steel=new T.Color(0x48667f),pearl=new T.Color(0xadc6d4),silver=new T.Color(0xd1e6ec)
  function update(t,pos,camera,m,storm=0){
-  if(m!==mode||storm!==u.storm.value||season!==autumn.value){
-   mode=m;season=autumn.value;let sky=season&&m===0?harvest:skies[m];u.topC.value.set(sky.top);u.rimC.value.set(sky.rim);u.sunC.value.set(sky.sun);u.cloudC.value.set(sky.cloud)
+  const calendar=scene.userData.calendar?.value??(autumn.value?0:1)
+  if(m!==mode||storm!==u.storm.value||month!==calendar){
+   mode=m;season=autumn.value;month=calendar
+   const sky=m===0?[harvest,skies[0],snowDay,blossomDay][month]:skies[m]
+   u.topC.value.set(sky.top);u.rimC.value.set(sky.rim);u.sunC.value.set(sky.sun);u.cloudC.value.set(sky.cloud)
    u.solar.value.copy(season&&m===0?dawn:dirs[m]);u.night.value=m===2?1:0
    scene.fog.color.set(sky.fog);scene.fog.density=m===2?.0073:.00465
    sun.color.set(sky.sun);sun.intensity=sky.power;fill.color.set(sky.ambient);fill.groundColor.set(sky.earth);fill.intensity=sky.fill;rim.intensity=m===2?.15:.37
@@ -128,7 +133,7 @@ export function makeSky(scene,tex){
    fill.color.lerp(pearl,.65*storm);fill.groundColor.lerp(steel,.64*storm)
    fill.intensity*=.92+.36*storm;rim.intensity*=1-.56*storm
   }
-  scene.fog.density=(mode===2?.0073:season?.00405:.00465)*(1.-.39*ease(18,75,camera.position.y))+.0072*storm
+  scene.fog.density=(mode===2?.0073:season?.00405:month===2?.0063:.00465)*(1.-.39*ease(18,75,camera.position.y))+.0072*storm
   u.clock.value=t;dome.position.copy(camera.position)
   // Quantize the tracked region in the light's basis so shadows stay still
   // on the terrain while the camera moves through the valley.
@@ -141,6 +146,7 @@ export function makeSky(scene,tex){
    sun.target.position.addScaledVector(axis,Math.round(v/texel)*texel-v)
   }
   sun.position.copy(sun.target.position).addScaledVector(ray,105)
+  sun.shadow.radius=(mode===1?2.05:1.62)+.83*storm
   for(const {bird,a,r,y}of birds){
    let spin=a+t*.087;bird.position.set(Math.sin(spin)*r,y+Math.sin(t+a)*.72,-40+Math.cos(spin)*r*.76)
    bird.scale.set(.57,.38+.93*Math.sin(a+t*4.3),.87);bird.rotation.y=spin+PI/2;bird.rotation.z=.16*Math.sin(a+t*.42)

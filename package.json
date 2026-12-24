@@ -8,7 +8,7 @@
   "type": "module",
   "name": "mosslight",
   "scripts": {
-    "build": "node build.mjs",
-    "test": "node --test qa/*.test.mjs"
+    "build": "node build.mjs && node mobile/build.mjs",
+    "test": "node --test qa/*.test.mjs mobile/*.test.mjs"
   }
 }

@@ -148,11 +148,10 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  function action(id){
   if(g.panel&&g.panel!=='actions')return
   if(!g.inside)search()
-  const list=choices(g)
+  const list=id===undefined?choices(g):actionsForMenu(g)
   if(id===undefined)id=list[0]?.id
   if(g.panel==='actions'){keys.clear();g.panel=''}
   if(!id||!list.some(a=>a.id===id))return
-  if(id==='more')return actions()
   if(id==='book'||id==='companions'||id==='guest')return g.valley.open(id==='guest'?g.valley.near()?.key:id)
   if(id==='bag'||id==='barber'||id==='shop'||id==='craft')return g.satchel?.open(id)
   if(id==='guideFarm'){
@@ -210,7 +209,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    return
   }
   if(!g.panel&&key==='Escape'&&g.settings)return g.settings.open()
-  if(!g.panel&&key==='Tab'&&choices(g).length)return actions()
+  if(!g.panel&&key==='Tab'&&actionsForMenu(g).length)return actions()
   if(!g.panel&&key==='KeyE')return action()
   if(g.panel==='map'&&key==='KeyE')key='Enter'
   if(g.greeting&&!['KeyN','KeyE','KeyP','KeyV','KeyT','KeyY'].includes(key)){g.greeting=null;g.arm=null}

@@ -33,7 +33,7 @@ const roomSample=`
 // Moving rain threads on the far side of each window. Slow droplets slide
 // along the glass below the lattice, with refraction across the rounded lip.
 const rainGlass=`
- uniform float shower,seconds,memory;
+ uniform float shower,seconds,memory,frost;
  float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.00584))));}
  vec3 bead(vec2 p,float t){
   p.y+=t*.85;
@@ -51,7 +51,7 @@ const rainGlass=`
 `
 export function glassAndShade(scene,house){
  const feet={value:[new T.Vector3(),new T.Vector3(),new T.Vector3()]},roomShade={value:contactMap(house.blocks)}
- const rain={shower:{value:0},memory:{value:0},seconds:{value:0}}
+ const rain={shower:{value:0},memory:{value:0},seconds:{value:0},frost:{value:0}}
  scene.traverse(o=>{
   if(!o.isMesh)return
   const m=o.material
@@ -87,6 +87,14 @@ export function glassAndShade(scene,house){
       lines*=step(.31,col)*shower;
      }
      vec3 view=texture2D(map,v).rgb;
+     if(frost>.0){
+      vec2 side=min(v,1.-v);
+      float ice=1.-smoothstep(.012,.12,min(side.x,side.y)+.015*sin(v.x*52.+v.y*19.)-.03*grain(floor(v*390.)));
+      vec2 lane=v*vec2(16.,10.)+vec2(-.34,1.4)*seconds;
+      float seed=grain(floor(lane));
+      float flake=1.-smoothstep(.012,.066,length(fract(lane)-(.28+.43*seed)));
+      view=mix(view,vec3(.78,.91,1.),.19+ice*.52+flake*frost*.27);
+     }
      view=mix(view,vec3(.39,.52,.6),shower*.46);
      diffuseColor.rgb*=view+vec3(drops.z*.56+lines*.48);`)
    }
@@ -99,6 +107,8 @@ export function glassAndShade(scene,house){
    if(h)feet.value[i+1].set(h.x,h.level*4.8,h.z)
    else feet.value[i+1].set(-100,-100,0)
   }
-  rain.shower.value=g.rain;rain.memory.value=g.wet;rain.seconds.value=g.time
+  const winter=g.options?.season===2
+  rain.shower.value=winter?0:g.rain;rain.memory.value=winter?0:g.wet;rain.seconds.value=g.time
+  rain.frost.value=winter?(g.weather===2?.001:.46+.54*g.rain):0
  }
 }

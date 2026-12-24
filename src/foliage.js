@@ -133,7 +133,7 @@ function leafPattern(){
   tex.needsUpdate=true;
   return tex;
 }
-function materials(autumn){
+function materials(autumn,calendar={value:1}){
   const time={value:0},foot={value:new T.Vector2()},tracks={value:new T.Vector4()};
   const grain={value:leafPattern()},viewDepth={value:8};
   const beds=Array.from({length:13},()=>new T.Vector2(500,500))
@@ -142,6 +142,8 @@ function materials(autumn){
     mat.customProgramCacheKey=()=> 'meadow-4-'+grass+'-'+shadow+'-'+blooms;
     mat.onBeforeCompile=s=>{
       s.uniforms.autumn=autumn;
+      s.uniforms.calendar=calendar;
+      s.vertexShader='uniform float calendar;\n'+s.vertexShader
       s.uniforms.beds={value:beds}
       s.vertexShader='uniform vec2 beds[13];\n'+s.vertexShader
       s.vertexShader='uniform float autumn;\n'+s.vertexShader
@@ -196,12 +198,34 @@ function materials(autumn){
       drift *= fade;
       `:''}
       ${grass?(blooms?'transformed*=1.-autumn*.25;':'transformed.y*=1.+autumn*(.43+.24*windWave);transformed.xz+=vec2(.19,.09)*uv.x*autumn*(.6+.53*windWave);'):''}
+      ${grass?'if(calendar==2.)transformed.y*=.37;':''}
       float scaleSq = dot(baseMatrix[1].xyz,baseMatrix[1].xyz);
       transformed += (drift * mat3(baseMatrix)) * (uv.x/max(0.001,scaleSq));
       `;
       s.vertexShader=s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n'+wind);
       if(!shadow){
         s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+        // Thin-sheet subsurface approximation. Model the optical thickness
+        // of leafy tips separately from dense stems and opaque woody branches.
+        const tissue='varying float leafTransmission;\n';
+        s.vertexShader=tissue+s.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          leafTransmission=${grass?'mix(.13,1.,smoothstep(.01,.45,uv.x))*(.64+.36*uv.y)':'uv.y*(.46+.54*smoothstep(.01,.45,uv.x))'};
+        `);
+        s.fragmentShader=tissue+s.fragmentShader.replace('#include <opaque_fragment>',`
+          #if NUM_DIR_LIGHTS > 0
+           vec3 through=directionalLights[0].direction;
+           vec3 eyeVector=normalize(vViewPosition);
+           float wrap=clamp((.42-dot(normal,through))*.78,0.,1.);
+           float forwardLobe=pow(max(0.,dot(-eyeVector,through)),4.);
+           float thin=clamp(leafTransmission,0.,1.);
+           vec3 transmission=exp(-vec3(.52,.77,1.38)*(1.43-thin));
+           vec3 pigmentLight=sqrt(max(diffuseColor.rgb,vec3(0.)))*transmission;
+           outgoingLight+=directionalLights[0].color*pigmentLight*thin*
+             (.022*wrap+forwardLobe*(.039+.101*wrap));
+          #endif
+          #include <opaque_fragment>
+        `);
         if(grass){
           s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
           #include <color_vertex>
@@ -219,6 +243,13 @@ function materials(autumn){
               straw*=.62+.38*patchTone+.20*instanceColor.r;
               vColor.rgb=mix(vColor.rgb,straw,autumn);
             `}
+            if(calendar==2.){
+             float frost=smoothstep(.02,.38,uv.x);
+             vColor.rgb=mix(vec3(.21,.254,.31),vec3(.82,.93,1.),.31+.65*frost);
+            }else if(calendar==3.){
+             vColor.rgb*=vec3(1.06,1.09,.94);
+             ${blooms?'if(uv.y>.5&&instanceColor.g>.32)vColor.rgb=mix(vColor.rgb,vec3(1.25,.47,.66),.65);':''}
+            }
           #endif
           `);
         }else{
@@ -244,6 +275,18 @@ function materials(autumn){
             if(seed<.128) pigment=vec3(.022,.12,.104)*(.63+3.25*y);
             vColor.rgb=mix(vColor.rgb,pigment,amount*uv.y);
             vColor.rgb*=1.-.39*amount*(1.-uv.y);
+            if(calendar==2.){
+             float mantle=smoothstep(-.03,.76,normal.y+.15*sin(position.x*1.6+position.z*2.7));
+             vec3 spruce=vec3(.018,.094,.105)*(.62+1.27*y);
+             vec3 snow=mix(vec3(.37,.52,.69),vec3(.89,.96,1.),smoothstep(.03,.66,y));
+             vColor.rgb=mix(vColor.rgb,mix(spruce,snow,mantle),uv.y);
+            }else if(calendar==3.){
+             float petal=smoothstep(.03,.64,y+.087*sin(3.2*position.x+position.z*2.6));
+             vec3 rose=mix(vec3(.39,.069,.129),vec3(1.26,.78,.86),petal);
+             vec3 lily=mix(vec3(.09,.18,.021),vec3(.68,.97,.24),petal);
+             float flowering=smoothstep(.37,.55,seed+.08*sin(position.z*4.+position.y));
+             vColor.rgb=mix(vColor.rgb,mix(lily,rose,flowering),uv.y*.93);
+            }
           `);
           // Keep fragments in front of the hero out of the sight line while
           // preserving the silhouette at the edges and the entire shadow.
@@ -818,7 +861,7 @@ function meadowTiles(scene,t,m) {
 }
 
 export function makeFoliage(scene,terrain){
-  const m=materials(scene.userData.autumn||{value:0}),trees=orchard(scene,terrain,m),cover=meadowTiles(scene,terrain,m);
+  const m=materials(scene.userData.autumn||{value:0},scene.userData.calendar),trees=orchard(scene,terrain,m),cover=meadowTiles(scene,terrain,m);
   const undergrowth=hedges(scene,terrain,m,trees);
   const update=(dt,time,playerPos)=>{
     m.foot.value.set(playerPos.x,playerPos.z);m.time.value=time;cover(playerPos);undergrowth(playerPos);

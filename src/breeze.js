@@ -155,7 +155,7 @@ function grass(scene,terrain,uniforms){
  const mesh=drawBatch(scene,'Silvergrass',geo,{...uniforms,feather:{value:silk()}},`
   attribute vec4 seat,form;
   uniform float breeze;
-  uniform vec3 player,lightTint;uniform float autumn;
+  uniform vec3 player,lightTint;uniform float autumn,calendar;
   varying vec4 pigment;
   varying vec2 petalUV;
   void main(){
@@ -198,7 +198,9 @@ function grass(scene,terrain,uniforms){
    green=mix(green,mix(vec3(.193,.066,.006),vec3(1.23,.743,.191),min(1.,v*1.52)),autumn);
    head*=mix(vec3(1.),vec3(1.23,.77,.42),autumn);
    green*=.88+.26*fold+.21*side*position.x+.13*shimmer;
-   pigment=vec4((plume?head:green)*lightTint,visible*(plume?.91:.87));
+   vec3 fiber=plume?head:green;
+   if(calendar==2.)fiber=mix(vec3(.16,.25,.34),vec3(.89,.95,1.),plume?.91:.52);
+   pigment=vec4(fiber*lightTint,visible*(plume?.91:.87));
    petalUV=plume?uv:vec2(-1.);
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`,`
@@ -314,6 +316,7 @@ function floating(scene,terrain,uniforms){
   `)
  const wrap=(x,center)=>x-72*floor((x-center+36)/72)
  return (g,camera,space)=>{
+  if(uniforms.calendar.value===2){mesh.visible=false;return}
   const time=g.time,pos=camera.position,out=batch.array
   let n=0
   for(const o of objects){
@@ -354,6 +357,7 @@ function floating(scene,terrain,uniforms){
 
 export function makeBreeze(scene,terrain){
  const uniforms={autumn:scene.userData.autumn||{value:0},breeze:{value:0},player:{value:new T.Vector3()},lightTint:{value:new T.Color()}}
+ uniforms.calendar=scene.userData.calendar||{value:0}
  const meadow=grass(scene,terrain,uniforms),air=floating(scene,terrain,uniforms)
  const colors=[new T.Color(1,1,.97),new T.Color(1,.66,.53),new T.Color(.15,.24,.45)]
  let space

@@ -22,6 +22,12 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Change outfits | Open Items → Shop to preview a piece and buy it with earned seeds or acorns. Select Try in Barber, then Save look. Revisit Barber → Wardrobe to change your outfit. |
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
 
+## Season and progress
+
+Select **Settings → Graphics → Season**. Winter changes the rain option to snow. Use **Controls → Seasonal music** to adjust the soundtrack independently of environmental sounds.
+
+When a new version goes live, reload the same game link in your usual browser. Progress is stored locally. Keep your site data, and use the same phone and browser profile. A game opened inside another app or from a downloaded file may have separate storage.
+
 ## Ultra graphics
 
 Open the gear and choose **Graphics → Ultra**. The label shows the current 3D resolution. Ultra restores the desktop coat, dense grass and tree canopies, longer shadows, and higher resolution lake and puddle reflections. HDR lighting and reflections depend on browser support. The phone uses a lighter edge smoothing filter than the desktop renderer.

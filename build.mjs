@@ -1,7 +1,8 @@
 import {build} from 'esbuild'
 import {readFile,writeFile} from 'node:fs/promises'
 const qa=process.argv.includes('--qa')
-const sounds=await Promise.all(['vale','foley','rain'].map(async f=>(await readFile('assets/'+f+'.mp3')).toString('base64')))
+import {soundFiles} from './src/soundFiles.js'
+const sounds=await Promise.all(soundFiles.map(f=>readFile('assets/'+f+'.mp3','base64')))
 const guests=await Promise.all(Array.from({length:11},async(_,i)=>'data:image/webp;base64,'+(await readFile('assets/guest-'+i+'.webp')).toString('base64')))
 const bundle=await build({entryPoints:[qa?'qa/live.js':'src/main.js'],format:'iife',bundle:true,write:false,minify:!qa,target:'es2020',legalComments:'none',define:{__GUESTS__:JSON.stringify(guests),__SOUNDS__:JSON.stringify(sounds),__QA__:String(qa)}})
 const script=bundle.outputFiles[0].text.replaceAll('</script','<\\/script')

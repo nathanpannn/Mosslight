@@ -1,4 +1,5 @@
 import {shopRoute} from './shopRoute.js'
+import {audioSystem} from '../src/audio.js'
 import {valleyRoute} from './valleyRoute.js'
 import {makeWalker} from './walk.js'
 import {boot,loadLettering} from '../src/main.js'
@@ -14,6 +15,8 @@ async function route(){
  const {g,camera,stage,hud,simulate,draw,resize,renderer,foliage,terrain,hero,ui,party}=app
  const report={errors,init:Math.round(performance.now()-start),checks:[],frames:[],trees:foliage.trees.length,breakables:g.items.length}
  const c=document.createElement('canvas'),ctx=c.getContext('2d'),gl=renderer.getContext()
+ const info=gl.getExtension('WEBGL_debug_renderer_info')
+ report.softwareRendering=info?/SwiftShader|llvmpipe|Microsoft Basic Render|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):null
  const check=(name,v)=>{report.checks.push({name,pass:!!v});if(!v)errors.push(name)}
  const key=k=>g.press(k.length===1?'Key'+k:k)
  const hold=(n,...keys)=>{
@@ -29,6 +32,27 @@ async function route(){
   hold(15)
  }
  resize(1920,1080);c.width=1920;c.height=1080
+ if(location.hash==='#speed'){
+  // A short comparison on one camera path, with the same detail and save.
+  const results=[report.softwareRendering?'Software':'Hardware']
+  for(const quality of ['high','balanced','performance','high']){
+   g.options.quality=quality
+   resize(1920,1080)
+   stageAt(0,48,0,.018,0)
+   const times=[]
+   for(let i=0,last=0;i<24;i++){
+    const t=await frame()
+    if(i>=5)times.push(t-last)
+    last=t
+    g.aim=Math.sin(i*.14)*.24;simulate(.016);draw()
+   }
+   times.sort((a,b)=>a-b)
+   results.push(quality+' '+Math.round(1000*times.length/times.reduce((a,b)=>a+b))+' fps ('+times[9].toFixed(1)+' ms median)')
+   document.title=results.join(' / ')
+  }
+  document.title+=' / completed'
+  return
+ }
  async function snap(name,dt=.033){
   if(dt)simulate(dt,true)
   draw()
@@ -41,9 +65,39 @@ async function route(){
   await frame()
  }
  const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ // Verify the embedded files and real gain ramps without streaming test audio
+ // to the player's speakers. The offline graph uses the normal game mixer.
+ const mix=new OfflineAudioContext(2,48000,24000),score=audioSystem(()=>mix)
+ await score.start()
+ score.volume(true,65)
+ const playSeason=season=>score.weather({rain:0,mode:0,options:{season,music:45}})
+ for(const [i,name] of ['Autumn','Summer','Winter','Spring'].entries()){
+  const src=await playSeason(i)
+  check(name+' music decodes and loops',src?.loop&&src.buffer.duration>35)
+ }
+ const [earlier,later]=await Promise.all([playSeason(2),playSeason(1)])
+ check('Rapid season switches discard stale track requests',!earlier&&later?.loop)
+ const song=await mix.startRendering(),wave=song.getChannelData(0)
+ check('Seasonal mix plays at a finite level',wave.every(Number.isFinite)&&wave.some(x=>Math.abs(x)>.002))
  key('Escape');opt('season1').click();key('Escape')
  await snap('summer')
  check('Summer switch changes foliage',app.scene.userData.autumn.value===0)
+ const air=app.scene.getObjectByName('Snow, blossom petals and pollen')
+ const soil=app.scene.getObjectByName('Valley floor').material
+ check('Terrain uses normal, roughness and occlusion maps',soil.normalMap?.isTexture&&soil.roughnessMap?.isTexture&&soil.aoMap?.isTexture)
+ check('Summer pollen appears',air.visible&&air.geometry.drawRange.count<=380)
+ key('Escape');opt('season2').click()
+ check('Winter changes the weather control to snow',opt('weather1').nextElementSibling.textContent==='Snow')
+ key('Escape');await snap('winter')
+ check('Winter snow replaces pollen',app.scene.userData.calendar.value===2&&air.visible&&air.geometry.drawRange.count>500)
+ g.rain=g.weather=g.cloud=g.wet=1
+ await snap('snowfall')
+ check('Snowfall intensifies without rain pools',g.wet===0&&air.geometry.drawRange.count>=2500)
+ g.rain=g.weather=g.cloud=g.wet=0
+ key('Escape');opt('season3').click()
+ check('Spring restores the rain control',opt('weather1').nextElementSibling.textContent==='Rain')
+ key('Escape');await snap('spring')
+ check('Spring petals replace snow',app.scene.userData.calendar.value===3&&air.visible&&air.geometry.drawRange.count<=640)
  key('Escape');opt('season').click();key('Escape')
  await snap('meadow')
  check('The first task outlines only the marked crate',app.glow.target===g.journal.destination().root)
@@ -62,7 +116,13 @@ async function route(){
  check('Footprint visibility can be changed independently',!app.prints.mesh.visible&&g.journal.enabled)
  key('Escape');opt('footprints').click();key('Escape');draw()
  check('Re-enabling the trail restores the path',app.prints.mesh.visible)
- key('E');await snap('actions');check('Actions open and pause the scene',g.panel==='actions');key('Escape')
+ // At 1920 × 1080 the context prompt sits 77 logical pixels above the bottom.
+ const promptHit=()=>ui.over(hud.clientWidth/2,hud.clientHeight*(1-77/720))
+ g.journal.enabled=false;ui.draw(camera)
+ check('Idle meadow has no centre Actions button or invisible hit area',!promptHit()&&!hud.getContext('2d').getImageData(950,951,20,22).data.some(v=>v))
+ g.journal.enabled=true
+ key('E');check('E without a target never opens a menu',!g.panel)
+ key('Tab');await snap('actions');check('Tab opens Actions and pauses the scene',g.panel==='actions');key('Escape')
  const paths=party.routes
  for(const [i,route] of paths.entries()){
   let clear=true
@@ -210,6 +270,15 @@ async function route(){
   for(let n=0;n<3;n++)delta+=Math.abs(waterBefore.data[k+n]-waterAfter.data[k+n])
   if(delta>22)changed++
  }
+ const light=app.scene.userData.waterLight,energy=light.waterPower.value
+ light.waterPower.value=0
+ await snap('plain-water',0)
+ light.waterPower.value=energy
+ const plain=ctx.getImageData(0,540,1920,540).data
+ let refracted=0
+ for(let k=0;k<plain.length;k+=4)if(Math.abs(plain[k+1]-waterAfter.data[k+1])>2)refracted++
+ report.causticPixels=refracted
+ check('Sunlight patterns brighten shallow water at a fixed camera',refracted>200)
  report.reflectionPixels=changed
  check('Reflected scene affects the lake with a fixed camera and frozen time',changed>9000)
  stageAt(29,3,.25,.096,Math.PI);hold(40,'KeyW');await snap('lake')
@@ -218,6 +287,10 @@ async function route(){
  stageAt(bridges[0].x-5,bridges[0].z,1.54,.23,1.57);hold(34,'KeyW');await snap('bridge')
  check('Player supported on cedar bridge',g.grounded&&g.p.y>=1.13)
  stageAt(lifts[0].x,lifts[0].z,.98,.08,2.2);await snap('updraft')
+ check('The wind lift has a clickable context prompt',promptHit())
+ hold(4,'KeyW');ui.draw(camera)
+ check('Walking past an updraft hides the E button while the lift is still in range',g.lift===0&&g.speed>.35&&!promptHit())
+ stageAt(lifts[0].x,lifts[0].z,.98,.08,2.2)
  key('E');hold(87,'KeyW','Space');await snap('glide')
  check('Wind lift deploys leaf',g.glide&&g.p.y>11&&hero.root.visible)
  stageAt(68.6,36.8,.29,-.121,2.86);g.free=true;await snap('farm')
@@ -296,7 +369,10 @@ async function route(){
   await snap('room-'+r.name.replace(/[^a-z ]/gi,'').toLowerCase().replaceAll(' ','-'))
  }
  walk.to(-12.32,10.6,0);g.aim=-.28;g.pitch=.125
- key('Y');hold(332);await snap('window-rain');key('T');key('T');await snap('lamplight')
+ key('Y');hold(332);await snap('window-rain')
+ key('Escape');opt('season2').click();key('Escape');await snap('window-frost')
+ key('Escape');opt('season').click();key('Escape')
+ key('T');key('T');await snap('lamplight')
  key('T');key('Y')
  check('All house rooms explored',g.home.visited.size===g.home.rooms.length)
  g.free=false;key('Z');key('E');await snap('countdown');hold(201)

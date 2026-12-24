@@ -16,6 +16,20 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   report.textContent='Checking · '+(++count)+' · '+label
  }
  const render=()=>{simulate(.017,true);paint()}
+ if(location.pathname==='/upgrade'){
+  try{
+   check('Spirits and inventory',g.seeds===57&&g.activated.has(3)&&g.trail.has(2))
+   check('Shop and equipped hat',g.wardrobe.owned.includes('frog')&&g.wardrobe.equipped.hat==='frog')
+   check('Garden supplies',g.farm.wood===9&&g.farm.fences===4&&g.farm.fruit[1]===3)
+   check('Quest log and hide-and-seek',g.journal.marks.has('seek')&&g.home.game.best===32)
+   check('Stories and companions',g.valley.steps[0]===2&&g.valley.steps[1]===1&&g.valley.company()==='follow')
+   check('Retained options and new default',g.options.season===1&&g.options.volume===27&&g.options.music===45)
+   g.seeds++;g.save()
+   check('Next autosave',JSON.parse(localStorage.getItem('phone.mosslight.save.v1')).seeds===58)
+   report.textContent='PASS · '+count+' mobile save upgrade checks'
+  }catch(e){report.textContent='FAIL · mobile upgrade · '+e.message}
+  return
+ }
  function touch(id,type='down',dx=0,dy=0,n=37){
   const el=$('#ml-'+id)
   if(type==='down'&&!el.getClientRects().length)throw Error('Hidden '+id+' in '+g.panel+' '+g.valley.zone)

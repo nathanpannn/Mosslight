@@ -6,6 +6,12 @@ On a phone, tap **Stories** to visit a new friend or **Items** for the inventory
 
 Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware acceleration. Everything needed to play is in that one file. Reload the page if the game is already open. A key press or click enables sound.
 
+## Four seasons and saved games
+
+Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. Adjust **Seasonal music** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
+
+When updating on mobile, reopen [the same game link](https://nathanpannn.github.io/Mosslight/) in the same browser and profile on the same phone. Reload to get the new version. The game reads your saved progress automatically. Keep the site's stored data. Switching browsers or opening a separate downloaded file can start a separate save. Progress stays on the device.
+
 ## Acorn Shop and Barber
 
 Press **Tab → Acorn Shop** immediately below **Barber**. You can also open **Inventory → Shop** or **U → Supplies & outfits → Acorn Shop**. Select clothes, hats, glasses or moustaches and use the turn buttons to check the fit. Look for the duck on the back of the rain jacket.
@@ -54,7 +60,7 @@ On a new save, a single tip shows the next control. Follow the gold outline and 
 
 ## Controls
 
-**Left-click** breaks objects. **E** handles interactions and confirmations. When nothing is in reach, E opens a list. Use **Tab** or click **…** beside a prompt for other choices. Choose with **W / S** or **↑ / ↓**, then confirm with **E**. You can also click an action directly.
+**Left-click** breaks objects. **E** handles interactions and confirmations. Stop near a target to see the prompt. Use **Tab** or click **…** beside a prompt for other choices. Choose with **W / S** or **↑ / ↓**, then confirm with **E**. You can also click an action directly.
 
 | Key | Use |
 | --- | --- |
@@ -79,8 +85,8 @@ The original shortcuts are still available. F or left click strikes, R regrows n
 
 Press **Esc** or click **Settings**. Changes save automatically when your browser allows local storage. **Reset section** only restores the current group of preferences.
 
-- **Graphics** includes Autumn or Summer, quality, live reflections and field of view. High uses full internal resolution within the device cap. Balanced scales each dimension to 84%. Performance scales to 67% and uses simpler lighting and reflections.
-- **Controls & sound** adjusts mouse and arrow sensitivity, inverted vertical look, camera shake, volume and mute.
+- **Graphics** includes all four seasons, quality, live reflections and field of view. High uses full internal resolution within the device cap. Balanced scales each dimension to 84%. Performance scales to 67% and uses simpler lighting and reflections.
+- **Controls & sound** adjusts mouse and arrow sensitivity, inverted vertical look, camera shake, master volume, seasonal music and mute.
 - **Adventure** controls the footprint trail, quest hints, weather and time of day. You can hide the hints and keep the trail.
 
 High and Balanced use a half-float HDR lighting pass on compatible hardware. The result is tone-mapped for a standard screen. Live planar reflections cover the lake and rain puddles. Devices without floating-point render targets use simpler lighting and reflections. Automatic weather starts clear, clouds arrive around 43 seconds of active play and rain begins around 54 seconds. Give puddles time to fill or dry when you switch weather.

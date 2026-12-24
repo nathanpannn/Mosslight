@@ -125,7 +125,7 @@ test('Walk to harvest using only the controls, without moving the avatar by hand
   use(g)
   assert.equal(tutorial(g)[0],'W')
   g.keys.add('KeyW')
-  for(let i=0;i<260&&choices(g)[0].id==='guideFarm';i++)advance(g,1)
+  for(let i=0;i<260&&choices(g)[0]?.id==='guideFarm';i++)advance(g,1)
   g.keys.clear()
   assert.equal(tutorial(g)[0],'LMB')
   hit(g,245)

@@ -2,7 +2,7 @@ import {atPorch} from './home.js'
 import {distance} from './land.js'
 
 // The prompt, the action list and keyboard input share the same priority order.
-export function choices(g){
+export function choices(g,menu=false){
  const list=[]
  function add(id,label){list.push({id,label})}
  if(g.rest){
@@ -18,7 +18,12 @@ export function choices(g){
   if(a.exit)add('door','Step outside')
   if(game.state==='seek')add('clue','Ask for a clue')
   else if(game.state==='won'&&!a.exit&&g.journal?.current?.[0]==='dream')add('porch','Return to the garden')
+  // The first indoor lesson explicitly asks the player to press E to invite
+  // both friends. Later rounds are available through Tab.
+  if(!menu&&list.length)return list
+  if(!menu&&(!g.journal?.enabled||g.journal.marks?.has('seek')||game.state==='won'))return list
   if(game.state!=='seek')add('invite',game.state==='won'?'Play another round':'Play hide-and-seek')
+  if(!menu)return list
   if(!a.exit&&!list.some(o=>o.id==='porch'))add('porch','Return to the garden')
   if(f){add('bag','Inventory');add('craft','Crafting');add('barber','Barber');add('shop','Acorn Shop')}
   if(g.valley?.unlocked()&&game.state!=='seek')add('companions','Little Totoro companions')
@@ -50,15 +55,17 @@ export function choices(g){
  if(plotFirst)bedOptions()
  const offer=task==='plot'&&!bed&&g.grounded
  if(offer)add('newBed','Preview farm plot')
- const nearby=g.items.some(o=>o.felled&&!g.drops?.all.has(o.id)&&o.kind!=='berry'&&distance(o,g.p)<11&&distance(o,g.p)>o.r+1.06)
- const restoreFirst=nearby&&g.journal?.current?.[0]==='restore'
+ const restoreLesson=g.journal?.current?.[0]==='restore'
+ const nearby=g.items.some(o=>o.felled&&!g.drops?.all.has(o.id)&&o.kind!=='berry'&&distance(o,g.p)<(menu||restoreLesson?11:o.r+3.25)&&distance(o,g.p)>o.r+1.06)
+ const restoreFirst=nearby&&restoreLesson
  if(restoreFirst)add('restore','Regrow nearby objects')
  const gather=(task==='bush'||task==='wood')&&g.grounded&&!g.swim&&g.journal.enabled
  const guide=gather&&(task==='wood'?!g.attention?.tree:g.attention?.kind!=='berry')&&f.lesson().target
  if(guide&&!list.length)add('guideFarm',task==='wood'?'Find the tree':'Find the berry bush')
  if(nearby&&!restoreFirst)add('restore','Regrow nearby objects')
  if(bed&&!plotFirst)bedOptions()
- if(!list.length)add('more','Actions')
+ // Only Tab offers general shortcuts. An empty list means E has no target.
+ if(!menu)return list
  if(g.valley){
   add('book','The Living Valley')
   if(g.valley.unlocked())add('companions','Little Totoro companions')
@@ -81,5 +88,10 @@ export function choices(g){
  return list
 }
 export function actionsForMenu(g){
- return choices(g).filter(q=>q.id!=='more')
+ return choices(g,true)
+}
+export function interactionPrompt(g){
+ // Prevent prompts for incidental targets from flashing up while passing by.
+ if(!g.rest&&(g.speed>.35||g.swim||!g.grounded))return
+ return choices(g)[0]
 }

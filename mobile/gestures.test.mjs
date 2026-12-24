@@ -101,6 +101,8 @@ test('Held action repeats on tough objects, ignores additional taps and stops on
 })
 test('Menus, interruption, rotation, and leaving the page clear captured controls',()=>{
  const {g,stick,jump,action,stage}=setup()
+ // The idle phone button opens the menu. KeyE is reserved for interaction.
+ action.dataset={key:'Tab'}
  stick.send('pointerdown',1,70,15)
  action.send('pointerdown',2)
  assert.equal(g.panel,'actions')

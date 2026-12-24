@@ -3,7 +3,7 @@ import {defaults,preferences} from './preferences.js'
 const groups=[
  ['Graphics',[
   ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high']],
-  ['season','Landscape','Choose the season across the valley.',['autumn','summer']],
+  ['season','Season','Choose the season across the valley.',['autumn','summer','winter','spring']],
   ['reflections','Live reflections','Reflect the valley in lakes and puddles.'],
   ['fov','Field of view','A wider view shows more of the landscape.',[45,76,'°']]
  ]],
@@ -11,7 +11,8 @@ const groups=[
   ['sensitivity','Look sensitivity','Mouse and arrow key turn speed.',[20,240,'%']],
   ['invert','Invert vertical look','Reverse up and down camera movement.'],
   ['shake','Camera shake','Camera movement when breaking objects.'],
-  ['volume','Master volume','Ambience and sound effects.',[0,100,'%']],
+  ['volume','Master volume','Music, ambience and sound effects.',[0,100,'%']],
+  ['music','Seasonal music','Set to zero to keep only the sounds of the valley.',[0,100,'%']],
   ['mute','Mute sound','Silence all game audio.']
  ]],
  ['Adventure',[
@@ -72,10 +73,12 @@ export function makeSettings(g,store,apply,hdr){
    }else el.checked=v
   })
   const reflect=elem('#opt-reflections')
+  elem('#note-season').textContent=['Amber trees and drifting maple leaves.','Lush meadows and sunlit pollen.','Snowy paths and frosted treetops.','Pink blossoms and floating petals.'][options.season]
+  elem('#opt-weather1+span').textContent=options.season===2?'Snow':'Rain'
   reflect.disabled=!hdr||options.quality==='performance'
   if(reflect.disabled)reflect.checked=false
   elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced or High to enable.':'Reflect the valley in lakes and puddles.'
-  elem('#note-quality').textContent={high:'Full resolution with cinematic lighting.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
+  elem('#note-quality').textContent={high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
  }
  function persist(){
   elem('.saved').textContent=save()?'Changes saved':'For this session'

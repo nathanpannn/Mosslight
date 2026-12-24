@@ -1,6 +1,6 @@
 import {V,destinations,bridges,lifts,clamp,distance,rng,noise,TAU} from './land.js'
 import {areas} from './stories.js'
-import {choices,actionsForMenu} from './actions.js'
+import {choices,actionsForMenu,interactionPrompt} from './actions.js'
 import {home} from './play.js'
 import {counts,stampsForBag,slotIds,titles} from './slots.js'
 
@@ -10,7 +10,8 @@ const ink='#473a2c',moss='#36583e',rust='#90461f',muted='#63583f',line='#c6af83'
 const white='#fff9e6',gold='#ffd17c',mint='#a6c479',washGreen='#e2e6bd',oat='#eeddaf'
 const step=2,extent=160,side=extent*step*2
 // Hand-tinted hillshade, trails, bridges and tree stands from the playable terrain.
-function atlas(g,autumn=false){
+function atlas(g,season=1){
+ const autumn=season===0
  const t=g.terrain,c=document.createElement('canvas')
  c.width=c.height=side
  const p=c.getContext('2d'),pic=p.createImageData(side,side),rand=rng(1191)
@@ -20,6 +21,8 @@ function atlas(g,autumn=false){
   const a=clamp(h/33,0,1),b=Math.max(0,Math.floor(h/3.5))
   if(b&&h-b*3.5<.19)shade-=16
   let rgb=h<0?[65,173,186]:w<1.1?[248,226,155]:autumn?[223-a*104,177-a*68,87+a*13]:[181-a*102,208-a*61,124+a*20]
+  if(h>=0&&season===2)rgb=[211-a*36,229-a*21,235]
+  if(h>=0&&season===3)rgb=[172-a*87,215-a*53,114+a*34]
   if(d>154){rgb=[104,139,115];shade*=.36}
   for(let k of rgb)pic.data[m++]=k+shade
   pic.data[m++]=255
@@ -39,7 +42,7 @@ function atlas(g,autumn=false){
   for(let i=0;i<5;i++){
    const x=a.x+rand()*6-3,z=a.z+rand()*5-2.5
    p.fillStyle='#12453e55';p.beginPath();p.arc(x,z,2.5,0,TAU);p.fill()
-   p.fillStyle=autumn?(rand()>.5?'#b74622':'#dd7131'):x<-55&&z<-24?'#f4adb0':x>37&&z>0?'#eab851':rand()>.5?'#468458':'#5e9958'
+   p.fillStyle=season===2?(rand()>.5?'#779ba8':'#406c78'):season===3?(rand()>.5?'#ef9db1':'#73ac51'):autumn?(rand()>.5?'#b74622':'#dd7131'):x<-55&&z<-24?'#f4adb0':x>37&&z>0?'#eab851':rand()>.5?'#468458':'#5e9958'
    p.beginPath();p.arc(x-.4,z-1,2.17,0,TAU);p.fill()
   }
  }
@@ -92,7 +95,7 @@ export function makeHud(canvas,g){
   p.save();p.beginPath();p.arc(x,y,r,0,TAU);p.clip()
   p.fillStyle='#678876';p.fillRect(x-r,y-r,2*r,2*r)
   const season=g.options.season
-  const art=maps[season]??=atlas(g,!season)
+  const art=maps[season]??=atlas(g,season)
   p.drawImage(art,ox-extent*f,oy-extent*f,2*extent*f,2*extent*f)
   circle(ox,oy,154*f,null,'#f9f4c9aa',1.6)
   for(const b of g.farm?.beds||[]){
@@ -293,10 +296,10 @@ export function makeHud(canvas,g){
   p.restore()
  }
  function prompt(){
-  const list=choices(g),top=list[0]
-  if(!top||top.id==='more')return
+  const top=interactionPrompt(g)
+  if(!top)return
   p.font='bold 17px '+sans
-  const more=list.length>1
+  const more=actionsForMenu(g).length>1
   const w=p.measureText(top.label).width+72+(more?50:0)
   const x=(W-w)/2,y=H-(W<1250?177:77)
   page(x,y-24,w,48,22)
@@ -402,7 +405,7 @@ export function makeHud(canvas,g){
     circle(X,y,8,i?white:'#7dc2ed',ink)
     label((i?'White':'Blue')+(found?'  ✓':'  ?'),X+15,y,16,found?moss:ink,'bold')
    }
-   let tip=t.best?'Best time    '+t.best.toFixed(1)+' s':'E   Play another round'
+   let tip=t.best?'Best time    '+t.best.toFixed(1)+' s':'Tab   Play another round'
    if(playing){
     const h=a.nearest(),d=distance(g.p,h)
     tip=t.clue>0?(h.level?'Upstairs':'Ground floor')+'   ·   '+h.room:
@@ -479,7 +482,7 @@ export function makeHud(canvas,g){
    box(x-70,y-35,140,22,10,shade)
    label(storm?'Feather '+(v.ring+1):dest.name,x,y-24,14,white,'bold','center')
   }
-  if(q||flight){
+  if((q&&g.speed<=.35)||flight){
    const s=flight?'E   Land':('E   '+q.name)
    page(mid-153,H-83,306,49,18);label(s,mid,H-58,18,moss,'bold','center')
    zone(mid-153,H-83,306,49,()=>g.press('KeyE'))

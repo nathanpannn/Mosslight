@@ -12,6 +12,7 @@ import {makePlay,follow} from './play.js'
 import {audioSystem} from './audio.js'
 import {makeParty} from './party.js'
 import {makeBreeze} from './breeze.js'
+import {seasonalAir} from './seasons.js'
 import {makeRidge} from './ridge.js'
 import {makeHollow} from './hollow.js'
 import {makeLens} from './light.js'
@@ -39,10 +40,12 @@ const stage=document.querySelector('#world'),hud=document.querySelector('#hud'),
 export function boot(qa=false){
  const renderer=new T.WebGLRenderer({canvas:stage,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:qa})
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,16/9,.067,708)
  const distant=horizon(scene)
  const season=scene.userData.autumn={value:1}
+ const calendar=scene.userData.calendar={value:0}
+ const air=seasonalAir(scene)
  const terrain=makeTerrain(),tex=noiseTex(),pose=drawLand(scene,terrain,tex),halo=haloTexture()
  woods(scene,terrain);const leaves=fallenLeaves(scene,terrain)
  const sky=makeSky(scene,tex),places=makePlaces(scene,terrain),water=makeWater(scene,terrain,tex)
@@ -83,7 +86,11 @@ export function boot(qa=false){
     shader.fragmentShader='uniform vec3 sunVector,sunTint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
      float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
      float facing=clamp(dot(normal,mat3(viewMatrix)*sunVector)+.66,.0,1.);
-     outgoingLight+=sunTint*pow(grazing,2.1)*(.073+.54*facing*facing);
+     vec3 coatLight=mat3(viewMatrix)*sunVector;
+     float edge=pow(grazing,3.1);
+     float back=pow(max(0.,dot(-normalize(vViewPosition),coatLight)),3.);
+     outgoingLight+=sunTint*edge*(.096+.61*facing*facing+.33*back);
+     outgoingLight+=sunTint*sqrt(max(diffuseColor.rgb,vec3(.0)))*vec3(1.,.76,.49)*back*grazing*.28;
      #include <opaque_fragment>`)
    }
    shader.fragmentShader='uniform float presence;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
@@ -144,10 +151,12 @@ export function boot(qa=false){
    party.local(dt,camera,true)
    return
   }
-  season.value=1-g.options.season
+  calendar.value=g.options.season
+  season.value=Number(calendar.value===0)
   leaves.visible=!!season.value
+  air.update(g,dt)
   damp(g);rain.update(dt,g,camera)
-  sky.update(t,g.p,camera,g.mode,g.cloud);water.update(t,g.p,g.mode,sky.solar);places.update(dt,t);foliage.update(dt,t,g.p)
+  sky.update(t,g.p,camera,g.mode,g.cloud);water.update(t,g.p,g.mode,sky.solar,g.cloud);places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p)
   garden.update();lootArt.update();pointer.update()
   hollow.update(dt,t);party.update(dt,camera);guests.update(dt)
   const [a,b]=party.friends.map(f=>f.root.position)
@@ -169,12 +178,12 @@ export function boot(qa=false){
    distant(renderer,sky.sun,g,foliage.trees)
    const visible=rain.root.visible
    rain.root.visible=false
-   water.reflect(renderer,scene,camera,mirrors&&(!qa||!g.testNoReflection))
+   water.reflect(renderer,scene,camera,mirrors&&(!qa||!g.testNoReflection),g.options.quality==='high')
    rain.root.visible=visible
    pool.mirrorOn.value=0
    if(mirrors&&visible&&g.wet>.019&&!g.swim&&(!qa||!g.testNoPools)){
     pool.planeY.value=rain.plane(g)
-    puddlePass(renderer,scene,camera)
+    puddlePass(renderer,scene,camera,g.options.quality==='high')
    }
    rain.mirror(pool.mirrorMap.value,pool.mirrorVP.value,pool.mirrorOn.value)
   }

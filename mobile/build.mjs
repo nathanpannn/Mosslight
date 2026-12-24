@@ -14,7 +14,8 @@ const faces=await Promise.all(['fraunces','nunito'].map(async name=>{
  const data=await readFile(resolve(base,dir+'/files/'+name+'-latin-wght-normal.woff2'),'base64')
  return {css:'@font-face{font-family:'+name+';font-weight:200 900;src:url(data:font/woff2;base64,'+data+') format("woff2");font-display:swap}',notice:await read(dir+'/LICENSE')}
 }))
-const sounds=await Promise.all(['vale','foley','rain'].map(f=>readFile(resolve(base,'assets/'+f+'.mp3'),'base64')))
+import {soundFiles} from '../src/soundFiles.js'
+const sounds=await Promise.all(soundFiles.map(f=>readFile(resolve(base,'assets/'+f+'.mp3'),'base64')))
 const chapters={
  move:'Drag the left stick to walk. Swipe the scenery to look around.',
  smash:'Follow the tracks. Tap Smash at the crate and walk over the glowing seeds.',

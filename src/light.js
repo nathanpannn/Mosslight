@@ -14,17 +14,19 @@ export function makeLens(renderer,camera,sky,noise){
   worldFromView:{value:camera.matrixWorld},unproject:{value:camera.projectionMatrixInverse},
   fromSun:{value:key.shadow.matrix},shadeField:{value:null},grain:{value:noise},
   solarDir:{value:solar},lightTint:{value:key.color},cloud:{value:0},phase:{value:0},mist:{value:0},
-  harvest:{value:0},portrait:{value:0},subject:{value:8}
+  harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1}
  })
  const common=`uniform mat4 worldFromView,unproject,fromSun;
  uniform sampler2D shadeField,grain;
  uniform vec3 solarDir,lightTint;
- uniform float cloud,phase,mist,portrait,subject,harvest;
+ uniform float cloud,phase,mist,portrait,subject,harvest,dusk,outside;
  varying vec2 uv0; uniform vec2 pixel,planes;uniform vec3 sun; uniform sampler2D frame,glow,depth;
  float zAt(vec2 p){float z=texture2D(depth,p).r;return planes.x*planes.y/(planes.y+z*(planes.x-planes.y));}
  vec3 sampleLight(vec2 p){
   vec3 c=texture2D(frame,p).rgb;
-  return min(c,vec3(4.))*smoothstep(.61,1.53,max(c.r,max(c.g,c.b)));
+  float energy=max(c.r,max(c.g,c.b));
+  // Soft knee preserves glowing lantern edges without veiling white paint.
+  return min(c,vec3(6.))*smoothstep(.81,1.74,energy)*(1.+.72*smoothstep(1.72,3.9,energy));
  }`
  const vertexShader='varying vec2 uv0; void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}'
  function pass(shader){return new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,fragmentShader:common+shader})}
@@ -46,14 +48,15 @@ export function makeLens(renderer,camera,sky,noise){
     float depth=unpackRGBAToDepth(texture2D(shadeField,pos));
     float edge=smoothstep(.4,.495,max(abs(pos.x-.5),abs(pos.y-.5)));
     float lit=mix(step(shadowPos.z-.0007,depth),.62,edge);
-    float cloud=texture2D(grain,start.xz*.009+start.y*.005+phase*vec2(.0013,-.0007)).r;
-    float density=.36+smoothstep(.25,.76,cloud)*1.05;
+    vec2 field=texture2D(grain,start.xz*.009+start.y*.005+phase*vec2(.0013,-.0007)).rg;
+    float density=.28+smoothstep(.24,.74,dot(field,vec2(.86,.14)))*1.26;
     float low=1.-smoothstep(3.,15.,start.y);
-    fog+=(1.+.87*low)*lit*density;
+    float extinction=exp(-float(i)*ds*(.008+.013*cloud));
+    fog+=(1.+1.08*low)*lit*density*extinction;
     start+=ray*ds;shadowPos+=dir;
    }
    float lobe=pow(max(dot(normalize(ray),solarDir),.0),12.);
-   return fog*ds*(.00037+.0037*lobe+.00062*harvest*lobe)*mist;
+   return fog*ds*(.00042+.0051*lobe+.00086*harvest*lobe)*mist;
  }
  void main(){
   vec3 l=vec3(0.);
@@ -66,23 +69,23 @@ export function makeLens(renderer,camera,sky,noise){
  const finish=pass(`
  float visibility(vec2 d,float z,float r){
    float h=z-zAt(uv0+d);
-   return clamp((h-.008*z)/r,0.,1.)*(1.-smoothstep(r,r*4.,h));
+   return clamp((h-.0038*z)/r,0.,1.)*(1.-smoothstep(r,r*3.5,h));
  }
  void main(){
   vec3 c=texture2D(frame,uv0).rgb;
   float z=zAt(uv0),ao=0.;
   if(z<69.){
-    vec2 scale=vec2(pixel.x/pixel.y,1.)/max(1.7,z);
+    vec2 scale=vec2(pixel.x/pixel.y,1.)*.5/max(.01,unproject[1][1])/max(1.7,z);
     vec2 a=vec2(1.,0.);
     for(int i=0;i<6;i++){
-     float r=.048+.047*float(i);
+     float r=.055+.015*float(i*i);
      vec2 d=a*scale*r;
      float l=visibility(d,z,r),m=visibility(-d,z,r);
      float s=abs(2.*z-zAt(uv0+d)-zAt(uv0-d));
      ao+=(l+m)*smoothstep(.01,r*.85,s);
      a=mat2(.36236,.93204,-.93204,.36236)*a;
     }
-    c*=1.-min(.49,ao*.099)*(1.-smoothstep(35.,69.,z));
+    c*=mix(vec3(1.),vec3(.54,.59,.67),min(1.,ao*.225)*(1.-smoothstep(25.,69.,z)));
   }
   float shaft=texture2D(glow,uv0).a;
   vec3 light=texture2D(glow,uv0).rgb*4.;
@@ -109,8 +112,12 @@ export function makeLens(renderer,camera,sky,noise){
     }
     c=sum/total;
   }
-  c+=light*.0058;
-  c+=lightTint*shaft*mix(.28,1.,smoothstep(1.,21.,z));
+  c+=light*(.0054+.0012*dusk);
+  float travel=smoothstep(2.,26.,z);
+  vec3 mistTint=mix(lightTint,vec3(.46,.68,.86),cloud*.57*outside);
+  float scatterAmount=1.-exp(-shaft*mix(.31,1.16,travel));
+  c=mix(c,mistTint*1.28,scatterAmount*.78);
+  c+=mistTint*shaft*travel*.18;
   // The sun only scatters light into the lens when unobstructed in the depth buffer.
   if(sun.z<1.&&sun.z>0.&&all(lessThan(abs(sun.xy),vec2(1.)))){
     vec2 direction=sun.xy*.5;
@@ -175,11 +182,13 @@ export function makeLens(renderer,camera,sky,noise){
   const {sun:key,solar}=lighting
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
   u.cloud.value=g.inside?1:g.cloud
+  u.outside.value=g.inside?0:1;u.dusk.value=g.mode===2?1:g.mode===1?.65:0
   u.harvest.value=!g.inside&&!g.options.season&&g.mode!==2?1.-.72*g.cloud:0
   u.mist.value=g.inside?.59:[.91,1.12,.49][g.mode]*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
   u.portrait.value=g.free?1:0;u.subject.value=g.rest?20:g.arm
   sun.copy(solar).multiplyScalar(400).add(camera.position).project(camera)
-  view.setSize(w,h);glow.setSize(Math.ceil(w/5),Math.ceil(h/5));pixel.set(1/w,1/h)
+  const downsample=g.options.quality==='high'?4:5
+  view.setSize(w,h);glow.setSize(Math.ceil(w/downsample),Math.ceil(h/downsample));pixel.set(1/w,1/h)
   renderer.setRenderTarget(view);renderer.render(world,camera)
   u.shadeField.value=key.shadow.map.texture
   quad.material=collect;renderer.setRenderTarget(glow);renderer.render(scene,cam)

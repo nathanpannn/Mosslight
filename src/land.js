@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {longShadows} from './distance.js'
+import {groundRelief} from './relief.js'
+import {caustics,waterLight} from './waterLight.js'
 export const PI=Math.PI, TAU=2*PI, V=T.Vector3, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),mix=(a,b,t)=>a+(b-a)*t
 export function ease(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 export function rng(s){return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)}
@@ -156,13 +158,15 @@ export function drawLand(scene,t,tex){
  }
  geom.setAttribute('zone',new T.Float32BufferAttribute(zones,3))
  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals()
- const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
+ const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.98,...groundRelief(noise)})
  const player=new V(0,0,48)
+ const waterUniforms=waterLight(scene)
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,scene.userData.horizon)
+  Object.assign(s.uniforms,scene.userData.horizon,waterUniforms)
+  s.uniforms.landSeason=scene.userData.calendar||{value:0}
   s.uniforms.autumn=scene.userData.autumn||{value:0};s.uniforms.player={value:player};s.uniforms.grains={value:tex}
   s.vertexShader='attribute vec3 zone;varying vec3 landPos,fields;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlandPos=position;fields=zone;')
-  s.fragmentShader=longShadows+'uniform float autumn;uniform vec3 player;uniform sampler2D grains;varying vec3 landPos,fields;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader=caustics+longShadows+'uniform float autumn,landSeason;uniform vec3 player;uniform sampler2D grains;varying vec3 landPos,fields;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 d=landPos.xz-player.xz;
    float contact=1.-smoothstep(0.,1.3+abs(player.y-landPos.y)*.3,length(d));
    float flecks=fract(52.982*fract(dot(floor(landPos.xz*17.),vec2(.06711,.00584))));
@@ -190,7 +194,29 @@ export function drawLand(scene,t,tex){
     diffuseColor.rgb*=mix(vec3(1.),vec3(.22,.27,.42),shadow*fading);
    }
    diffuseColor.rgb+=vec3(.026,.021,.016)*pebbles;
-   diffuseColor.rgb*=vec3(1.+.032*bands+.097*(flecks-.5))*(1.-.64*contact/(1.+abs(player.y-landPos.y)));
+   if(landSeason==2.){
+    float pack=smoothstep(.025,.45,landPos.y+.14*grit.r)*(1.-.82*fields.z);
+    float tread=smoothstep(.53,.94,road+.27*(grit.r-.5));
+    vec3 ice=mix(vec3(.42,.59,.78),vec3(.95,.988,1.),soil.r+.19*grit.g);
+    ice=mix(ice,vec3(.265,.204,.151)*(.68+.54*soil.g),tread*.76);
+    diffuseColor.rgb=mix(diffuseColor.rgb,ice,pack);
+   }else if(landSeason==3.){
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.47,.088)*(.72+.48*large.r),fields.y*(1.-road)*(1.-fields.z)*.6);
+   }
+   diffuseColor.rgb*=vec3(1.+.032*bands+.062*(flecks-.5))*(1.-.64*contact/(1.+abs(player.y-landPos.y)));
+  `).replace('#include <normal_fragment_maps>',`
+   vec3 smoothGround=normal;
+   #include <normal_fragment_maps>
+   float reliefDetail=(1.-smoothstep(13.,39.,length(landPos-player)))*(.44+.34*road+.25*fields.z);
+   if(landSeason==2.)reliefDetail*=.45;
+   normal=normalize(mix(smoothGround,normal,reliefDetail));
+  `).replace('#include <opaque_fragment>',`
+   if(landPos.y<0. && landPos.x>0. && landPos.x<93. && landPos.z> -36. && landPos.z<174.){
+    vec2 waterWave=texture2D(grains,landPos.xz*.026+waterTime*vec2(-.003,.008)).rg-.5;
+    float refracted=focusLight(landPos.xz,-landPos.y,waterWave);
+    outgoingLight+=vec3(.63,1.07,.85)*refracted*min(1.,.12+length(reflectedLight.directDiffuse)*3.);
+   }
+   #include <opaque_fragment>
   `)
  }
  const land=new T.Mesh(geom,m);land.name='Valley floor';land.receiveShadow=land.castShadow=true;scene.add(land)

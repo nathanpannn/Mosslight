@@ -1,4 +1,8 @@
-# Mosslight v0.2.0-alpha review
+# Mosslight review
+
+The four-season mobile update passed the touch route and 94 journey checks in a desktop browser. [The upgrade test](http://127.0.0.1:47037/upgrade) uses the review build and local test server described in the mobile guide. It passed seven checks for a synthetic v0.2.0-alpha save, including saved items, story progress, companions, preferences and writing the next save. The test uses isolated storage.
+
+## v0.2.0-alpha
 
 [Automated results](qa/test-results.txt) cover movement, quests, saves, farming, object placement, the shop, the wardrobe, touch gestures and adaptive graphics. Run `node --test qa/*.test.mjs mobile/*.test.mjs` after installing the dependencies.
 
