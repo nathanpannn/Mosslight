@@ -30,7 +30,8 @@ test('Sensitivity and inversion affect the live look controls',()=>{
 test('Actions follow quest and interaction priorities',()=>{
  const g={p:{x:1,z:0},grounded:true,lift:-1,neighbor:-1,totem:-1,activated:new Set(),items:[],attention:{kind:'rock',hp:1,max:2}}
  const first=()=>choices(g)[0]?.id
- assert.equal(first(),'smash')
+ assert.equal(first(),'more')
+ assert.ok(!choices(g).some(a=>a.id==='smash'||a.id==='slam'))
  g.items.push({x:5,z:0,r:1,felled:true});g.journal={current:['restore']}
  assert.equal(first(),'restore')
  g.neighbor=1;assert.equal(first(),'talk')

@@ -1,5 +1,7 @@
+import {shopRoute} from './shopRoute.js'
+import {valleyRoute} from './valleyRoute.js'
 import {makeWalker} from './walk.js'
-import {boot} from '../src/main.js'
+import {boot,loadLettering} from '../src/main.js'
 import {beacons,lifts,distance,bridges} from '../src/land.js'
 const send=async(title,data)=>{const r=await fetch('/'+title,{method:'POST',body:data});if(!r.ok)throw Error('Capture failed: '+title)}
 const errors=[]
@@ -7,6 +9,7 @@ const log=console.error
 console.error=(...a)=>{errors.push(a.map(String).join(' ').slice(0,4000));log(...a)}
 const frame=()=>new Promise(r=>requestAnimationFrame(r))
 async function route(){
+ await loadLettering()
  const start=performance.now(),app=boot(true)
  const {g,camera,stage,hud,simulate,draw,resize,renderer,foliage,terrain,hero,ui,party}=app
  const report={errors,init:Math.round(performance.now()-start),checks:[],frames:[],trees:foliage.trees.length,breakables:g.items.length}
@@ -43,6 +46,7 @@ async function route(){
  check('Summer switch changes foliage',app.scene.userData.autumn.value===0)
  key('Escape');opt('season').click();key('Escape')
  await snap('meadow')
+ check('The first task outlines only the marked crate',app.glow.target===g.journal.destination().root)
  check('Autumn switch restores warm landscape',app.scene.userData.autumn.value===1)
  check('Footprints appear immediately and lead to the first crate',app.prints.mesh.visible&&app.prints.route.length>4&&distance(app.prints.route.at(-1),g.journal.destination())<2.5)
  key('Escape');check('Esc pauses in Settings',g.settings.panel.open&&g.panel==='settings')
@@ -73,7 +77,19 @@ async function route(){
  }
  check('Both NPCs start in the orchard garden',party.friends.length===2&&party.friends.every(q=>distance(q.root.position,beacons[1])<9))
  g.pitch=.018;key('P');g.zoom=6;await snap('portrait')
+ check('The glow disappears in photo mode',!app.glow.target)
  check('Photo mode clears the overlay',g.free&&!hud.getContext('2d').getImageData(0,0,200,200).data.some(n=>n))
+ const choose=id=>document.querySelector('#satchel [data-run="'+id+'"]').click()
+ g.satchel.open('barber')
+ choose('pick-3-1');choose('apply');await snap('umbrella')
+ check('New rainy-day preset equips umbrella outdoors',hero.root.getObjectByName('Rain umbrella').visible)
+ g.satchel.open('barber');choose('pick-3-2');choose('pick-0-2');choose('pick-1-3');choose('apply')
+ await snap('laugh')
+ g.satchel.open('barber');choose('pick-3-3');choose('pick-0-1');choose('pick-1-0');choose('apply')
+ await snap('grin')
+ g.satchel.open('barber');choose('reset');key('Escape')
+ check('Unsaved barber choices are discarded',g.farm.style.join() === '1,0,0,3')
+ g.satchel.open('barber');choose('reset');choose('apply');g.toastTime=0
  key('B');hold(44);await snap('family');hold(84);key('P');g.zoom=8.25
  key('H');await snap('guide')
  const clickAt=(x,y)=>ui.click(hud.clientWidth*x/1920,hud.clientHeight*y/1080)
@@ -81,28 +97,97 @@ async function route(){
  key('M');await snap('map')
  clickAt(1320,405);check('Click sleeping spirit on map',g.marker===1&&!g.panel)
  if(g.panel)key('Digit2')
+ if(g.journal.override){key('K');key('E')}
  g.marker=0;g.toastTime=0;hold(102,'KeyW');await snap('run')
  const crate=g.attention;check('First path reaches a crate',crate?.kind==='wood')
- key('E');hold(16);await snap('shatter')
- check('Crate removed from world and collision',crate?.felled&&!crate?.root.parent&&g.seeds===2)
- hold(48);key('E');await snap('regrow')
+ key('E');check('E does not smash a crate',!g.swing&&!crate.felled);if(g.panel)key('Escape')
+ key('Mouse0');hold(16);await snap('shatter')
+ check('Crate removed with no instant reward',crate?.felled&&!crate?.root.parent&&g.seeds===0&&g.drops.all.size===1)
+ hold(45);await snap('acorn-drop')
+ check('Acorn lands before collection',g.seeds===0&&app.lootArt.active.size===1)
+ hold(47);check('Approach to collect spirit seeds once',g.seeds===2&&g.drops.all.size===0)
+ key('E');await snap('regrow')
  check('Regrow restores visible crate and collider',!crate?.felled&&crate?.root.parent&&g.touching({x:crate.x,z:crate.z,y:crate.base},.42))
- g.aim=1.12;g.pitch=.26;g.zoom=9.35;hold(95);await snap('lanterns')
- check('After regrowth, prints retarget the orchard',app.prints.mesh.visible&&distance(app.prints.route.at(-1),beacons[1])<3.45)
+ const garden=g.farm
+ const approach=q=>stageAt(q.x,q.z+2.7,0,.36)
+ const meadowStart=g.p.clone()
+ const wild=g.journal.destination()
+ check('Wild berry trail starts after regrowth',garden.task==='bush'&&wild?.kind==='berry')
+ approach(wild);await snap('wild-berries')
+ check('Glow follows wild berries',app.glow.target===wild.root)
+ key('Mouse0');hold(47);await snap('seed-drop')
+ check('Dropped pouch has not been collected yet',garden.seeds[wild.crop]===0&&app.lootArt.active.size===1)
+ hold(58)
+ check('Berry gives planting seeds',garden.seeds[wild.crop]===3&&garden.task==='wood')
+ const timber=g.journal.destination()
+ approach(timber);await snap('tree-task')
+ check('Glow moves to the wood source',app.glow.target===timber.root)
+ key('Mouse0');hold(111,'Mouse0');await snap('log-drop')
+ check('Logs land before inventory increases',garden.wood===0&&app.lootArt.active.size===1)
+ hold(63);await snap('craft-hint')
+ check('Timber makes a recipe available',garden.wood===4&&garden.fences===0&&garden.task==='craft')
+ key('E')
+ check('Crafting opens without spending wood',g.panel==='satchel'&&garden.wood===4&&!!document.querySelector('#satchel [data-run="make"]'))
+ choose('make')
+ check('Crafting makes four individual fence sections',garden.wood===0&&garden.fences===4&&garden.slot===2&&garden.task==='plot'&&document.querySelector('#satchel [data-run="make"]').disabled)
+ choose('done');hold(8);await snap('kit')
+ key('E');hold(20);await snap('plot-preview')
+ check('Placement preview on clear grass',garden.placing&&!garden.error)
+ key('E');hold(12)
+ const bed=garden.beds[0]
+ function aimAtGround(x,z,h=0){
+  simulate(.016,true)
+  const p=g.p.clone().set(x,terrain.floor(x,z)+h,z).project(camera)
+  app.pointer.aim(.5+p.x/2,.5-p.y/2)
+  return Math.abs(p.x)<1&&Math.abs(p.y)<1
+ }
+ key('Digit4');hold(12);aimAtGround(bed.x,bed.z);hold(3)
+ check('A seed selected with 4 plants at the pointer',app.pointer.place()&&bed.crop===wild.crop)
+ garden.scroll(-1);hold(12)
+ check('Scrolling selects the previous slot',garden.slot===2)
+ const tx=bed.x,tz=bed.z-2.25
+ check('Fence target is in view',aimAtGround(tx,tz));hold(3)
+ await snap('single-preview',0)
+ check('Ghost on open ground is valid',app.buildArt.ghost.visible&&!garden.proposal.error)
+ check('One click uses just one fence',app.pointer.place()&&garden.fences===3&&!bed.fenced)
+ hold(6);await snap('single-fence')
+ check('Overlapping placement spends nothing',!app.pointer.place()&&garden.fences===3)
+ const firstPiece=garden.pieces[0]
+ aimAtGround(tx,tz,.43)
+ check('The placed section is selectable',!!firstPiece&&app.pointer.hitPiece()===firstPiece)
+ check('Left-click returns a single fence',garden.recover(firstPiece)&&garden.fences===4)
+ hold(5);aimAtGround(tx,tz);app.pointer.place();hold(4)
+ aimAtGround(tx-1,tz,1.07);hold(3)
+ check('Aiming high on the end post snaps the next preview',garden.proposal?.joined===1&&!garden.proposal?.error&&app.buildArt.joins.filter(j=>j.visible).length===1)
+ await snap('gold-join',0)
+ app.pointer.place();hold(4)
+ check('Two sections share an end post',garden.pieces.length===2&&garden.pieces[1].x===tx-2&&garden.pieces[1].z===tz)
+ key('Digit3');hold(4)
+ check('Reselecting a slot hides its preview',!garden.equipped&&!app.buildArt.ghost.visible)
+ key('E');hold(14)
+ check('Plant, fence and water independently',bed?.water&&!bed.fenced&&garden.wood===0&&garden.fences===2)
+ await snap('fenced-plot');hold(976);await snap('berries')
+ check('Harvest glow follows the planted plot',app.glow.target===app.garden.models.get(bed)?.group)
+ check('Ripe fruit and four visible bushes',bed?.age===32&&app.garden.models.get(bed).plants.every(o=>o.visible))
+ key('E');hold(10)
+ check('Collect berries and replanting seed',garden.fruit[wild.crop]===3&&garden.seeds[wild.crop]===3&&g.journal.marks.has('farm'))
+ g.restore();hold(20)
+ stageAt(meadowStart.x,meadowStart.z,1.12,.26);g.zoom=9.35;hold(95);await snap('lanterns')
+ check('After harvest, prints retarget the orchard',app.prints.mesh.visible&&distance(app.prints.route.at(-1),beacons[1])<3.45)
  stageAt(-2.12,46.4,-1.02,.38);key('Space');hold(15);key('F');hold(9);await snap('slam')
  check('Ground pound destroys a rock',g.items.some(a=>a.felled&&a.kind==='rock'))
- g.restore();hold(120)
+ hold(110);g.restore();hold(120)
  stageAt(bridges[0].x-13.34,30,1.565,.297,Math.PI/2)
  g.journal.override=false;await snap('paw-bridge')
  check('Tutorial trail stays on the bridge above the brook',app.prints.route.some(q=>terrain.deck(q.x,q.z)>0)&&app.prints.route.every(q=>q.y>=0))
  const gem=g.items.find(a=>a.kind==='crystal')
  stageAt(gem.x-2,gem.z+1.45,.39,.161,2.22)
- key('E');hold(14);await snap('fracture')
+ key('Mouse0');hold(14);await snap('fracture')
  check('Chip off a section of the crystal',gem.hp===1&&gem.root.geometry===gem.fracture)
- hold(28);key('F');hold(34);key('R')
+ hold(28);key('Mouse0');hold(105);key('R')
  check('Regrow all crystal points',gem.hp===2&&gem.root.geometry===gem.original)
  const tree=g.items[0];stageAt(tree.x+1.6,tree.z+2.38,-.55,.12)
- key('E');hold(86,'KeyE');hold(17);await snap('timber')
+ key('Mouse0');hold(86,'Mouse0');hold(17);await snap('timber')
  check('Held smash fells a choppable tree',tree.felled)
  hold(77);check('Toppled tree detached',!tree.root.parent)
  key('R');hold(8);check('Felled tree returns upright',!tree.felled&&tree.root.parent&&tree.root.rotation.z===0)
@@ -217,7 +302,9 @@ async function route(){
  g.free=false;key('Z');key('E');await snap('countdown');hold(201)
  const gg=g.home.game
  check('One hide per floor',gg.state==='seek'&&gg.targets[0].level!==gg.targets[1].level)
+ draw();check('Hide-and-seek keeps targets secret until a clue',!app.glow.target)
  key('E');draw();hold(18);await snap('clue')
+ check('An active clue highlights the nearest hidden Totoro',app.glow.target===party.friends[gg.targets.indexOf(g.home.nearest())]?.root)
  check('E reveals a temporary indoor trail',gg.clue>0&&app.prints.mesh.visible)
  key('M');g.home.plan=g.home.nearest().level;await snap('clue-map');key('M')
  const reward=g.seeds,bonus=g.journal.marks.has('reward')?0:30
@@ -230,7 +317,7 @@ async function route(){
  }
  await snap('won')
  check('Both found and bonus awarded',gg.state==='won'&&g.seeds===reward+12+bonus&&gg.best>0)
- check('All 11 chapters and valley bonus complete',g.journal.count===11&&g.journal.marks.has('reward'))
+ check('All 12 chapters and valley bonus complete',g.journal.count===12&&g.journal.marks.has('reward'))
  const first=gg.targets;key('J');hold(192)
  check('Replay rotates hides',gg.targets.every(h=>first.every(o=>o.name!==h.name)))
  key('I');hold(20)
@@ -283,6 +370,8 @@ async function route(){
  report.benchmark={size:[stage.width,stage.height],frames:times.length,medianMs:+times[35].toFixed(2),p95Ms:+times[66].toFixed(2),meanFPS:Math.round(1000*times.length/times.reduce((a,b)=>a+b))}
  report.benchmark.wallTimeMs=Math.round(performance.now()-startRun)
  check('No WebGL error after camera sweep',gl.getError()===0)
+ await valleyRoute({g,party,simulate,check,snap,hold,key,stageAt})
+ await shopRoute({g,hero,stageAt,snap,check,send,key,hold})
  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
 }
 route().catch(e=>{document.title='Mosslight · Test error';send('error.txt',String(e.stack||e))})
