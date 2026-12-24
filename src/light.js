@@ -1,0 +1,188 @@
+import * as T from 'three'
+
+// Full-resolution depth contacts, short-range light scatter, and film response.
+// Keep the world in linear HDR until the final pass. Performance mode bypasses this.
+export function makeLens(renderer,camera,sky,noise){
+ const {solar,sun:key}=sky
+ const ok=renderer.extensions.has('EXT_color_buffer_float')
+ if(!ok)return null
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,2)
+ const view=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:Math.min(4,renderer.capabilities.maxSamples),depthTexture:new T.DepthTexture(1,1)})
+ const glow=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
+ const sun=new T.Vector3(),pixel=new T.Vector2(),u={sun:{value:sun},pixel:{value:pixel},frame:{value:view.texture},depth:{value:view.depthTexture},glow:{value:glow.texture},planes:{value:new T.Vector2(camera.near,camera.far)}}
+ Object.assign(u,{
+  worldFromView:{value:camera.matrixWorld},unproject:{value:camera.projectionMatrixInverse},
+  fromSun:{value:key.shadow.matrix},shadeField:{value:null},grain:{value:noise},
+  solarDir:{value:solar},lightTint:{value:key.color},cloud:{value:0},phase:{value:0},mist:{value:0},
+  harvest:{value:0},portrait:{value:0},subject:{value:8}
+ })
+ const common=`uniform mat4 worldFromView,unproject,fromSun;
+ uniform sampler2D shadeField,grain;
+ uniform vec3 solarDir,lightTint;
+ uniform float cloud,phase,mist,portrait,subject,harvest;
+ varying vec2 uv0; uniform vec2 pixel,planes;uniform vec3 sun; uniform sampler2D frame,glow,depth;
+ float zAt(vec2 p){float z=texture2D(depth,p).r;return planes.x*planes.y/(planes.y+z*(planes.x-planes.y));}
+ vec3 sampleLight(vec2 p){
+  vec3 c=texture2D(frame,p).rgb;
+  return min(c,vec3(4.))*smoothstep(.61,1.53,max(c.r,max(c.g,c.b)));
+ }`
+ const vertexShader='varying vec2 uv0; void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}'
+ function pass(shader){return new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,fragmentShader:common+shader})}
+ const collect=pass(`
+ #include <packing>
+ // Integrate shafts against the actual sun depth map in world space.
+ float scatter(){
+   vec3 v=(unproject*vec4(uv0*2.-1.,1.,1.)).xyz;
+   vec3 ray=mat3(worldFromView)*v;
+   float reach=min(zAt(uv0),58.),ds=reach/32.;
+   vec3 origin=worldFromView[3].xyz;
+   float jitter=.25+.52*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
+   vec3 start=origin+ray*(jitter*ds);
+   vec3 shadowPos=(fromSun*vec4(start,1.)).xyz;
+   vec3 dir=mat3(fromSun)*ray*ds;
+   float fog=0.;
+   for(int i=0;i<32;i++){
+    vec2 pos=shadowPos.xy;
+    float depth=unpackRGBAToDepth(texture2D(shadeField,pos));
+    float edge=smoothstep(.4,.495,max(abs(pos.x-.5),abs(pos.y-.5)));
+    float lit=mix(step(shadowPos.z-.0007,depth),.62,edge);
+    float cloud=texture2D(grain,start.xz*.009+start.y*.005+phase*vec2(.0013,-.0007)).r;
+    float density=.36+smoothstep(.25,.76,cloud)*1.05;
+    float low=1.-smoothstep(3.,15.,start.y);
+    fog+=(1.+.87*low)*lit*density;
+    start+=ray*ds;shadowPos+=dir;
+   }
+   float lobe=pow(max(dot(normalize(ray),solarDir),.0),12.);
+   return fog*ds*(.00037+.0037*lobe+.00062*harvest*lobe)*mist;
+ }
+ void main(){
+  vec3 l=vec3(0.);
+  for (int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+   vec2 d=vec2(float(i),float(j));
+   l+=sampleLight(uv0+pixel*d*2.6)*(1.-dot(d,d)*.09);
+  }
+  gl_FragColor=vec4(l/16.,scatter());
+ }`)
+ const finish=pass(`
+ float visibility(vec2 d,float z,float r){
+   float h=z-zAt(uv0+d);
+   return clamp((h-.008*z)/r,0.,1.)*(1.-smoothstep(r,r*4.,h));
+ }
+ void main(){
+  vec3 c=texture2D(frame,uv0).rgb;
+  float z=zAt(uv0),ao=0.;
+  if(z<69.){
+    vec2 scale=vec2(pixel.x/pixel.y,1.)/max(1.7,z);
+    vec2 a=vec2(1.,0.);
+    for(int i=0;i<6;i++){
+     float r=.048+.047*float(i);
+     vec2 d=a*scale*r;
+     float l=visibility(d,z,r),m=visibility(-d,z,r);
+     float s=abs(2.*z-zAt(uv0+d)-zAt(uv0-d));
+     ao+=(l+m)*smoothstep(.01,r*.85,s);
+     a=mat2(.36236,.93204,-.93204,.36236)*a;
+    }
+    c*=1.-min(.49,ao*.099)*(1.-smoothstep(35.,69.,z));
+  }
+  float shaft=texture2D(glow,uv0).a;
+  vec3 light=texture2D(glow,uv0).rgb*4.;
+  for(int i=0;i<8;i++){
+    float t=float(i)*.785398;
+    vec2 b=vec2(cos(t),sin(t))*pixel;
+    light+=2.*texture2D(glow,uv0+b*8.).rgb+texture2D(glow,uv0+b*17.).rgb;
+  }
+  // A small aperture in play and a wider one in photo mode. Reject nearer
+  // samples on the far side of the subject to keep the fur silhouette sharp.
+  float coc=min(1.,abs(1.-subject/max(.3,z)));
+  float radiusPx=(.66+portrait*2.53)*smoothstep(.12,1.,coc);
+  if(radiusPx>.5&&portrait>.001){
+    vec3 sum=c;
+    float total=1.;
+    vec2 a=vec2(0.,1.);
+    for(int i=0;i<14;i++){
+      a=mat2(-.73737,.67549,-.67549,-.73737)*a;
+      vec2 q=uv0+a*pixel*radiusPx*sqrt(float(i+1)/14.);
+      float weight=step(min(.9*subject,.81*z),zAt(q));
+      vec3 v=texture2D(frame,q).rgb;
+      weight*=1.+min(2.,.67*max(max(v.r,v.g),v.b));
+      sum+=weight*v;total+=weight;
+    }
+    c=sum/total;
+  }
+  c+=light*.0058;
+  c+=lightTint*shaft*mix(.28,1.,smoothstep(1.,21.,z));
+  // The sun only scatters light into the lens when unobstructed in the depth buffer.
+  if(sun.z<1.&&sun.z>0.&&all(lessThan(abs(sun.xy),vec2(1.)))){
+    vec2 direction=sun.xy*.5;
+    vec2 ratio=vec2(pixel.y/pixel.x,1.);
+    float vis=0.;
+    for(int i=0;i<8;i++){
+      float phi=float(i)*.785398;
+      vis+=smoothstep(360.,500.,zAt(.5+direction+.013*vec2(cos(phi),sin(phi))/ratio));
+    }
+    vis*=.125*(1.-cloud)*(1.-smoothstep(.80,1.,max(abs(sun.x),abs(sun.y))));
+    vec2 delta=(uv0-.5-direction)*ratio;
+    float radius=length(delta);
+    c+=vis*vec3(1.,.65,.33)*.14*exp(-radius*5.);
+    vec2 ghost=(uv0-.5+direction*.41)*ratio;
+    c+=vis*vec3(.032,.057,.049)*(1.-smoothstep(.049,.065,length(ghost)));
+    ghost=(uv0-.5-direction*.57)*ratio;
+    c+=vis*vec3(.12,.06,.034)*(1.-smoothstep(.023,.035,length(ghost)));
+  }
+  // Let warm near light fall away to a cooler, height-dependent veil.
+  if(harvest>.01 && z<490.){
+    vec3 ray=mat3(worldFromView)*(unproject*vec4(uv0*2.-1.,1.,1.)).xyz;
+    vec3 world=worldFromView[3].xyz+ray*z;
+    float nearGround=1.-smoothstep(6.,31.,world.y);
+    float drift=texture2D(grain,world.xz*.0041+phase*vec2(.0018,.00038)).r;
+    float mistLine=nearGround*smoothstep(28.,126.,z)*smoothstep(.28,.81,drift)*mix(.4,.11,smoothstep(20.,72.,worldFromView[3].y));
+    float sunrise=pow(max(0.,dot(normalize(ray),solarDir)),8.);
+    vec3 veil=mix(vec3(.24,.49,.61),vec3(1.21,.786,.44),sunrise);
+    c=mix(c,veil,harvest*mistLine);
+    c*=1.+harvest*.084;
+    c+=vec3(.002,.009,.018)*harvest*(1.-smoothstep(.0,.34,c.g));
+  }
+  // Looking down from the high pass, wisps settle in the ravines and
+  // thin out between sunlit ridges. Trace only the distant part of the ray.
+  if(z>72.&&worldFromView[3].y>14.&&cloud<.99){
+    vec3 ray=mat3(worldFromView)*(unproject*vec4(uv0*2.-1.,1.,1.)).xyz;
+    vec3 eye=worldFromView[3].xyz;
+    float interval=(min(z,295.)-64.)/14.;
+    float veil=0.;
+    for(int j=0;j<14;j++){
+     vec3 p=eye+ray*(64.+interval*(float(j)+.47));
+     vec2 q=p.xz*.0046+phase*vec2(.0014,.0006);
+     vec2 field=texture2D(grain,q).rg;
+     float humps=texture2D(grain,q*3.3+p.y*.0038).r;
+     float bank=smoothstep(.28,.69,field.x*.78+field.y*.06+humps*.16);
+     float a=abs(p.y-19.-field.x*18.-humps*11.);
+     veil+=(1.-smoothstep(4.,25.,a))*bank*smoothstep(97.,156.,length(p.xz));
+    }
+    float f=(1.-exp(-interval*.043*veil))*smoothstep(14.,46.,eye.y);
+    c=mix(c,lightTint*vec3(.87,.95,1.16)*(.42+.74*mist),f*.93);
+  }
+  vec2 d=uv0-.5;
+  c*=1.03-.86*dot(d,d);
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  float lum=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
+  gl_FragColor.rgb=mix(vec3(lum),gl_FragColor.rgb,1.08);
+  gl_FragColor.rgb+=vec3(.001,.004,.009)*(1.-lum);
+  #include <colorspace_fragment>
+ }`)
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),collect);quad.frustumCulled=false;scene.add(quad)
+ return function render(world,w,h,g,lighting=sky){
+  const {sun:key,solar}=lighting
+  u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
+  u.cloud.value=g.inside?1:g.cloud
+  u.harvest.value=!g.inside&&!g.options.season&&g.mode!==2?1.-.72*g.cloud:0
+  u.mist.value=g.inside?.59:[.91,1.12,.49][g.mode]*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
+  u.portrait.value=g.free?1:0;u.subject.value=g.rest?20:g.arm
+  sun.copy(solar).multiplyScalar(400).add(camera.position).project(camera)
+  view.setSize(w,h);glow.setSize(Math.ceil(w/5),Math.ceil(h/5));pixel.set(1/w,1/h)
+  renderer.setRenderTarget(view);renderer.render(world,camera)
+  u.shadeField.value=key.shadow.map.texture
+  quad.material=collect;renderer.setRenderTarget(glow);renderer.render(scene,cam)
+  quad.material=finish;renderer.setRenderTarget(null);renderer.render(scene,cam)
+ }
+}

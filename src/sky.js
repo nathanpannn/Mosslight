@@ -1,0 +1,150 @@
+import * as T from 'three'
+import {rng,noise,ease,PI,TAU,V,mix,clamp} from './land.js'
+
+export function noiseTex(){
+ const n=512,data=new Uint8Array(n*n*4)
+ for(let i=0;i<n*n;i++){
+  let x=(i%n)/n,y=Math.floor(i/n)/n,v=0
+  for(let j=0;j<6;j++){let f=8<<j;v+=noise(x*f,y*f,f-1)*(.54/(2.12**j))}
+  data[i*4]=Math.min(255,v*255);data[i*4+1]=255*noise(x*64,y*64,63)
+  data[i*4+2]=255*noise(x*128+61,y*128+11,127);data[i*4+3]=255
+ }
+ const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true
+ return tex
+}
+export function haloTexture(){
+ let c=document.createElement('canvas');c.width=c.height=128
+ let ctx=c.getContext('2d'),q=ctx.createRadialGradient(64,64,0,64,64,63)
+ for(let [n,a] of [[0,1],[.09,.93],[.21,.47],[.45,.17],[.78,.054],[1,0]])q.addColorStop(n,'rgba(255,255,255,'+a+')')
+ ctx.fillStyle=q;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c)
+}
+const skies=[
+ {name:'Morning',top:0x147cc0,rim:0xb5eef3,fog:0x89c4d9,cloud:0xfffcdf,sun:0xffebbc,ambient:0xb9e6ff,earth:0xffd7c5,power:4.27,fill:1.25},
+ {name:'Apricot dusk',top:0x777bc7,rim:0xffc69a,fog:0xf0bec0,cloud:0xffb98b,sun:0xffab73,ambient:0xffd6c6,earth:0xe49bba,power:3.16,fill:1.27},
+ {name:'Firefly night',top:0x101d54,rim:0x306997,fog:0x497095,cloud:0x4874a0,sun:0x9db8ff,ambient:0x8eb9ff,earth:0xb5a1cf,power:1.29,fill:1.02}
+]
+const harvest={name:'Harvest light',top:0x407da6,rim:0xffdfa9,fog:0x94b6c6,cloud:0xffecd3,sun:0xffdd9e,ambient:0xb3cfff,earth:0xffb993,power:5.63,fill:1.06}
+export function makeSky(scene,tex){
+ const autumn=scene.userData.autumn||{value:0}
+ const dawn=new V(-.58,.326,-1).normalize()
+ const dirs=[new V(-.405,.345,-1).normalize(),new V(-.55,.167,-1).normalize(),new V(.52,.39,-1).normalize()]
+ const u={autumn,tex:{value:tex},storm:{value:0},clock:{value:0},night:{value:0},solar:{value:dirs[0].clone()},...Object.fromEntries(['topC','rimC','sunC','cloudC'].map(k=>[k,{value:new T.Color()}]))}
+ const dome=new T.Mesh(new T.SphereGeometry(605,56,28),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:u,
+  vertexShader:`varying vec3 ray;
+  void main(){ray=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 ray;uniform sampler2D tex;uniform float clock,night,storm,autumn;uniform vec3 solar,topC,rimC,sunC,cloudC;
+  void main(){
+   vec3 d=normalize(ray);float h=max(.0,d.y),s=max(0.,dot(d,solar));
+   vec2 p=d.xz/(.12+h)*.148+vec2(.365+clock*.0019,.253);
+   float n=texture2D(tex,p).r*.75+texture2D(tex,p*2.2+vec2(.27,.3)).r*.19+texture2D(tex,p*5.6).r*.06;
+   float shadow=texture2D(tex,p+vec2(.014,-.036)).r;
+   vec3 sky=mix(rimC,topC,smoothstep(-.09,.36,h)*.73+.24*min(1.,h*2.2));
+   float cover=0.;
+   // Layer sunward edges over denser, cool cloud bases. The viewing angle
+   // displaces successive layers and the high wisps drift at another rate.
+   float cirrus=texture2D(tex,p*vec2(.7,2.9)+vec2(clock*.004,0.)).r;
+   sky=mix(sky,cloudC,.32*smoothstep(.565,.83,cirrus)*(1.-night*.86));
+   for(int j=0;j<7;j++){
+     float t=float(j)/6.;
+     vec2 q=p+(t-.5)*d.xz*.048+vec2(.009*t,-.01*t);
+     float a=texture2D(tex,q).r*.615+texture2D(tex,q*2.24+vec2(.27,.3)).r*.20+
+       texture2D(tex,q*11.17-t*.027).r*.055+
+       texture2D(tex,q*6.3+vec2(.047*t,0.)).r*.09+n*.04;
+     float thick=smoothstep(.535,.61,a+.162*storm-.21*(t-.46)*(t-.46))*smoothstep(.01,.151,h);
+     float depth=texture2D(tex,q+solar.xz*.018).r;
+     float scatter=clamp((a-depth)*4.2+.59*t+.3,.0,1.);
+     vec3 overcast=mix(mix(topC,rimC,.47)*.61,cloudC*(1.22+1.49*pow(s,17.)-.49*storm),scatter);
+     overcast+=sunC*(1.-storm)*(1.-night)*pow(s,6.)*(1.-thick)*scatter*.81;
+     sky=mix(sky,overcast,thick*.58);
+     cover=max(cover,thick);
+   }
+   float dist=distance(d,solar);
+   sky=mix(sky,sky*vec3(1.16,.84,.57),autumn*(1.-night)*pow(s,4.)*(1.-storm));
+   sky+=(1.-storm*.96)*sunC*(pow(s,9.)*.092+pow(s,42.)*.41+pow(s,400.)*1.48)*(1.-night*.73);
+   sky+=(1.-storm)*mix(sunC*vec3(16.,15.,12.),vec3(3.),night)*(1.-smoothstep(.026,.031,dist));
+   vec2 star=d.xz/(h+.32)*370.;
+   float point=step(.986,fract(sin(dot(floor(star),vec2(32.23,52.03)))*2435.43))*(1.-smoothstep(.02,.31,length(fract(star)-.5)));
+   sky+=vec3(point*night*(1.-storm)*1.87*(1.-cover));
+   gl_FragColor=vec4(sky,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`}))
+ dome.renderOrder=-100;scene.add(dome)
+ const sun=new T.DirectionalLight(),fill=new T.HemisphereLight(),rim=new T.DirectionalLight(0xfff5d1,.45)
+ sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.bias=-.00014;sun.shadow.normalBias=.019;sun.shadow.radius=2
+ Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:225});sun.shadow.camera.updateProjectionMatrix()
+ rim.position.set(2,4,6);scene.add(sun,fill,rim,sun.target);scene.fog=new T.FogExp2(0xd8efec,.0063)
+ const random=rng(429)
+ for(let j=0;j<3;j++){
+  const pos=[],colors=[],idx=[],rings=30,w=536
+  for(let y=0;y<rings;y++)for(let x=0;x<w;x++){
+   const a=x/w*TAU,r=y/(rings-1),dist=153+j*71+r*129,xx=Math.sin(a)*dist,z=Math.cos(a)*dist
+   const base=noise(xx*.009+j*17,z*.009)*.81+noise(xx*.023,z*.023)*.19
+   const bright=noise(xx*.026,z*.026)
+   // Ridged noise and a displaced spine break up the distant contour.
+   const crest=.5+.21*(noise(xx*.023+7,z*.023)-.5)
+   const ridge=1-Math.abs(2*noise(xx*.034+j*5,z*.034)-1)
+   const crag=1-Math.abs(2*noise(xx*.105,z*.105+51)-1)
+   const peak=(j===0?29:j===1?38:56)+(60+j*54)*base**1.46
+   const height=(peak+ridge*(7+8*j)+crag*4+3*noise(xx*.19,z*.19))*Math.max(0,1-Math.abs(r-crest)*1.86)**(j?.84:.63)
+   const h=-17+height
+   pos.push(xx,h,z)
+   const c=new T.Color([0x153f45,0x193447,0x354465][j]).lerp(new T.Color([0x638681,0x647b86,0x7a9dc0][j]),base*.45+bright*.21+ridge*.22)
+   if(j>0)c.lerp(new T.Color(0xfff6de),ease(81,118,h+20*crag+ridge*9))
+   colors.push(c.r,c.g,c.b)
+   let i=y*w+x,a1=y*w+(x+1)%w
+   if(y<rings-1)idx.push(i,a1,i+w,a1,a1+w,i+w)
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals()
+  const rock=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+  rock.onBeforeCompile=s=>{
+   s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`
+    float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.6);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
+   `)
+  }
+  const mountain=new T.Mesh(geo,rock);scene.add(mountain)
+ }
+ const birds=[]
+ const wing=new T.BufferGeometry();wing.setAttribute('position',new T.Float32BufferAttribute([0,0,-.23,1,.34,.15,0,0,.2,0,0,-.23,0,0,.2,-1,.34,.15],3))
+ const feather=new T.MeshBasicMaterial({color:0x264455,side:T.DoubleSide})
+ for(let i=0;i<11;i++){
+  const bird=new T.Mesh(wing,feather);scene.add(bird);birds.push({bird,a:random()*TAU,r:random()*31+22,y:17+random()*11})
+ }
+ let mode=-1,season=-1
+ const steel=new T.Color(0x48667f),pearl=new T.Color(0xadc6d4),silver=new T.Color(0xd1e6ec)
+ function update(t,pos,camera,m,storm=0){
+  if(m!==mode||storm!==u.storm.value||season!==autumn.value){
+   mode=m;season=autumn.value;let sky=season&&m===0?harvest:skies[m];u.topC.value.set(sky.top);u.rimC.value.set(sky.rim);u.sunC.value.set(sky.sun);u.cloudC.value.set(sky.cloud)
+   u.solar.value.copy(season&&m===0?dawn:dirs[m]);u.night.value=m===2?1:0
+   scene.fog.color.set(sky.fog);scene.fog.density=m===2?.0073:.00465
+   sun.color.set(sky.sun);sun.intensity=sky.power;fill.color.set(sky.ambient);fill.groundColor.set(sky.earth);fill.intensity=sky.fill;rim.intensity=m===2?.15:.37
+   u.storm.value=storm
+   let tint=m===2?.12:m===1?.48:1
+   u.topC.value.lerp(steel,tint*storm);u.rimC.value.lerp(pearl,.84*tint*storm)
+   u.sunC.value.lerp(silver,.76*tint*storm);u.cloudC.value.lerp(pearl,.92*tint*storm)
+   scene.fog.color.lerp(pearl,.68*tint*storm);scene.fog.density+=.0072*storm
+   sun.color.lerp(silver,storm*.84);sun.intensity*=1.08-.73*storm
+   fill.color.lerp(pearl,.65*storm);fill.groundColor.lerp(steel,.64*storm)
+   fill.intensity*=.92+.36*storm;rim.intensity*=1-.56*storm
+  }
+  scene.fog.density=(mode===2?.0073:season?.00405:.00465)*(1.-.39*ease(18,75,camera.position.y))+.0072*storm
+  u.clock.value=t;dome.position.copy(camera.position)
+  // Quantize the tracked region in the light's basis so shadows stay still
+  // on the terrain while the camera moves through the valley.
+  const ray=u.solar.value.clone();ray.y+=season&&mode!==2?.074:mode===1?.20:.265;ray.normalize()
+  const east=new V().crossVectors(new V(0,1,0),ray).normalize()
+  const up=new V().crossVectors(ray,east),texel=72/sun.shadow.mapSize.x
+  sun.target.position.copy(pos)
+  for(const axis of [east,up]){
+   const v=axis.dot(pos)
+   sun.target.position.addScaledVector(axis,Math.round(v/texel)*texel-v)
+  }
+  sun.position.copy(sun.target.position).addScaledVector(ray,105)
+  for(const {bird,a,r,y}of birds){
+   let spin=a+t*.087;bird.position.set(Math.sin(spin)*r,y+Math.sin(t+a)*.72,-40+Math.cos(spin)*r*.76)
+   bird.scale.set(.57,.38+.93*Math.sin(a+t*4.3),.87);bird.rotation.y=spin+PI/2;bird.rotation.z=.16*Math.sin(a+t*.42)
+  }
+ }
+ return {update,sun,skies,solar:u.solar.value}
+}

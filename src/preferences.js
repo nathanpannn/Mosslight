@@ -1,0 +1,22 @@
+import {clamp} from './land.js'
+
+export const presets={performance:.67,balanced:.84,high:1}
+export const defaults=Object.freeze({quality:'high',season:0,reflections:true,fov:54,sensitivity:100,invert:false,shake:true,volume:65,footprints:true,weather:0})
+const key='mosslight.options.v1'
+export function preferences(store){
+ let saved
+ try{saved=JSON.parse(store?.getItem(key))}catch{}
+ const options={...defaults}
+ const ranges={season:[0,1],fov:[45,76],sensitivity:[20,240],volume:[0,100],weather:[0,2]}
+ for(const k in defaults){
+  const v=saved?.[k]
+  if(k==='quality'){if(Object.hasOwn(presets,v)&&typeof v==='string')options[k]=v}
+  else if(ranges[k]){if(Number.isFinite(v))options[k]=clamp(Math.round(v),...ranges[k])}
+  else if(typeof v==='boolean')options[k]=v
+ }
+ function save(){
+  try{if(store){store.setItem(key,JSON.stringify(options));return true}}catch{}
+  return false
+ }
+ return {options,save}
+}

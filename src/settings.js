@@ -1,0 +1,124 @@
+import {defaults,preferences} from './preferences.js'
+
+const groups=[
+ ['Graphics',[
+  ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high']],
+  ['season','Landscape','Choose the season across the valley.',['autumn','summer']],
+  ['reflections','Live reflections','Reflect the valley in lakes and puddles.'],
+  ['fov','Field of view','A wider view shows more of the landscape.',[45,76,'°']]
+ ]],
+ ['Controls & sound',[
+  ['sensitivity','Look sensitivity','Mouse and arrow key turn speed.',[20,240,'%']],
+  ['invert','Invert vertical look','Reverse up and down camera movement.'],
+  ['shake','Camera shake','Camera movement when breaking objects.'],
+  ['volume','Master volume','Ambience and sound effects.',[0,100,'%']],
+  ['mute','Mute sound','Silence all game audio.']
+ ]],
+ ['Adventure',[
+  ['footprints','Guiding footprints','Show a path to the current objective.'],
+  ['hints','Quest hints','Show the current chapter and next step.'],
+  ['weather','Weather','Automatic weather changes as you play.',['auto','rain','clear']],
+  ['mode','Time of day','Choose the light across the valley.',['morning','dusk','night']]
+ ]]
+]
+const symbols=[
+ '<path d="M3 18 10 6l4 7 2-3 5 8Z"/><circle cx="17.5" cy="5" r="2"/>',
+ '<path d="M7 6h10c3 0 4 7 4 10s-2 4-5 0l-1-1H9l-1 1c-3 4-5 3-5 0s1-10 4-10ZM8 9v4m-2-2h4m5 1h.1M17 10h.1"/>',
+ '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>'
+]
+function icon(i){return '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+symbols[i]+'</svg>'}
+function row([k,title,tip,values]){
+ const note='<div><label id="title-'+k+'" for="opt-'+k+'">'+title+'</label><p id="note-'+k+'">'+tip+'</p></div>'
+ const input='<input id="opt-'+k+'" aria-labelledby="title-'+k+'" aria-describedby="note-'+k+'" name="'+k+'"'
+ let form=input+' type="checkbox" role="switch">'
+ if(values&&typeof values[0]==='number'){
+  form='<div class="slider">'+input+' type="range" min="'+values[0]+'" max="'+values[1]+'"><output for="opt-'+k+'"></output></div>'
+ }else if(values){
+  form='<div class="pills" role="group" aria-labelledby="title-'+k+'">'+values.map((v,i)=>'<label>'+input.replace('opt-'+k,'opt-'+k+(i||'')).replace(' aria-labelledby="title-'+k+'"','')+' type="radio" value="'+(k==='quality'?v:i)+'"><span>'+v[0].toUpperCase()+v.slice(1)+'</span></label>').join('')+'</div>'
+ }
+ return '<div class="pref" data-key="'+k+'">'+note+form+'</div>'
+}
+
+export function makeSettings(g,store,apply,hdr){
+ const {options,save}=preferences(store)
+ g.options=options;g.weather=options.weather
+ const panel=document.createElement('dialog')
+ panel.id='settings';panel.setAttribute('aria-labelledby','settings-title')
+ panel.innerHTML=`
+  <div class="settings-head">
+   <div><span class="kicker">Mosslight &nbsp; / &nbsp; Paused</span><h2 id="settings-title">Settings</h2></div>
+   <button type="button" class="close" aria-label="Close settings">×</button>
+  </div>
+  <nav aria-label="Settings sections">${groups.map(([t],i)=>'<button type="button" data-section="'+i+'">'+icon(i)+t+'</button>').join('')}</nav>
+  <div class="options">${groups.map(([title,rows],i)=>'<section aria-label="'+title+'" data-section="'+i+'">'+rows.map(row).join('')+'</section>').join('')}</div>
+  <footer><button type="button" class="reset">Reset section</button><span class="saved" role="status"></span><button type="button" class="done">Done</button></footer>`
+ document.body.append(panel)
+ const elem=q=>panel.querySelector(q)
+ let tab=0
+ function select(i){
+  tab=i
+  panel.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+  panel.querySelectorAll('section').forEach((b,j)=>b.hidden=j!==i)
+  elem('.options').scrollTop=0
+ }
+ function sync(){
+  const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.mode,weather:g.weather}
+  panel.querySelectorAll('input').forEach(el=>{
+   const v=current[el.name]
+   if(el.type==='radio')el.checked=String(v)===el.value
+   else if(el.type==='range'){
+    el.value=v;el.nextElementSibling.value=v+(el.name==='fov'?'°':'%')
+    el.style.setProperty('--level',100*(v-el.min)/(el.max-el.min)+'%')
+   }else el.checked=v
+  })
+  const reflect=elem('#opt-reflections')
+  reflect.disabled=!hdr||options.quality==='performance'
+  if(reflect.disabled)reflect.checked=false
+  elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced or High to enable.':'Reflect the valley in lakes and puddles.'
+  elem('#note-quality').textContent={high:'Full resolution with cinematic lighting.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
+ }
+ function persist(){
+  elem('.saved').textContent=save()?'Changes saved':'For this session'
+ }
+ function change(k,v){
+  if(k==='hints'){if(v!==g.journal.enabled)g.journal.toggle()}
+  else if(k==='mode'||k==='mute'){g[k]=v;g.save()}
+  else if(Object.hasOwn(defaults,k)){
+   options[k]=v
+   if(k==='weather'){g.weather=v;g.weatherTime=0}
+   if(k==='volume'&&v&&g.mute){g.mute=false;g.save()}
+  }
+ }
+ function open(){
+  if(panel.open)return
+  g.keys.clear();g.panel='settings'
+  if(document.pointerLockElement)document.exitPointerLock()
+  select(tab);sync()
+  elem('.saved').textContent='Changes save automatically'
+  panel.showModal();elem('nav button[aria-pressed=true]').focus({preventScroll:true})
+ }
+ function close(){
+  if(g.panel!=='settings')return
+  g.keys.clear();g.panel='';panel.close();apply('close')
+ }
+ panel.addEventListener('cancel',ev=>{ev.preventDefault();close()})
+ panel.addEventListener('input',ev=>{
+  const el=ev.target
+  if(el.tagName!=='INPUT')return
+  change(el.name,el.type==='checkbox'?el.checked:el.name==='quality'?el.value:Number(el.value))
+  sync();persist();apply(el.name)
+ })
+ panel.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>select(i))
+ elem('.done').onclick=elem('.close').onclick=close
+ elem('.reset').onclick=()=>{
+  for(const [k] of groups[tab][1])change(k,defaults[k]??{mode:0,mute:false,hints:true}[k])
+  sync();persist();apply('reset')
+ }
+ function quality(){
+  options.quality=options.quality==='performance'?'high':'performance'
+  persist();apply('quality')
+  g.message(options.quality==='high'?'High quality':'Performance mode')
+ }
+ function weather(){options.weather=g.weather;save()}
+ return g.settings={open,close,quality,weather,panel}
+}

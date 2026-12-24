@@ -1,0 +1,61 @@
+#settings{--gold:#ffdf92;--mint:#a7e7c9;--line:#e8f1c327;--ink:#103433;--muted:#bad6cb;position:fixed;inset:0;margin:auto;padding:0;width:min(760px,94vw);max-width:96vw;max-height:min(94dvh,700px);overflow:hidden;color:#fffbea;font:16px/1.4 "Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 8% -30%,#2f6655 0,transparent 60%),#123a36;border:1.5px solid #e4d8a8;border-radius:26px;box-shadow:0 25px 85px #041e20aa,inset 0 0 0 6px #19443e;color-scheme:dark}
+#settings[open]{display:flex;flex-direction:column}
+#settings::backdrop{background:#07212496;backdrop-filter:blur(7px)}
+#settings :is(button,input){font:inherit;cursor:pointer}
+#settings button{color:inherit;background:none;border:none;font-weight:600}
+#settings :is(button,input):focus-visible,#settings .pills input:focus-visible+span{outline:3px solid #fff6d2;outline-offset:3px}
+#settings :is(.settings-head,footer,.pref){display:flex;align-items:center;justify-content:space-between;gap:16px}
+#settings .settings-head{padding:26px 34px 21px}
+#settings h2{font:italic 700 38px/1.1 Georgia,serif;margin:4px 0 0}
+#settings .kicker{font-size:11px;font-weight:700;letter-spacing:.19em;color:var(--mint);text-transform:uppercase}
+#settings .close{border:1px solid #b6d6bd70;width:38px;height:38px;border-radius:50%;padding:0;font-size:25px;line-height:1}
+#settings nav{display:flex;align-items:stretch;padding:0 28px;border-bottom:1px solid var(--line);gap:10px}
+#settings nav button{display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:3px solid transparent;padding:13px 10px;flex:1;color:var(--muted);font-size:15px}
+#settings nav button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:linear-gradient(transparent,#ffdf9110)}
+#settings button:hover{background-color:#faffd713}
+#settings .options{padding:8px 34px;overflow:auto;min-height:0;scrollbar-color:#62897d transparent}
+#settings .pref{min-height:80px;padding:14px 0}
+#settings .pref+.pref{border-top:1px solid var(--line)}
+#settings label{font-weight:650;cursor:pointer}
+#settings p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+#settings input{margin:0;accent-color:var(--gold);flex-shrink:0}
+#settings input[role=switch]{appearance:none;position:relative;width:49px;height:27px;border-radius:18px;background:#0c2827;border:1px solid #93bbac9e;transition:background .12s}
+#settings input[role=switch]:after{content:"";position:absolute;left:4px;top:4px;width:17px;height:17px;background:#b8cfc4;border-radius:50%;transition:transform .12s}
+#settings input[role=switch]:checked{background:var(--gold);border-color:var(--gold)}
+#settings input[role=switch]:checked:after{transform:translateX(22px);background:var(--ink)}
+#settings input:disabled{cursor:default;opacity:.47}
+#settings .slider{display:flex;align-items:center;gap:18px;width:265px;flex-shrink:0}
+#settings input[type=range]{appearance:none;flex:1;min-width:0;width:100%;height:24px;background:linear-gradient(to right,var(--gold) var(--level),#537369 var(--level)) no-repeat center/100% 5px}
+#settings input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px #183b35}
+#settings output{min-width:45px;text-align:right;font-variant-numeric:tabular-nums;color:var(--gold);font-weight:650}
+#settings .pills{background:#082823aa;display:flex;padding:4px;border-radius:13px;flex-shrink:0}
+#settings .pills label{position:relative}
+#settings .pills input{position:absolute;opacity:0;inset:0;width:100%;height:100%}
+#settings .pills span{display:block;color:var(--muted);font-size:14px;text-align:center;border-radius:10px;padding:8px 14px}
+#settings .pills label:hover span{color:white}
+#settings .pills input:checked+span{color:var(--ink);background:var(--mint)}
+#settings footer{border-top:1px solid var(--line);padding:19px 34px 23px;background:#082b2738}
+#settings .reset{color:var(--muted);font-size:14px;padding:10px 0}
+#settings .reset:hover{color:white;text-decoration:underline;background:none}
+#settings .done{background:var(--gold);border-radius:24px;color:var(--ink);padding:11px 35px;font-weight:700}
+#settings .done:hover{background:#ffefbc}
+#settings .saved{font-size:13px;color:var(--mint);text-align:center}
+@media(max-width:735px){
+ #settings .settings-head,#settings footer{padding:18px 23px}
+ #settings nav{padding:0 15px;gap:2px}
+ #settings nav button{font-size:14px;padding:10px 4px}
+ #settings .options{padding:4px 24px}
+ #settings .pref{gap:9px}
+ #settings .pref:has(.pills),#settings .pref:has(.slider){flex-direction:column;align-items:stretch}
+ #settings .slider,#settings .pills{width:100%}
+ #settings .pills label{flex:1}
+ #settings .pills span{padding:7px 5px}
+}
+@media(max-width:500px),(max-height:540px){
+ #settings .settings-head,#settings footer{padding:12px 20px}
+ #settings nav svg,#settings .saved,#settings .kicker{display:none}
+ #settings h2{font-size:29px}
+ #settings .options{padding:2px 19px}
+ #settings nav button{font-size:13px}
+ #settings .pills span{font-size:12px}
+}
