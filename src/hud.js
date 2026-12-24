@@ -1,9 +1,13 @@
 import {V,destinations,bridges,lifts,clamp,distance,rng,noise,TAU} from './land.js'
+import {areas} from './stories.js'
 import {choices,actionsForMenu} from './actions.js'
 import {home} from './play.js'
+import {counts,stampsForBag,slotIds,titles} from './slots.js'
 
-const ink='#143c3b',white='#fffbea',gold='#ffdb7d',mint='#96edc2'
-const sans='"Segoe UI",Arial,sans-serif',serif='Georgia,serif'
+import {bodyFace as sans,titleFace as serif,stationery,sprig} from './woodland.js'
+
+const ink='#473a2c',moss='#36583e',rust='#90461f',muted='#63583f',line='#c6af83'
+const white='#fff9e6',gold='#ffd17c',mint='#a6c479',washGreen='#e2e6bd',oat='#eeddaf'
 const step=2,extent=160,side=extent*step*2
 // Hand-tinted hillshade, trails, bridges and tree stands from the playable terrain.
 function atlas(g,autumn=false){
@@ -46,8 +50,9 @@ export function makeHud(canvas,g){
  const unlocked=i=>i===6||(i===5?g.found:g.activated.has(i))
  const p=canvas.getContext('2d'),maps=[],vec=new V(),hits=[]
  let W,H,scale
- const shade='rgba(10,33,36,.68)'
- function label(s,x,y,size=16,color=white,font='600',align='left',family=sans){
+ const {page,friend}=stationery(p)
+ const shade='#334f37ee'
+ function label(s,x,y,size=16,color=ink,font='650',align='left',family=sans){
   p.font=font+' '+size+'px '+family;p.textAlign=align;p.fillStyle=color;p.textBaseline='middle';p.fillText(s,x,y)
  }
  function box(x,y,w,h,r,col,border,lw=1){
@@ -60,8 +65,8 @@ export function makeHud(canvas,g){
   if(edge){p.strokeStyle=edge;p.lineWidth=lw;p.stroke()}
  }
  function key(s,x,y,w=28){
-  box(x,y-12,w,24,6,white,'#24433d77',1.2)
-  label(s,x+w*.5,y-.5,14,ink,'bold','center')
+  box(x,y-12,w,24,8,moss,'#2d4933',1.2)
+  label(s,x+w*.5,y-.5,14,white,'800','center')
  }
  function zone(x,y,w,h,action){
   const transform=p.getTransform()
@@ -82,13 +87,19 @@ export function makeHud(canvas,g){
  }
  function chart(x,y,r,big){
   const f=big?r/156:r/58,ox=x-(big?0:g.p.x)*f,oy=y-(big?0:g.p.z)*f
-  circle(x,y,r+4,ink,white,2)
+  circle(x,y,r+5,white,ink,2.2)
+  circle(x,y,r+2,'#b69561')
   p.save();p.beginPath();p.arc(x,y,r,0,TAU);p.clip()
   p.fillStyle='#678876';p.fillRect(x-r,y-r,2*r,2*r)
   const season=g.options.season
   const art=maps[season]??=atlas(g,!season)
   p.drawImage(art,ox-extent*f,oy-extent*f,2*extent*f,2*extent*f)
   circle(ox,oy,154*f,null,'#f9f4c9aa',1.6)
+  for(const b of g.farm?.beds||[]){
+   const cx=ox+b.x*f,cy=oy+b.z*f
+   circle(cx,cy,big?7:4,b.crop>=0&&b.age>=32?gold:'#80d67f',ink,1.3)
+   if(big)label(String(g.farm.beds.indexOf(b)+1),cx,cy,10,ink,'bold','center')
+  }
   for(let b of lifts){
    let cx=ox+b.x*f,cy=oy+b.z*f
    circle(cx,cy,big?6:3.2,'#51c8d9',white,1.6)
@@ -114,14 +125,19 @@ export function makeHud(canvas,g){
   p.restore();circle(x,y-r,11,ink,white,1.4);label('N',x,y-r-.5,13,white,'bold','center')
  }
  function sheet(ww,hh,title,sub){
-  box(0,0,W,H,0,'#09242999')
+  box(0,0,W,H,0,'#202d24a1')
   p.save();p.translate((W-ww)/2,(H-hh)/2)
-  box(0,0,ww,hh,28,'#123c39f7','#f6e6b7',2)
-  box(9,9,ww-18,hh-18,21,'#0000','#fcf1c23d')
-  acorn(49,47,1.32);label(title,82,44,33,white,'italic bold','left',serif)
-  label(sub,36,85,ww<700?15:16,'#bee2d1')
-  circle(ww-44,43,17,'#ffffff13','#d4f7d681')
-  label('×',ww-44,41,26,white,'600','center')
+  page(0,0,ww,hh,25,'#6b5337',true)
+  box(18,99,ww-36,1.2,1,line)
+  acorn(49,42,1.34);label(title,81,41,34,moss,'bold','left',serif)
+  p.font='650 16px '+sans
+  const limit=ww-60
+  const maxSize=Math.min(16,16*limit/p.measureText(sub).width)
+  const textWidth=p.measureText(sub).width*maxSize/16
+  if(textWidth>ww-348)box(24,64,textWidth+22,29,10,'#fff7dff2')
+  label(sub,35,78,maxSize,muted)
+  circle(ww-42,38,18,white,'#745430',1.5)
+  label('×',ww-42,37,26,ink,'700','center')
   const close=()=>{g.panel=''}
   zone(ww-69,18,50,50,close)
  }
@@ -134,37 +150,37 @@ export function makeHud(canvas,g){
   for(let i=0;i<7;i++){
    const q=i===6?home:destinations[i],y=Y+a*i
    let on=unlocked(i),focus=i===g.focus
-   box(X,y,w,a-5,11,focus?'#fdf5cf':'#f5f2d312')
+   box(X,y,w,a-5,11,focus?moss:'#e5d3a874')
    circle(X+24,y+(a-5)/2,13,on?mint:gold,ink,1.4)
    label(i===6?'0':i+1,X+24,y+(a-5)/2-1,15,ink,'bold','center')
-   label(q.name,X+48,y+(a-5)/2-1,18,focus?ink:white,'bold')
-   label(on?'Travel':Math.round(distance(q,g.p))+' m',X+w-14,y+(a-5)/2-1,15,focus?ink:on?mint:gold,'bold','right')
+   label(q.name,X+48,y+(a-5)/2-1,18,focus?white:ink,'bold')
+   label(on?'Travel':Math.round(distance(q,g.p))+' m',X+w-14,y+(a-5)/2-1,15,focus?white:on?moss:rust,'bold','right')
    zone(X,y,w,a-5,()=>g.select(i===6?-1:i))
   }
   if(!compact){
-   label('●  Wind lift',X,506,15,'#82e1fc');label('●  Sleeping',X+120,506,15,gold);label('●  Awake',X+250,506,15,mint)
-   label('↑ ↓   Select       E   Confirm       M   Close',X,536,15,'#bddbd2')
+   label('●  Wind lift',X,506,15,'#226879');label('●  Sleeping',X+120,506,15,rust);label('●  Awake',X+250,506,15,moss)
+   label('↑ ↓   Select       E   Confirm       M   Close',X,536,15,muted)
   }
   p.restore()
  }
  function guide(){
   const compact=W<885,ww=compact?624:870,hh=compact?760:554
-  sheet(ww,hh,'Field guide','Follow the prints. Use E for the action on screen, or Tab for more.')
+  sheet(ww,hh,'Field guide','Follow paw prints to the gold outline. Left-click to break. E to interact.')
   const rows=[
-   ['W A S D','Move or swim'],['Shift','Sprint'],['Arrows','Look around'],['Right drag','Look with the mouse'],['Wheel','Zoom'],['Space','Jump, hold to glide'],['E','Use the shown action'],['Hold E','Keep smashing a target'],
-   ['E in air','Ground pound'],['Tab','Choose another action'],['M','Map or floor plan'],['K','Quest journal'],['Esc','Settings and pause'],['Z','Indoor camera'],['P   /   O','Photo mode  /  save photo'],['C','Center camera']]
+   ['W A S D','Move or swim'],['Shift','Sprint'],['Arrows','Look around'],['Right drag','Look with the mouse'],['Wheel / 1–9','Select a hotbar slot'],['Space','Jump, hold to glide'],['E','Interact or confirm'],['Left-click','Break objects, hold to chop'],
+   ['Right-click','Place the selected item'],['Tab','Inventory, crafting, barber, shop'],['M','Map or floor plan'],['K   /   U','Guide journal / Valley stories'],['Esc','Settings and pause'],['Z','Rotate fence / indoor view'],['P   /   O','Photo mode  /  save photo'],['Shift + wheel','Zoom']]
   const n=compact?16:8
   rows.forEach(([k,v],i)=>{
    const x=compact?73:38+406*Math.floor(i/n),y=127+(i%n)*(compact?33:40)
-   box(x,y-13,111,27,6,'#ffffff19')
-   label(k,x+55,y-1,15,gold,'bold','center')
+   box(x,y-13,111,27,9,washGreen)
+   label(k,x+55,y-1,15,moss,'bold','center')
    label(v,x+125,y-1,17)
   })
-  box(35,hh-87,ww-70,1,1,'#ffedbe4a')
-  label('X    Return to meadow',42,hh-48,17,white,'600')
+  box(35,hh-87,ww-70,1,1,line)
+  label('X    Return to meadow',42,hh-48,17,moss,'600')
   zone(36,hh-70,210,42,()=>g.warp(-1))
-  box(ww-245,hh-68,205,42,21,gold)
-  label('Resume     H / Esc',ww-142,hh-49,17,ink,'bold','center')
+  box(ww-245,hh-68,205,42,21,moss)
+  label('Resume     H / Esc',ww-142,hh-49,17,white,'bold','center')
   zone(ww-245,hh-68,205,42,()=>{g.panel=''})
   p.restore()
  }
@@ -178,7 +194,7 @@ export function makeHud(canvas,g){
    return [b,a]
   })
   if(right)x-=w
-  box(x,y-21,w,42,21,shade,'#fffced40')
+  page(x,y-21,w,42,20)
   list.forEach(([k,l,action],i)=>{
    const [b,a]=offsets[i];key(k,x+b,y,a);label(l,x+b+a+7,y-1,15)
    if(action)zone(x+b-7,y-21,(offsets[i+1]?.[0]??w)-b,42,action)
@@ -189,50 +205,52 @@ export function makeHud(canvas,g){
   p.save();p.globalAlpha=Math.min(1,g.toastTime*3)
   p.font='bold 17px '+sans
   const w=p.measureText(g.toast).width+48
-  box(mid-w/2,H-152,w,40,20,'#103635e6','#ffedac9c')
-  label(g.toast,mid,H-133,17,gold,'bold','center');p.restore()
+  const ty=H-152-(W<1250&&!g.journal.firstSteps?.(choices(g)[0])?86:0)-(g.attention&&!g.inside?43:0)
+  box(mid-w/2,ty,w,40,20,moss,'#fff1be',1.5)
+  label(g.toast,mid,ty+19,17,white,'bold','center');p.restore()
  }
  function journal(){
   const j=g.journal,compact=W<885,ww=compact?624:842,hh=compact?769:582
   const current=j.current
   sheet(ww,hh,'The waking valley',j.count+' of '+j.chapters.length+' chapters   ·   Explore in any order. Your discoveries are saved.')
-  const x=37,dy=compact?52:32
+  const x=37,dy=compact?48:32
   j.chapters.forEach(([k,title,tip],i)=>{
    const y=110+i*dy,done=j.marks.has(k),on=current?.[0]===k
-   if(on)box(x-9,y-2,ww-56,dy-1,9,'#ffe99e24','#ffdc8066')
-   circle(x+12,y+12,10,done?mint:on?gold:'#365f58',on||done?null:'#aacdb6')
-   label(done?'✓':String(i+1),x+12,y+12,13,done||on?ink:white,'bold','center')
-   label(title,x+36,y+12,16,on?gold:done?mint:white,'bold')
-   label(tip,x+(compact?36:210),y+(compact?34:12),14,on?white:'#c1dfd5','500')
+   if(on)box(x-9,y-2,ww-56,dy-1,9,'#f2d38c','#d29b4a')
+   circle(x+12,y+12,10,done?moss:on?rust:oat,on||done?null:line)
+   label(done?'✓':String(i+1),x+12,y+12,13,done||on?white:ink,'bold','center')
+   label(title,x+36,y+12,16,on?rust:done?moss:ink,'bold')
+   label(tip,x+(compact?36:210),y+(compact?34:12),14,on?ink:muted,'650')
   })
   const toggle=()=>g.press('Enter')
-  box(34,hh-69,241,42,21,'#ffffff18','#ffffff6b')
-  label(j.override?'Follow chapter    E':j.enabled?'Hide quest hints    E':'Show quest hints    E',155,hh-49,16,white,'bold','center')
+  box(34,hh-69,241,42,21,washGreen,line)
+  label(j.override||g.farm?.pin?'Follow chapter    E':j.enabled?'Hide quest hints    E':'Show quest hints    E',155,hh-49,16,moss,'bold','center')
   zone(34,hh-69,241,42,toggle)
-  box(ww-241,hh-69,205,42,21,gold)
-  label('Resume    K / Esc',ww-139,hh-49,17,ink,'bold','center')
+  box(ww-241,hh-69,205,42,21,moss)
+  label('Resume    K / Esc',ww-139,hh-49,17,white,'bold','center')
   zone(ww-241,hh-69,205,42,()=>g.press('KeyK'))
   p.restore()
  }
  function quest(x,y){
   const j=g.journal
-  if(!j?.enabled||(!j.current&&!j.override))return
+  if(!g.farm?.pin&&(!j?.enabled||(!j.current&&!j.override&&!g.valley?.step())))return
   const {title,tip}=j.guidance()
   p.font='600 15px '+sans
-  const w=Math.max(261,p.measureText(tip).width+36)
-  box(x,y,w,66,14,'#103635d9',j.flash>0?'#ffe398':'#ffe39866')
-  key('K',x+13,y+20,24)
-  label(title,x+48,y+19,18,gold,'bold')
-  label(tip,x+15,y+46,15,white)
-  zone(x,y,w,66,()=>g.press('KeyK'))
+  const story=g.valley?.step()&&!g.inside&&!g.farm.pin&&!j.override
+  const w=Math.max(261,p.measureText(tip).width+36,story?title.length*10+70:0)
+  page(x,y,w,66,16,j.flash>0?'#eb963f':'#705632')
+  key(story?'U':'K',x+13,y+20,24)
+  label(title,x+48,y+19,18,moss,'bold','left',serif)
+  label(tip,x+15,y+46,15,ink)
+  zone(x,y,w,66,()=>g.press(story?'KeyU':'KeyK'))
  }
  function plan(){
   const a=g.home,l=a.plan,ww=612,hh=585
   sheet(ww,hh,'Orchard House',a.visited.size+' / '+a.rooms.length+' rooms explored    ·    Use ↑ ↓ or select a floor')
   for(let i=0;i<2;i++){
    const x=39+i*270,y=108
-   box(x,y,263,37,12,l===i?gold:'#ffffff18')
-   label((i+1)+(i?'   Upstairs':'   Ground floor'),x+131,y+18,17,l===i?ink:white,'bold','center')
+   box(x,y,263,37,12,l===i?moss:oat)
+   label((i+1)+(i?'   Upstairs':'   Ground floor'),x+131,y+18,17,l===i?white:ink,'bold','center')
    zone(x,y,263,37,()=>{a.plan=i})
   }
   const f=14.65,X=306,Y=352
@@ -241,8 +259,10 @@ export function makeHud(canvas,g){
    if(r.level!==l)continue
    let x=X+r.x*f,y=Y+r.z*f,w=r.w*f,h=r.d*f
    const visited=a.visited.has(r.name),on=pin?.room===r.name
-   box(x-w/2+1,y-h/2+1,w-2,h-2,1,on?'#ffdc85':visited?'#cae4be':'#72968a')
+   box(x-w/2+1,y-h/2+1,w-2,h-2,1,on?'#ffdc85':visited?'#cae4be':'#e6d3aa')
    if(!r.x&&r.name!=='Entry Hall')y=Y-154
+   if(l===a.level&&Math.abs(X+f*g.p.x-x)<74&&Math.abs(Y+f*g.p.z-y)<21)
+    y+=Y+f*g.p.z>=y?-22:22
    label(r.name,x,y,16,ink,'bold','center')
   }
   for(const b of a.blocks){
@@ -256,47 +276,106 @@ export function makeHud(canvas,g){
    p.save();p.translate(X+f*g.p.x,Y+f*g.p.z);p.rotate(g.aim)
    circle(0,0,11,ink,white,1.6);p.fillStyle=gold;p.fill(new Path2D('M0 -10 L7 7 L0 3 L-7 7Z'));p.restore()
   }
-  label(pin?'Clue   ·   '+(pin.level?'Upstairs':'Ground floor')+'   ·   '+pin.room:'M   Close floor plan     ·     E   Use the front door',306,559,15,pin?gold:white,'600','center')
+  label(pin?'Clue   ·   '+(pin.level?'Upstairs':'Ground floor')+'   ·   '+pin.room:'M   Close floor plan     ·     E   Use the front door',306,559,15,pin?rust:moss,'600','center')
   p.restore()
  }
  function actions(){
-  const options=actionsForMenu(g),step=44,hh=164+options.length*step
+  const options=actionsForMenu(g),step=Math.min(44,Math.floor((H-172)/options.length)),hh=164+options.length*step
   sheet(510,hh,'Actions','Choose with ↑ ↓ or W S. Press E to confirm.')
   options.forEach(({label:title,id},i)=>{
    const y=109+i*step,on=i===g.actionFocus
-   box(33,y,444,39,11,on?gold:'#fff9dc14')
-   label(title,52,y+19,17,on?ink:white,'bold')
-   if(on)label('E',446,y+19,16,ink,'bold','center')
-   zone(33,y,444,39,()=>g.action(id))
+   box(33,y,444,step-4,11,on?moss:'#dcc69e55')
+   label(title,52,y+step/2-2,17,on?white:ink,'bold')
+   if(on)label('E',446,y+step/2-2,16,white,'bold','center')
+   zone(33,y,444,step-4,()=>g.action(id))
   })
-  label('Esc   Back to the valley',255,hh-31,15,'#bddbd2','600','center')
+  label('Esc   Back to the valley',255,hh-31,15,muted,'600','center')
   p.restore()
  }
  function prompt(){
   const list=choices(g),top=list[0]
-  if(!top)return
+  if(!top||top.id==='more')return
   p.font='bold 17px '+sans
-  const more=list.length>1&&top.id!=='more'
+  const more=list.length>1
   const w=p.measureText(top.label).width+72+(more?50:0)
-  const x=(W-w)/2,y=H-87
-  box(x,y-24,w,48,24,'#0c302df0','#fff1baad',1.4)
-  box(x+9,y-16,32,32,11,gold)
-  label('E',x+25,y-1,18,ink,'bold','center')
-  label(top.label,x+53,y-1,17,white,'bold')
+  const x=(W-w)/2,y=H-(W<1250?177:77)
+  page(x,y-24,w,48,22)
+  box(x+9,y-16,32,32,11,moss)
+  label('E',x+25,y-1,18,white,'800','center')
+  label(top.label,x+53,y-1,17,ink,'bold')
   zone(x,y-25,w-(more?47:0),50,()=>g.press('KeyE'))
   if(more){
-   box(x+w-47,y-12,1,24,.5,'#ffdc8077')
-   for(let i=-1;i<=1;i++)circle(x+w-24+i*7,y,2,gold)
+   box(x+w-47,y-12,1,24,.5,line)
+   for(let i=-1;i<=1;i++)circle(x+w-24+i*7,y,2,rust)
    zone(x+w-47,y-24,47,48,()=>g.press('Tab'))
   }
  }
- function shortcuts(inside=false){
-  const doc=[['Esc','Settings',()=>g.press('Escape')],['M',inside?'Floor plan':'Map',()=>g.press('KeyM')]]
-  if(W>940)doc.push(['K','Quests',()=>g.press('KeyK')])
-  strip(doc,24,H-35)
+ function barWidth(){return (W<920?39:47)*9+12}
+ function pocket(){
+  if(!g.farm||!g.satchel)return
+  const f=g.farm,icons=stampsForBag(),values=counts(g),w=barWidth()
+  const step=(w-12)/9,size=step-4,x=W-w-20,y=H-size-26
+  const craft=f.task==='craft'&&g.journal.enabled
+  page(x,y-38,w,size+48,16)
+  const buttons=W<920?161:183,bx=x+w-buttons-6
+  sprig(p,x+20,y-19,.83)
+  label(titles[f.slot],x+36,y-20,W<920?14:17,moss,'700','left',serif)
+  box(bx+1,y-32,buttons/2-5,24,10,washGreen)
+  box(bx+buttons/2,y-32,buttons/2-4,24,10,craft?moss:'#f2dfb4')
+  label('Inventory',bx+buttons*.25-1,y-20,14,moss,'800','center')
+  label('Crafting',bx+buttons*.75-2,y-20,14,craft?white:rust,'800','center')
+  zone(x,y-38,w-6-buttons/2,36,()=>g.satchel.open('bag'))
+  zone(bx+buttons/2,y-38,buttons/2,36,()=>g.satchel.open('craft'))
+  p.save();p.imageSmoothingEnabled=false
+  slotIds.forEach(slot=>{
+   const q=x+8+slot*step,selected=slot===f.slot,lit=f.recent===slot&&g.time<f.litUntil
+   if(selected)box(q-2.5,y-3,size+5,size+6,10,'#e9ad48','#88541e',1.5)
+   box(q,y,size,size,8,lit?'#ffe6a0':selected?'#ffefb0':'#e4d4ad',selected?'#fff5d4':'#a89067',1.2)
+   box(q+2,y+2,size-4,size-4,6,'#ffffff16','#fff7de88')
+   const dim=size-12+(lit?3:0)
+   p.globalAlpha=values[slot]||selected?1:.56
+   p.drawImage(icons[slot].canvas,q+(size-dim)/2,y+(size-dim)/2,dim,dim)
+   p.globalAlpha=1
+   const num=String(values[slot]),fs=num.length>3?12:16
+   p.textBaseline='middle'
+   p.font='900 11px '+sans;p.textAlign='left'
+   p.fillStyle=selected?rust:muted;p.fillText(String(slot+1),q+3,y+8)
+   p.font='900 '+fs+'px '+sans;p.textAlign='right'
+   p.strokeStyle='#fff5db';p.lineJoin='round';p.lineWidth=3
+   p.strokeText(num,q+size-3,y+size-7)
+   p.fillStyle=values[slot]?ink:'#746749';p.fillText(num,q+size-3,y+size-7)
+   zone(q-2,y-3,step,size+7,()=>f.selectSlot(slot))
+  })
+  p.restore()
+  const prop=f.proposal
+  if(prop&&!g.inside&&!g.rest&&!g.free){
+   const txt=prop.error||(prop.joined?(prop.joined===2?'Both ends joined':'Snapped to post')+'   ·   Right-click to place':f.slot===2?'Right-click to place   ·   Z to rotate':prop.bed?'Right-click to plant':'Right-click to place')
+   p.font='bold 14px '+sans
+   const tw=Math.min(w,p.measureText(txt).width+32)
+   box(x+w-tw,y-75,tw,30,13,prop.error?'#823c27':moss,prop.joined?gold:white,1.5)
+   label(txt,x+w-tw/2,y-60,14,prop.joined&&!prop.error?gold:white,'bold','center')
+  }
+ }
+ function breakPrompt(){
+  if(g.inside||g.rest||g.swim||g.slam||g.valley?.near())return
+  const o=g.attention
+  if(!o&&g.grounded)return
+  const name=!g.grounded?'Ground pound':o.tree?'Chop tree':o.kind==='wood'?'Break crate':o.kind==='berry'?'Break berry bush':'Break '+o.kind
+  const hits=g.grounded&&o.max>1?'   '+'●'.repeat(o.hp)+'○'.repeat(o.max-o.hp):''
+  const text=(hits?'Hold left-click':'Left-click')+'   '+name+hits
+  p.font='bold 16px '+sans
+  const w=p.measureText(text).width+36,y=H-(W<1250?225:129)
+  page(W/2-w/2,y-18,w,36,14)
+  label(text,W/2,y,16,rust,'bold','center')
+ }
+ function lowerLeft(minimal=false){
   const keys=[['Tab','Actions',()=>g.press('Tab')],['H','Guide',()=>g.press('KeyH')]]
-  if(W>940)keys.unshift(inside?['Z',g.home.first?'Follow view':'First person',()=>g.press('KeyZ')]:['Space',g.swim?'Leap from water':g.grounded?'Jump / glide':'Glide'])
-  strip(keys,W-24,H-35,true)
+  if(!minimal&&W>1160)keys.push(['Esc','Settings',()=>g.press('Escape')])
+  strip(keys,22,H-42)
+ }
+ function shortcuts(inside=false){
+  lowerLeft();pocket()
+  breakPrompt()
   prompt()
  }
  function indoor(){
@@ -305,23 +384,23 @@ export function makeHud(canvas,g){
   if(t.state==='count'){
    box(0,0,W,H,0,'#092c2def')
    acorn(mid,H/2-115,2.3)
-   label('Close your eyes…',mid,H/2-46,36,white,'italic bold','center',serif)
+   label('Close your eyes…',mid,H/2-46,36,white,'bold','center',serif)
    label(String(Math.ceil(t.left)),mid,H/2+33,82,gold,'bold','center',serif)
    label('One Totoro on each floor',mid,H/2+113,19,white,'600','center')
    return
   }
-  box(24,23,269,79,17,shade,'#ffe5b756')
-  label(g.title,40,50,25,white,'italic bold','left',serif)
-  label((a.level?'Upstairs':'Ground floor')+'    ·    '+a.visited.size+' / '+a.rooms.length+' rooms',41,81,15,mint)
+  page(24,23,276,79,17)
+  label(g.title,40,50,23,moss,'bold','left',serif)
+  label((a.level?'Upstairs':'Ground floor')+'    ·    '+a.visited.size+' / '+a.rooms.length+' rooms',41,81,15,muted)
   if(playing||t.state==='won'){
    const x=W-325
-   box(x,23,301,103,17,'#0b3336d9','#ffe5b75c')
-   label(playing?'Hide and seek':'Both found!',x+17,47,21,gold,'italic bold','left',serif)
-   label(t.elapsed.toFixed(1)+' s',x+281,47,18,white,'bold','right')
+   page(x,23,301,103,17)
+   label(playing?'Hide and seek':'Both found!',x+17,47,21,moss,'bold','left',serif)
+   label(t.elapsed.toFixed(1)+' s',x+281,47,18,ink,'bold','right')
    for(let i=0;i<2;i++){
     const y=79,X=x+24+i*130,found=t.targets[i]?.found||t.state==='won'
     circle(X,y,8,i?white:'#7dc2ed',ink)
-    label((i?'White':'Blue')+(found?'  ✓':'  ?'),X+15,y,16,found?mint:white,'bold')
+    label((i?'White':'Blue')+(found?'  ✓':'  ?'),X+15,y,16,found?moss:ink,'bold')
    }
    let tip=t.best?'Best time    '+t.best.toFixed(1)+' s':'E   Play another round'
    if(playing){
@@ -329,11 +408,89 @@ export function makeHud(canvas,g){
     tip=t.clue>0?(h.level?'Upstairs':'Ground floor')+'   ·   '+h.room:
      h.level!==a.level?(a.level?'Listen downstairs…':'Listen upstairs…'):d<3?'Very close!':d<7?'Getting warmer…':'E    Ask for a clue'
    }
-   label(tip,x+17,108,15,gold)
+   label(tip,x+17,108,15,rust)
+   if(!playing&&g.valley?.unlocked()){
+    page(x,134,301,38,15);label('Little companions   ·   U',x+150,153,17,moss,'bold','center')
+    zone(x,134,301,38,()=>g.valley.open('companions'))
+   }
    zone(x,23,301,103,btn(playing?'Q':'J'))
   }else quest(24,114)
   toast(mid)
   shortcuts(true)
+ }
+ function beginner(step){
+  const [control,title,tip,index]=step
+  p.font='700 16px '+sans
+  const line=p.measureText(tip).width
+  const maxWidth=Math.max(496,Math.min(W-30,W-barWidth()-295))
+  const w=Math.min(maxWidth,Math.max(490,line+120))
+  const elevated=W-barWidth()<w+293
+  const mid=elevated?W/2:Math.min(W/2,W-barWidth()-35-w/2)
+  const x=mid-w/2,y=H-(elevated?194:65)
+  page(x,y-47,w,94,20)
+  p.drawImage(friend,x+17,y-42,67,58)
+  box(x+16,y-6,70,39,12,'#293e29')
+  box(x+16,y-8,70,38,12,'#4e7145','#304b30',1.45)
+  label(control,x+51,y+11,control.length>1?17:24,white,'900','center')
+  p.font='700 22px '+serif
+  const titleSize=Math.min(22,22*(w-228)/p.measureText(title).width)
+  label(title,x+98,y-19,titleSize,moss,'700','left',serif)
+  p.font='700 16px '+sans
+  if(line<=w-114)label(tip,x+98,y+13,16,ink,'700')
+  else {
+   const bits=tip.split(' '),head=[]
+   while(bits.length&&p.measureText([...head,bits[0]].join(' ')).width<w-114)head.push(bits.shift())
+   label(head.join(' '),x+98,y+6,16,ink,'700')
+   label(bits.join(' '),x+98,y+25,16,ink,'700')
+  }
+  for(let i=0;i<11;i++){
+   const a=x+w-119+i*10
+   if(i===index-1)circle(a,y-19,4.2,'#e98f32','#9a571e',1)
+   else circle(a,y-19,2.65,i<index?moss:'#d4c49d')
+  }
+  if(control==='E'||control==='Tab')zone(x,y-47,w,94,()=>g.press(control==='E'?'KeyE':'Tab'))
+  if(control==='Craft')zone(x,y-47,w,94,()=>g.satchel.open('craft'))
+  lowerLeft(true);pocket()
+  page(W-248,24,224,36,18)
+  label('Skip tips',W-194,42,15,ink,'600','center')
+  zone(W-248,24,102,36,()=>{g.journal.toggle();g.message('Press K, then E to bring tips back.')})
+  key('Esc',W-137,42,36);label('Settings',W-92,42,15,ink)
+  zone(W-143,24,119,36,()=>g.press('Escape'))
+  p.save();p.translate(0,y-H+38);toast(mid);p.restore()
+ }
+ function bookButton(x,y){
+  page(x,y,185,40,17);key('U',x+11,y+20,27)
+  label('The Living Valley',x+47,y+20,16,moss,'bold','left',serif)
+  zone(x,y,185,40,()=>g.press('KeyU'))
+ }
+ function away(camera){
+  const v=g.valley,q=v.near(),flight=v.flight,storm=flight==='storm',mid=W/2
+  const dest=storm?v.rings[v.ring]:v.goal()
+  page(22,21,414,98,17)
+  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):areas[v.zone],41,47,24,moss,'bold','left',serif)
+  label(flight?'WASD   Fly     ·     Space   Rise     ·     Shift   Dive':(v.zone==='deep'?'WASD   Swim':'WASD   Walk')+'    ·    E   Interact    ·    Tab   Leave',41,78,16,ink)
+  const guide=storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
+  label(guide,41,101,15,rust)
+  if(!flight)bookButton(W-214,24)
+  if(dest&&(!flight||storm)){
+   vec.set(dest.x,storm?dest.y:2.6,dest.z).project(camera)
+   const x=clamp(mid*(1+vec.x),72,W-72),y=clamp(H*.5*(1-vec.y),135,H-145)
+   diamond(x,y,9,gold,true);circle(x,y,3,moss)
+   box(x-70,y-35,140,22,10,shade)
+   label(storm?'Feather '+(v.ring+1):dest.name,x,y-24,14,white,'bold','center')
+  }
+  if(q||flight){
+   const s=flight?'E   Land':('E   '+q.name)
+   page(mid-153,H-83,306,49,18);label(s,mid,H-58,18,moss,'bold','center')
+   zone(mid-153,H-83,306,49,()=>g.press('KeyE'))
+  }
+  if(!flight){
+   page(24,H-77,142,43,17);label('Tab   Leave',95,H-55,17,moss,'bold','center')
+   zone(24,H-77,142,43,()=>g.press('Tab'))
+  }
+  if(!flight&&g.toastTime>.3&&!areas[v.zone]?.includes(g.toast)){
+   box(mid-245,H-144,490,34,15,shade);label(g.toast,mid,H-127,16,white,'bold','center')
+  }
  }
  function draw(camera){
   const {width:w,height:h}=canvas
@@ -343,25 +500,38 @@ export function makeHud(canvas,g){
   if(g.panel&&w/h<1.12)scale=Math.min(w/664,h/815)
   W=w/scale;H=h/scale
   hits.length=0;p.setTransform(scale,0,0,scale,0,0);p.clearRect(0,0,W,H)
-  if(g.panel==='settings')return
+  if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel')return
   if(g.panel==='actions'){actions();return}
   if(g.panel){if(g.panel==='map')g.inside?plan():map();else if(g.panel==='journal')journal();else guide();return}
+  if(g.valley?.zone||g.valley?.flight)return away(camera)
+  if(g.farm?.placing){
+   const x=W*.5,y=H-81,err=g.farm.error
+   page(x-226,y-43,452,86,20,err?rust:moss)
+   label(err||'Press E to place your plot here',x,y-13,21,err?rust:moss,'bold','center')
+   label('WASD   Move     ·     Arrows   Aim     ·     Esc   Cancel',x,y+18,15,ink,'600','center')
+   zone(x-226,y-43,452,86,()=>g.press('KeyE'))
+   return
+  }
   if(g.free&&(!g.inside||g.home.game.state!=='count'))return
   if(g.inside)return indoor()
   const mid=W*.5
+  const first=g.journal.firstSteps?.(choices(g)[0])
+  if(first){bookButton(24,24);return beginner(first)}
+  if(!g.rest)bookButton(W-380,25)
   if(g.rest){
    p.save();p.shadowColor=ink;p.shadowBlur=7*scale
-   label('A shared dream',mid,49,34,white,'italic bold','center',serif)
+   label('A shared dream',mid,49,34,white,'bold','center',serif)
    label('Free wind calls unlocked',mid,85,18,gold,'bold','center');p.restore()
    shortcuts()
    return
   }
   p.save();p.scale(1,.47)
   const wash=p.createRadialGradient(50,54,0,50,54,358)
-  wash.addColorStop(0,'#0b383ad9');wash.addColorStop(.48,'#10343683');wash.addColorStop(1,'#12383600')
+  wash.addColorStop(0,'#27351ee8');wash.addColorStop(.48,'#2f3520a8');wash.addColorStop(1,'#36422700')
   p.fillStyle=wash;p.fillRect(0,0,430,435);p.restore()
-  p.save();p.shadowColor='#0e323bde';p.shadowBlur=4*scale;p.shadowOffsetY=1*scale
-  label(g.title,29,38,28,white,'italic bold','left',serif)
+  p.save();p.shadowColor='#272311ed';p.shadowBlur=4*scale;p.shadowOffsetY=1*scale
+  const town=g.valley?.district?.()
+  label(town||g.title,29,38,28,white,'bold','left',serif)
   if(g.title==='Acorn Pass'||g.title==='Dreaming Peak'||g.marker===5&&g.journal.override||['dream','trail','soar'].includes(g.journal.current?.[0])){
    label('Mountain acorns',31,70,16,white);label(g.trail.size+' / 7',178,70,17,gold,'bold')
   }else{
@@ -372,11 +542,8 @@ export function makeHud(canvas,g){
   const mx=W-96,my=94
   chart(mx,my,62,false)
   key('M',mx+34,my+46,26);zone(mx-68,my-68,136,136,()=>g.press('KeyM'))
-  const count=String(g.seeds),w0=44+count.length*11
-  box(29,92,w0,32,16,shade,'#fff8d970')
-  acorn(46,110,.88);label(count,61,107.5,16,white,'bold')
-  quest(28,138)
-  const goal=g.journal.enabled||g.journal.override?g.journal.destination():null
+  quest(28,95)
+  const goal=g.journal.enabled||g.journal.override||g.farm?.pin?g.journal.destination():null
   if(goal&&!(g.marker===5&&g.nearGiant&&goal.z<-100)){
    const b=goal,r=distance(b,g.p)
    vec.set(b.x,g.terrain.height(b.x,b.z)+3.9,b.z).project(camera)
@@ -394,21 +561,21 @@ export function makeHud(canvas,g){
   }
   if(g.greeting&&g.toastTime<=0){
    const {i,title,text}=g.greeting,x=mid-267,y=H-200
-   box(x,y,534,86,18,'#092c30f5','#fff2b2bf',1.4)
-   circle(x+24,y+25,8,i?white:'#76b6ec')
-   label(title,x+41,y+25,21,gold,'italic bold','left',serif)
+   page(x,y,534,86,18)
+   circle(x+24,y+25,8,i?white:'#76b6ec',ink)
+   label(title,x+41,y+25,21,moss,'bold','left',serif)
    if(g.neighbor>=0){
-    key('E',x+361,y+25,24);label('Hide and seek',x+394,y+24,16,white)
+    key('E',x+361,y+25,24);label('Hide and seek',x+394,y+24,16,ink)
     zone(x+346,y+6,178,38,()=>g.press('KeyE'))
    }
    label(text,x+18,y+60,17)
   }else toast(mid)
   shortcuts()
  }
- function click(cx,cy){
+ function click(cx,cy,test=false){
   const rect=canvas.getBoundingClientRect(),x=(cx-rect.left)*W/rect.width,y=(cy-rect.top)*H/rect.height
-  for(let b of hits)if(x>=b.x&&y>=b.y&&x<=b.x+b.w&&y<=b.y+b.h){b.action();return true}
+  for(let b of hits)if(x>=b.x&&y>=b.y&&x<=b.x+b.w&&y<=b.y+b.h){if(!test)b.action();return true}
   return !!g.panel
  }
- return {draw,click}
+ return {draw,click,over:(x,y)=>click(x,y,true)}
 }

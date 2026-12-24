@@ -123,9 +123,10 @@ export function makeRouter(g){
  let outdoor,house,stamp=-1
  function find(from,to,room=g.inside){
   if(room)return (house??=grid(g,true)).find(from,to)
+  const next=g.harvested.size+10000*(g.farm?.version||0)
   if(!outdoor)outdoor=grid(g,false)
-  else if(g.harvested.size!==stamp)outdoor.obstacles()
-  stamp=g.harvested.size
+  else if(next!==stamp)outdoor.obstacles()
+  stamp=next
   return outdoor.find(from,to)
  }
  return {find}

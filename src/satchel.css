@@ -1,0 +1,138 @@
+#satchel{width:min(860px,96vw);max-height:95dvh}
+#satchel :is(header,nav,.row,.supplies,.plotRow,.turn){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#satchel header{padding:24px 23px;min-height:90px}
+#satchel main{overflow:auto;min-height:0;padding:20px 26px;scrollbar-color:#92a069 transparent}
+#satchel button{cursor:pointer;font:800 15px var(--copy);border:1px solid #b99c69;border-radius:15px;color:var(--ink);background:#fff6dc;min-height:36px;padding:7px 15px}
+#satchel button:hover{background:#e9dbad;border-color:var(--moss)}
+#satchel button:focus-visible{outline:2px solid #af5624;outline-offset:2px}
+#satchel button.active{background:var(--moss);border-color:#30492c;color:var(--paper)}
+#satchel nav button{font:650 17px var(--title);border-radius:24px;min-height:40px}
+#satchel header>button{font-size:25px;line-height:1;width:40px;height:40px;padding:0;border-radius:50%;border-color:#785632}
+#satchel :is(p,em,footer){font:650 15px/1.5 var(--copy);color:var(--muted)}
+#satchel footer{text-align:center;border-top:1px solid var(--line);padding:11px;font-size:13px}
+#satchel h2{margin:0;font:700 27px var(--title);color:var(--moss)}
+#satchel legend{color:var(--moss);font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+#satchel .plotRow{padding:12px;border-top:1px solid var(--line)}
+#satchel .empty{padding:24px;background:#e9e3bb;border-radius:15px;text-align:center;color:var(--rust)}
+#satchel .bottom{margin-top:15px}
+#satchel .studio{display:grid;grid-template-columns:44% 1fr;gap:24px}
+#satchel .mirror{display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 80%,#f7d692cc,transparent 48%),linear-gradient(160deg,#a0d9cc,#f8edc2 64%,#aebe79 65%,#598858);border-radius:90px 90px 20px 20px;overflow:hidden;position:relative}
+#satchel .mirror:before{content:"";position:absolute;bottom:19%;width:45%;height:6%;border-radius:50%;filter:blur(6px);background:#6a522a6e}
+#satchel #portrait{position:relative;width:100%}
+#satchel canvas{position:static;display:block;width:100%;height:auto;max-height:49dvh;object-fit:contain}
+#satchel .turn{position:relative}
+#satchel .turn button{background:var(--moss);color:var(--paper);border-radius:30px;font-size:14px}
+#satchel .turn button:hover{background:#2c4731}
+#satchel fieldset{padding:0;border:0;margin:0 0 13px;min-width:0}
+#satchel legend{margin-bottom:6px}
+#satchel .choice{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#satchel .choice button{min-height:30px;padding:5px}
+#satchel .swatches{grid-template-columns:repeat(6,1fr);gap:10px}
+#satchel .swatches button{background:var(--fur);border-radius:25px;border:2px solid #8a7958aa;height:35px}
+#satchel .swatches button.active{border:3px solid #a45a26;box-shadow:inset 0 0 0 2px var(--paper)}
+@media(max-width:680px){
+ #satchel :is(header,main){padding:12px}
+ #satchel :is(button,nav button){padding:5px 8px;font-size:13px}
+ #satchel :is(nav,.supplies){gap:4px}
+
+
+ #satchel .studio{display:flex;flex-direction:column;gap:12px}
+ #satchel .mirror{padding:6px}
+ #satchel canvas{max-height:30dvh}
+
+
+}
+/* The shop and barber share the same mirror, draft and turning controls. */
+#satchel .switcher,#satchel .payments,#satchel .rack,#satchel .wallet{display:flex;gap:6px;align-items:center}
+#satchel .switcher{background:#e8d9afab;border:1px solid #c4af81;border-radius:15px;padding:4px;margin-bottom:12px}
+#satchel .switcher button{flex:1;white-space:nowrap;font-size:14px;padding:5px 8px;min-height:31px;border-color:transparent;border-radius:11px}
+#satchel .switcher button:not(.active){background:transparent}
+#satchel .switcher button:not(.active):hover{background:#fff4d4}
+#satchel .boutique{min-width:0}
+#satchel .shopHead{margin:5px 0 14px;flex-wrap:wrap}
+#satchel .wallet span{display:block;font-size:13px;font-weight:850;padding:5px 9px;border-radius:20px;background:#f1deb3;color:#763917;border:1px solid #d7b978}
+#satchel .wallet span:last-child{background:#e3ebc6;color:#3e5d37;border-color:#abb577}
+#satchel .catalogue{display:grid;gap:7px}
+#satchel .catalogue button{display:flex;text-align:left;align-items:center;padding:6px 13px 6px 9px;gap:10px}
+#satchel .catalogue button.active{color:#2e482c;border-color:#59743e;background:#e0e9bd;box-shadow:inset 0 0 0 1px #758956}
+#satchel .catalogue small{font:850 13px var(--copy);color:#894523;margin-left:auto;letter-spacing:0;text-transform:none;white-space:nowrap}
+#satchel .catalogue svg,#satchel .rack svg{width:42px;height:42px;background:#f8e9c6;padding:2px;border-radius:11px;flex-shrink:0}
+#satchel .purchase{border-top:1px solid #c9b082;margin-top:13px;padding-top:12px}
+#satchel .purchase strong{font:700 21px var(--title);color:var(--moss)}
+#satchel .purchase p{font-size:14px;margin:4px 0 10px}
+#satchel .purchase .shopNote{font-size:13px;margin:8px 0 0;min-height:39px}
+#satchel .payments button{flex:1;padding:8px 6px;min-height:42px}
+#satchel .looks{min-width:0}
+#satchel .rack{flex-wrap:wrap}
+#satchel .rack button{padding:4px 9px;display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:34px}
+#satchel .rack svg{height:24px;width:24px;padding:0;border-radius:6px}
+#satchel .finish{border-top:1px solid var(--line);padding-top:10px}
+#satchel .wardrobe{margin:14px 0}
+#satchel .wardrobe .empty{margin:8px 0 14px}
+#satchel .studio .mirror{align-self:start;position:sticky;top:0;padding:12px 4px 15px}
+#satchel .studio .mirror:before{bottom:23%}
+#satchel .studio .turn{flex-wrap:wrap;justify-content:center;gap:6px}
+#satchel .studio .turn button{font-size:13px;padding:6px 12px}
+@media(max-height:770px) and (min-width:681px){
+ #satchel:has(.studio) header{padding-block:14px;min-height:74px}
+ #satchel:has(.studio) main{padding-block:14px}
+ #satchel .looks fieldset{margin-bottom:9px}
+ #satchel .looks legend{margin-bottom:4px}
+}
+@media(max-width:855px){
+ #satchel .studio{grid-template-columns:40% minmax(0,1fr);gap:15px}
+ #satchel .switcher button{font-size:13px;padding:5px 4px}
+}
+@media(max-width:680px){
+ #satchel .studio .mirror{align-self:stretch;position:relative;padding:4px 8px 7px}
+ #satchel .studio .mirror:before{display:none}
+ #satchel .switcher{flex-wrap:wrap}
+ #satchel .boutique{width:100%}
+ #satchel .studio .mirror canvas{max-height:25dvh}
+ #satchel .catalogue svg{width:32px;height:32px}
+ #satchel .wallet span{font-size:12px;padding:5px 6px}
+ #satchel .shopHead{gap:4px}
+ #satchel .shopHead h2{font-size:22px}
+ #satchel .catalogue button{gap:6px;padding:5px}
+}
+#satchel .bagGrid{display:grid;grid-template-columns:minmax(0,1.31fr) 1fr;gap:22px}
+#satchel .slotGrid,#satchel .recipe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;background:#e9d7ab;border:1px solid #ac9064;border-radius:18px;box-shadow:inset 0 0 0 4px #f2e7c8}
+#satchel .packSlot{padding:4px;border:2px solid transparent;border-radius:12px;background:#fbf2d6;display:grid;gap:4px;align-items:center;font-size:13px}
+#satchel .packSlot.viewing,#satchel .packSlot:hover{border-color:#506438;background:#c7d79d}
+#satchel .tile{display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#d9c494,#f7e6b8);border:1px solid #ae905f;border-radius:9px;padding:6px}
+#satchel .tile img{display:block;width:54px;height:54px}
+#satchel img{image-rendering:pixelated;filter:drop-shadow(0px 3px 0px #0e17184f)}
+#satchel .tile b{position:absolute;bottom:0;right:5px;font:900 19px var(--copy);color:var(--ink);-webkit-text-stroke:3px var(--paper);paint-order:stroke fill}
+#satchel .itemView{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse at top,#fffae4,#e4e7c3);border:1px solid #b7af79;border-radius:20px;padding:16px}
+#satchel .itemView>img{width:96px;height:96px;margin:0 0 10px}
+#satchel .itemView strong,#satchel .bottom strong{color:var(--rust);margin-top:5px}
+#satchel .links{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#satchel .workbench{margin-top:18px;padding:20px;display:flex;align-items:center;justify-content:center;text-align:center;gap:44px;background:#dfe1af9c;border:1px solid #c5b78b;border-radius:18px}
+#satchel .workbench strong{display:block;margin-top:12px}
+#satchel .recipe{grid-template-columns:repeat(2,1fr)}
+#satchel .tile.missing img{opacity:.34;filter:grayscale(1)}
+#satchel .recipeArrow{font-size:55px;color:var(--rust)}
+#satchel .result{width:124px;height:124px;margin:auto;border:2px solid #aa6e31;background:#ffe39b}
+#satchel .result img{width:96px;height:96px}
+#satchel button:disabled{color:#61583c;background:#ded3aa;border-color:#b6a478;cursor:default}
+@media(max-width:855px){
+ #satchel header{background-size:auto,38% auto;background-position:0 0,right bottom}
+ #satchel nav button{font-size:15px;padding:5px 10px}
+}
+@media(max-width:720px){
+ #satchel .bagGrid{grid-template-columns:minmax(0,1fr);gap:12px}
+ #satchel .slotGrid{gap:4px;padding:7px}
+ #satchel .packSlot{font-size:11px;padding:2px}
+ #satchel .tile img{width:36px;height:36px}
+ #satchel .tile{padding:3px}
+ #satchel .itemView>img{display:none}
+ #satchel .itemView{padding:12px}
+ #satchel .workbench{gap:10px;padding:10px}
+ #satchel .recipeArrow{font-size:26px}
+ #satchel .result{width:78px;height:78px}
+ #satchel .result img{width:54px;height:54px}
+ #satchel nav{flex-wrap:wrap;justify-content:flex-start}
+ #satchel nav button{font-size:12px;padding:5px 7px}
+ #satchel header{gap:4px;min-height:62px;background:var(--grain),#f3e3b8}
+ #satchel nav button{font:800 12px var(--copy);min-height:33px}
+}

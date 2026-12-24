@@ -1,0 +1,47 @@
+#valley{width:min(94vw,920px);max-height:92dvh}
+#valley:not(:has(.cards)){width:min(94vw,660px)}
+#valley header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px}
+#valley h2,#valley h3{font:700 30px/1.15 var(--title);margin:3px 0;color:var(--moss);letter-spacing:-.025em}
+#valley h3{font-size:23px}
+#valley small{letter-spacing:.11em;font-weight:850;font-size:11px;color:var(--rust)}
+#valley section{overflow:auto;overscroll-behavior:contain;padding:18px 23px 22px}
+#valley button{border:1px solid #c4a676;border-radius:12px;background:#fff6de;font:800 15px var(--copy);color:var(--ink);padding:8px 14px;cursor:pointer;box-shadow:0 2px 0 #9e774c55;transition:background .12s}
+#valley button.main,#valley button.selected{color:var(--paper);background:#466b47;border-color:#365637}
+#valley button.close{font-size:25px;padding:0;width:38px;height:38px;border-radius:50%;flex-shrink:0}
+#valley button:enabled:hover{background:#efd6a8;color:#3f3825}
+#valley button:focus-visible{outline:3px solid #cc691e;outline-offset:2px}
+#valley button:disabled{opacity:.56;cursor:default}
+#valley .row,#valley footer,#valley .pair,#valley .supplies,#valley .trade{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#valley .trade{padding:7px 0;border-bottom:1px solid var(--line)}
+#valley .trade strong{margin-right:auto}
+#valley footer{margin-top:16px}
+#valley .supplies span{background:#eee1bd;border:1px solid var(--line);border-radius:10px;padding:5px 11px}
+#valley .cards,#valley .friends{display:grid;gap:13px;grid-template-columns:repeat(3,1fr);margin-top:14px}
+#valley .friends button{display:flex;flex-direction:column;gap:6px;text-align:left}
+#valley article{padding:14px;border:1px solid var(--line);border-radius:19px 15px;background:#fff9e5cb;box-shadow:0 3px 0 #b888481c;display:flex;flex-direction:column}
+#valley article.focus{background:#eef1ce;box-shadow:inset 0 0 0 2px #75925e}
+#valley .pair{margin-bottom:10px;flex-wrap:nowrap}
+#valley .pair small{font-size:10px;letter-spacing:.06em}
+#valley .hearts{font:700 18px Georgia;color:#b74b34;letter-spacing:2px}
+#valley .portrait{display:block;object-fit:cover;width:72px;height:78px;flex-shrink:0;border-radius:46% 46% 38% 38%;border:2px solid #ad8f60;box-shadow:0 0 0 3px #f6e7be}
+#valley .cameo{border-radius:46% 46% 38% 38%;overflow:hidden;flex-shrink:0;border:2px solid #ad8f60;box-shadow:0 0 0 3px #f6e7be}
+#valley .scene .cameo{border-radius:84px 84px 26px 26px}
+#valley .cameo img{border:0;box-shadow:none;border-radius:0}
+#valley .p0{transform:scale(2.24);transform-origin:50% 40%}
+#valley .p1{transform:scale(1.46);transform-origin:50% 19%}
+#valley .p2{transform:scale(1.46);transform-origin:50% 18%}
+#valley .p5{transform:scale(1.44);transform-origin:40% 29%}#valley .p1{object-position:50% 12%}#valley .p2{object-position:50% 10%}#valley .p5{object-position:32% 50%}#valley .p6{object-position:14% 50%}
+#valley article .row{margin-top:auto}
+#valley article .row button{flex:1}
+#valley article strong{line-height:1.18;font-weight:850;font-size:16px}
+#valley p{margin:7px 0 12px}
+#valley article p,#valley .line{color:#64513b;font-size:14px}
+#valley .scene{display:flex;gap:24px;align-items:center;font-size:18px}
+#valley .scene img{width:160px;height:194px;border-radius:84px 84px 26px 26px}
+#valley .need{color:#883a22;font-size:16px}
+#valley .meter,#valley progress{margin:10px 0;width:100%;height:20px;border-radius:16px;accent-color:#567349;background:linear-gradient(to right,#526e60 43%,#efab36 43% 84%,#526e60 84%);position:relative}
+#valley .meter i{display:block;position:absolute;top:-5px;border-radius:50%;width:26px;height:30px;transform:translateX(-50%);background:#fff6ce;border:2px solid #7e572e;box-shadow:0 0 16px #ffd57c;animation:swim-line 2.4s linear infinite}
+@keyframes swim-line{from{left:0}to{left:100%}}
+@media(min-width:851px) and (max-height:760px){#valley article{padding:11px 13px}#valley .pair{margin-bottom:8px}#valley section{padding-block:14px}#valley .cards{gap:11px}}
+@media(max-width:850px){#valley .cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){#valley .cards,#valley .friends{grid-template-columns:1fr}#valley .scene{flex-direction:column}#valley .scene img{height:125px;width:120px}#valley h2{font-size:24px}}

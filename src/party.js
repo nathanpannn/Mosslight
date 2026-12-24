@@ -109,10 +109,13 @@ export function makeParty(scene,g,halo){
   let best=2.88
   for(const [i,q]of friends.entries()){
    const {root}=q,pos=root.position
-   if(indoors){
-    if(!q.garden)q.garden=pos.clone()
+   const mode=g.valley?.company()||'roam',zone=g.valley?.zone
+   if(indoors&&!q.garden){q.garden=pos.clone();q.resumeGarden=!!q.trailing}
+   if(zone&&(mode!=='follow'||hiding)){root.visible=false;continue}
+   if(indoors&&!zone&&(hiding||mode!=='follow')){
+    q.trailing=false
     const h=game.targets[i]
-    root.visible=!!h&&game.state!=='count'
+    root.visible=!!h&&game.state!=='count'&&(hiding||g.valley?.company()!=='hidden')
     if(!root.visible)continue
     pos.set(h.x,h.level*4.8+.022,h.z)
     const d=distance(g.p,h),farFloor=g.home.level!==h.level
@@ -123,8 +126,44 @@ export function makeParty(scene,g,halo){
     q.update(dt,{time:g.time,speed:0,happy:h.found?1:.03})
     continue
    }
-   if(q.garden){pos.copy(q.garden);q.garden=null}
-   if(hiding){root.visible=false;continue}
+   if(q.garden&&!indoors){
+    pos.copy(q.garden);q.garden=null
+    if(q.resumeGarden){q.started=false;q.resumeGarden=false}
+   }
+   if(hiding||mode==='hidden'||g.valley?.flight){root.visible=false;continue}
+   if(mode==='follow'){
+    // Keep a staggered formation behind Totoro. Reject occupied ground
+    // and cut the trail on warps so they never run across the whole map.
+    const h=g.heading,side=i?1:-1,lead=zone?g.valley.pos:g.p,rad=i?.25:.43
+    const height=(x,z)=>zone?(zone==='deep'?.42+.19*Math.sin(g.time*3+i):.04):indoors?g.home.height(x,z,g.home.level):Math.max(-.12,t.floor(x,z))
+    const allowed=(x,y,z)=>{
+     if(zone)return Math.abs(x)<(zone==='castle'?11.45:7.31)&&Math.abs(z)<(zone==='castle'?8.88:6.51)&&!g.valley.blocked(x,z)
+     if(indoors)return Math.abs(y-lead.y)<1.32&&g.home.canStand(x,z,g.home.level,rad)
+     return Math.hypot(x,z)<154&&!g.touching({x,y,z},rad)
+    }
+    let target=null
+    for(const a of [.62,.91,1.24,.32,1.59,2.12,2.54,.16]){
+     const u=h+side*a,r=(i?2.65:2.25)*(indoors?.73:1),x=lead.x-r*Math.sin(u),z=lead.z-r*Math.cos(u)
+     const y=height(x,z)
+     if(allowed(x,y,z)){target={x,y,z};break}
+    }
+    if(!target){root.visible=false;continue}
+    const d=distance(pos,target)
+    if(!q.trailing||q.teleported!==g.warpCount||d>8)pos.copy(target)
+    else if(d>.08){
+     const prev=pos.clone()
+     pos.lerp(target,1-Math.exp(-dt*6.8))
+     pos.y=height(pos.x,pos.z)
+     if(!allowed(pos.x,pos.y,pos.z)){pos.copy(prev);if(d>3||!allowed(prev.x,prev.y,prev.z))pos.copy(target)}
+    }
+    const angle=(d>.38?Math.atan2(target.x-pos.x,target.z-pos.z):Math.atan2(lead.x-pos.x,lead.z-pos.z))-root.rotation.y
+    root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*9))
+    root.visible=cam.position.distanceTo(pos)>.74&&distance(pos,lead)>.74
+    q.light.visible=false;q.trailing=true;q.teleported=g.warpCount
+    q.update(dt,{time:g.time,speed:Math.min(d*5,6),happy:.6})
+    continue
+   }
+   if(q.trailing){q.started=q.trailing=false}
    const route=routes[i]
    if(!q.started){
     pos.set(route[0][0],t.floor(...route[0]),route[0][1])
@@ -159,9 +198,9 @@ export function makeParty(scene,g,halo){
  function update(dt,cam){
   const time=g.time
   giant.root.visible=distance(g.p,nest)<101
-  giant.update(time)
+  giant.update(time,g.valley?.state.festival)
   for(const [i,z] of letters.entries()){
-   z.visible=distance(g.p,nest)<38
+   z.visible=!g.valley?.state.festival&&distance(g.p,nest)<38
    const k=(time*.226+i/3)%1
    z.position.set(-7.55+k*2.86+.39*Math.sin(k*6.28),68.3+3.9*k,-113-.52*k)
    z.material.opacity=Math.sin(k*PI)**.65;z.material.rotation=.18*Math.sin(k*8)

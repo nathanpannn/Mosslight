@@ -136,11 +136,14 @@ function leafPattern(){
 function materials(autumn){
   const time={value:0},foot={value:new T.Vector2()},tracks={value:new T.Vector4()};
   const grain={value:leafPattern()},viewDepth={value:8};
+  const beds=Array.from({length:13},()=>new T.Vector2(500,500))
   const lane={value:0,points:Array.from({length:13},()=>new T.Vector2(500,500))};
   const patch=(mat,grass,shadow,blooms=false)=>{
     mat.customProgramCacheKey=()=> 'meadow-4-'+grass+'-'+shadow+'-'+blooms;
     mat.onBeforeCompile=s=>{
       s.uniforms.autumn=autumn;
+      s.uniforms.beds={value:beds}
+      s.vertexShader='uniform vec2 beds[13];\n'+s.vertexShader
       s.vertexShader='uniform float autumn;\n'+s.vertexShader
       if(grass){
         s.uniforms.trailOn=lane;s.uniforms.paws={value:lane.points}
@@ -157,6 +160,16 @@ function materials(autumn){
       #endif
       vec3 wpos = (baseMatrix * vec4(position,1.0)).xyz;
       vec2 offset = wpos.xz-walker;
+      #ifdef USE_INSTANCING
+       if((beds[0].x<450.||beds[12].x<450.)&&length(offset)<58.){
+        float clearance=9.;
+        for(int n=0;n<13;n++){
+         vec2 gap=baseMatrix[3].xz-beds[n];
+         clearance=min(clearance,dot(gap,gap));
+        }
+        if(clearance<4.84)transformed*=smoothstep(2.98,4.84,clearance);
+       }
+      #endif
       float windWave = sin(wpos.x*0.62 + wpos.z*0.39 - windClock*1.61);
       float windTip = sin(wpos.x*1.79 - wpos.z*0.91 - windClock*3.36);
       vec3 drift = vec3(0.081*windWave+0.021*windTip,0.003*windTip,0.032*windTip);
@@ -272,7 +285,7 @@ function materials(autumn){
   const mask=ground=>ground?{}:{map:leafSprayMap(),alphaTest:.41};
   const leaf=(ground,blooms=false)=>patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...mask(ground)}),ground,false,blooms);
   const depth=ground=>patch(new T.MeshDepthMaterial({side:T.DoubleSide,depthPacking:T.RGBADepthPacking,...mask(ground)}),ground,true);
-  return {time,foot,tracks,viewDepth,lane,green:leaf(false),field:leaf(true),flowers:leaf(true,true),greenDepth:depth(false),fieldDepth:depth(true)};
+  return {time,foot,tracks,viewDepth,lane,beds,green:leaf(false),field:leaf(true),flowers:leaf(true,true),greenDepth:depth(false),fieldDepth:depth(true)};
 }
 
 // The short and tall clumps share their roots and silhouettes at both detail levels.
@@ -817,5 +830,5 @@ export function makeFoliage(scene,terrain){
       tree.mesh.castShadow=d<65;
     }
   };
-  return {trees,update,viewDepth:m.viewDepth,tracks:m.tracks,lane:m.lane};
+  return {trees,update,beds:m.beds,viewDepth:m.viewDepth,tracks:m.tracks,lane:m.lane};
 }

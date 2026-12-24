@@ -25,6 +25,15 @@ import {makeJournal} from './quest.js'
 import {makeSettings} from './settings.js'
 import {presets} from './preferences.js'
 import {makeGuidance} from './footprints.js'
+import {makeLootArt} from './lootArt.js'
+import {makeBuildArt,placementPointer} from './buildArt.js'
+import {makeFarm} from './farm.js'
+import {makeGardenArt,plantWildBerries} from './gardenArt.js'
+import {makeTaskGlow} from './taskGlow.js'
+import {makeSatchel} from './satchel.js'
+import {makeValley} from './valley.js'
+import {makeValleyUI} from './valleyUI.js'
+import {valleyArt} from './valleyArt.js'
 import {makeHud} from './hud.js'
 const stage=document.querySelector('#world'),hud=document.querySelector('#hud'),splash=document.querySelector('#splash')
 export function boot(qa=false){
@@ -42,6 +51,7 @@ export function boot(qa=false){
  const solids=places.solids.concat(water.solids,shrineSolids,sleeperSolids,hollow.solids)
  const items=scenery(scene,terrain,foliage.trees,solids)
  solids.push(...places.lamps(items,solids,halo))
+ const species=plantWildBerries(scene,terrain,items,solids)
  const magicFx=magic(scene,terrain,items,halo),sound=audioSystem()
  let store=null
  if(!qa){try{store=window.localStorage}catch{}}
@@ -52,6 +62,13 @@ export function boot(qa=false){
  const puddlePass=makeReflection(rain.root,pool,true)
  const indoors=new T.Scene(),house=makeHouse(indoors),insideKey=lightHouse(indoors,house)
  connectHouse(g,house,store,n=>sound.trigger(n))
+ makeFarm(g,store,(p,restore)=>{
+  if(restore)magicFx.notify('restore',p)
+  else{magicFx.notify('find',new T.Vector3(p.x,p.y,p.z));sound.trigger('find')}
+ })
+ const lootArt=makeLootArt(scene,g,halo)
+ const buildArt=makeBuildArt(scene,g,halo),pointer=placementPointer(g,camera,buildArt)
+ const garden=makeGardenArt(scene,g,foliage,species)
  scene.add(hero.root)
  // A wall behind Totoro can push the lens into his coat. Fade in the last
  // metre and keep the shadow, so the player can still see the way out.
@@ -78,6 +95,11 @@ export function boot(qa=false){
  items.forEach(e=>{if(e.felled)scene.remove(e.root)})
  const party=makeParty(scene,g,halo),breeze=makeBreeze(scene,terrain)
  makeJournal(g,store,party)
+ const valley=makeValley(g,store)
+ makeValleyUI(g)
+ const guests=valleyArt(scene,g,hero,halo,party)
+ const satchel=makeSatchel(g,hero,presence)
+ const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
  const ui=makeHud(hud,g),lens=makeLens(renderer,camera,sky,tex)
  renderer.info.autoReset=false
  let painted='',width=innerWidth,height=innerHeight
@@ -101,15 +123,19 @@ export function boot(qa=false){
   // still gets an actual movement and animation update on every frame.
   const substeps=Math.max(1,Math.ceil(dt*90))
   if(dt>0)for(let i=0;i<substeps;i++)g.tick(dt/substeps)
+  if(valley.zone){
+   presence.value=1;guests.room(dt,camera);satchel.barber.update(g);sound.weather(g);return
+  }
   const t=g.time,room=g.inside,world=room?indoors:scene
   if(hero.root.parent!==world){
    world.add(hero.root,...party.friends.map(q=>q.root))
    hero.root.scale.setScalar(room?.79:1)
    camera.fov=resizeFov(camera.aspect);camera.updateProjectionMatrix()
   }
+  guests.wear()
   hero.root.position.copy(g.p);hero.root.rotation.y=g.heading
   if(g.swim)hero.root.position.y+=.049*Math.sin(t*4)
-  g.vy=g.v.y;hero.update(dt,g);pose.copy(g.p)
+  g.vy=g.v.y;hero.update(dt,g);satchel.barber.update(g);pose.copy(g.p)
   follow(g,camera,dt,snap)
   presence.value=room?(g.home.first?0:clamp((g.arm-1.76)/.34,0,1)):clamp((g.arm-1.96)/1.35,0,1)
   sound.weather(g)
@@ -122,7 +148,8 @@ export function boot(qa=false){
   leaves.visible=!!season.value
   damp(g);rain.update(dt,g,camera)
   sky.update(t,g.p,camera,g.mode,g.cloud);water.update(t,g.p,g.mode,sky.solar);places.update(dt,t);foliage.update(dt,t,g.p)
-  hollow.update(dt,t);party.update(dt,camera)
+  garden.update();lootArt.update();pointer.update()
+  hollow.update(dt,t);party.update(dt,camera);guests.update(dt)
   const [a,b]=party.friends.map(f=>f.root.position)
   foliage.tracks.value.set(a.x,a.z,b.x,b.z)
   foliage.viewDepth.value=g.arm
@@ -130,9 +157,13 @@ export function boot(qa=false){
  }
  function draw(){
   renderer.info.reset()
+  if(valley.zone&&guests.current){
+   renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
+  }
   const world=g.inside?indoors:scene
   const full=!!lens&&g.options.quality!=='performance'
   const mirrors=full&&g.options.reflections
+  if(g.panel)buildArt.ghost.visible=false
   prints.update()
   if(!g.inside){
    distant(renderer,sky.sun,g,foliage.trees)
@@ -150,6 +181,7 @@ export function boot(qa=false){
   prints.show()
   if(full)lens(world,stage.width,stage.height,g,g.inside?insideKey:sky)
   else renderer.render(world,camera)
+  if(!valley.flight)glow.draw(camera,stage.width,stage.height)
   ui.draw(camera);splash.hidden=true
  }
  g.search();resize();simulate(.016,true);draw()
@@ -158,7 +190,9 @@ export function boot(qa=false){
   splash.textContent='The graphics device paused. Waiting for the browser to reconnect…';splash.hidden=false
  })
  stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted=''})
- if(qa)return {prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
+ if(qa)return {buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
+ window.addEventListener('pagehide',g.farm.save)
+ window.addEventListener('pagehide',valley.save)
  const keys=g.keys
  function interact(k){
   if(k==='KeyO'&&!g.panel){
@@ -173,44 +207,92 @@ export function boot(qa=false){
   if(stage.requestPointerLock&&!document.pointerLockElement)try{stage.requestPointerLock()?.catch(()=>g.message('Drag to look around'))}catch{}
  }
  window.addEventListener('resize',()=>resize())
- // Some virtual keyboards send the key name without a physical scan code.
- // Keep physical bindings on all layouts when a code is available.
- function keyCode(e){
-  if(e.code&&e.code!=='Unidentified')return e.code
-  if(/^[a-z]$/i.test(e.key))return 'Key'+e.key.toUpperCase()
-  if(/^[0-9]$/.test(e.key))return 'Digit'+e.key
-  if(e.key===' ')return 'Space'
-  if(e.key==='Shift')return e.location===2?'ShiftRight':'ShiftLeft'
-  return e.key
- }
  window.addEventListener('keydown',e=>{
-  const code=keyCode(e)
+  if(g.panel==='valley'){
+   if(e.code==='KeyE'||e.code==='Escape'||e.code==='KeyU'||e.code.startsWith('Arrow')){
+    e.preventDefault();if(!e.repeat)valley.press(e.code)
+   }
+   return
+  }
+  if(g.panel==='satchel'){
+   if(e.code==='Escape'||e.code==='KeyE'||e.code.startsWith('Arrow')){
+    e.preventDefault();if(!e.repeat)satchel.key(e.code)
+   }
+   return
+  }
   if(g.panel==='settings'){
-   if(code==='Escape'){e.preventDefault();settings.close()}
+   if(e.code==='Escape'){e.preventDefault();settings.close()}
    return
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Tab','Escape'].includes(code))e.preventDefault()
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Tab'].includes(e.code))e.preventDefault()
+  if(e.code==='Escape')e.preventDefault()
   if(e.repeat)return
   sound.start()
-  if(!g.panel)keys.add(code)
-  interact(code)
+  if(!g.panel&&e.code.startsWith('Arrow'))pointer.center()
+  if(!g.panel)keys.add(e.code)
+  interact(e.code)
  })
- window.addEventListener('keyup',e=>keys.delete(keyCode(e)))
+ window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('contextmenu',e=>e.preventDefault())
- window.addEventListener('wheel',e=>{if(!g.panel)g.zoom=clamp(g.zoom+e.deltaY*.0052,g.inside?3.2:4.6,g.inside?7.25:14.6)},{passive:true})
+ let right=null,wheel=0
+ function aimAt(e){
+  if(document.pointerLockElement||ui.over(e.clientX,e.clientY)){pointer.center();return}
+  const r=stage.getBoundingClientRect()
+  pointer.aim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)
+ }
+ window.addEventListener('wheel',e=>{
+  if(valley.flight||valley.zone||g.panel||e.ctrlKey||e.metaKey||!e.deltaY)return
+  e.preventDefault()
+  if(e.shiftKey||g.free){
+   g.zoom=clamp(g.zoom+e.deltaY*.0052,g.inside?3.2:4.6,g.inside?7.25:14.6);return
+  }
+  const d=e.deltaMode?e.deltaY*40:e.deltaY
+  wheel=wheel*d<0?d:wheel+d
+  if(Math.abs(wheel)>=32){
+   aimAt(e);g.farm.scroll(wheel);wheel=0
+  }
+ },{passive:false})
  window.addEventListener('mousedown',e=>{
-  if(g.panel==='settings')return
+  if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel')return
   sound.start()
   if(e.button===0&&!document.pointerLockElement&&ui.click(e.clientX,e.clientY)){painted='';return}
-  if(g.panel)return
-  if(e.button===0){keys.add('Mouse0');interact('Mouse0');grab()}
-  if(e.button===2)grab()
+  if(g.panel||valley.zone)return
+  if(valley.flight){if(e.button===2)right={x:e.clientX,y:e.clientY,drag:false};return}
+  aimAt(e)
+  if(e.button===0){
+   const b=pointer.hitPiece()
+   if(b&&g.farm.recover(b))return
+   keys.add('Mouse0');interact('Mouse0')
+  }else if(e.button===2){
+   if(!document.pointerLockElement&&ui.over(e.clientX,e.clientY))return
+   right={x:e.clientX,y:e.clientY,drag:false}
+  }else if(e.button===1){e.preventDefault();pointer.center();grab()}
  })
- window.addEventListener('mouseup',e=>keys.delete('Mouse'+e.button))
- window.addEventListener('mousemove',e=>{if(document.pointerLockElement||e.buttons!==0)g.look(e.movementX,e.movementY)})
+ window.addEventListener('mouseup',e=>{
+  keys.delete('Mouse'+e.button)
+  if(e.button!==2||!right)return
+  const click=!right.drag&&Math.hypot(e.clientX-right.x,e.clientY-right.y)<6
+  right=null
+  if(!valley.zone&&!valley.flight&&!g.panel&&!g.free&&!g.inside){
+   aimAt(e)
+   if(click&&(document.pointerLockElement||!ui.over(e.clientX,e.clientY)))pointer.place()
+  }
+ })
+ window.addEventListener('mousemove',e=>{
+  if(g.panel||valley.zone)return
+  if(document.pointerLockElement){
+   if(right&&Math.abs(e.movementX)+Math.abs(e.movementY)>2)right.drag=true
+   pointer.center();g.look(e.movementX,e.movementY);return
+  }
+  if(right&&(e.buttons&2)){
+   if(!right.drag&&Math.hypot(e.clientX-right.x,e.clientY-right.y)<6)return
+   right.drag=true;pointer.center();g.look(e.movementX,e.movementY);return
+  }
+  aimAt(e)
+ })
  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){keys.clear();if(!g.panel)settings.open();painted=''}})
- window.addEventListener('blur',()=>{keys.clear();if(!g.panel)settings.open();sound.volume(false);painted=''})
+ window.addEventListener('blur',()=>{right=null;keys.clear();if(!g.panel)settings.open();sound.volume(false);painted=''})
  let last=performance.now()
  function frame(now){
   if(renderer.getContext().isContextLost()){last=now;requestAnimationFrame(frame);return}
@@ -224,4 +306,7 @@ export function boot(qa=false){
  }
  requestAnimationFrame(frame)
 }
-if(!__QA__)boot()
+export async function loadLettering(){
+ await Promise.allSettled(['700 22px Fraunces','700 16px Nunito'].map(s=>document.fonts.load(s)))
+}
+if(!__QA__)loadLettering().then(()=>boot())

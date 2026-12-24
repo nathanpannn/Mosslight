@@ -9,7 +9,8 @@ export function choices(g){
   add('soar','Soar over the valley');add('rise','Get up')
   return list
  }
- const a=g.home,game=a?.game
+ const a=g.home,game=a?.game,f=g.farm
+ if(f?.placing){add('place',f.error||'Place farm plot');return list}
  if(g.inside){
   if(game.state==='count')return list
   const tag=a.canTag()
@@ -19,11 +20,15 @@ export function choices(g){
   else if(game.state==='won'&&!a.exit&&g.journal?.current?.[0]==='dream')add('porch','Return to the garden')
   if(game.state!=='seek')add('invite',game.state==='won'?'Play another round':'Play hide-and-seek')
   if(!a.exit&&!list.some(o=>o.id==='porch'))add('porch','Return to the garden')
+  if(f){add('bag','Inventory');add('craft','Crafting');add('barber','Barber');add('shop','Acorn Shop')}
+  if(g.valley?.unlocked()&&game.state!=='seek')add('companions','Little Totoro companions')
   add('view',a.first?'Follow camera':'First person')
   add('map','Floor plan')
   add('pose','Pose and wave')
   return list
  }
+ const guest=g.valley?.near()
+ if(guest)add('guest',guest.name)
  if(g.greeting&&g.neighbor>=0)add('invite','Play hide-and-seek')
  if(g.nearGiant&&g.grounded)add('giant','Rest with the giant')
  if(a&&atPorch(g))add('door','Enter Orchard House')
@@ -35,19 +40,36 @@ export function choices(g){
   if(!g.greeting)add('invite','Play hide-and-seek')
  }
  if(awake)add('stone','Fast travel')
- const nearby=g.items.some(o=>o.felled&&distance(o,g.p)<11&&distance(o,g.p)>o.r+1.06)
+ const bed=f?.nearby()
+ const tutorial=!g.valley?.step()&&g.journal?.enabled&&g.journal.current?.[0]==='farm'&&!g.journal.override&&!f?.pin
+ const task=tutorial?f.task:null
+ const tracked=g.attention&&f?.pin===g.attention
+ if(task==='craft')add('craft','Craft fence sections')
+ const plotFirst=bed&&!tracked&&!['bush','wood'].includes(task)
+ const bedOptions=()=>{for(const [id,label] of f.plotOptions(bed))add(id,label)}
+ if(plotFirst)bedOptions()
+ const offer=task==='plot'&&!bed&&g.grounded
+ if(offer)add('newBed','Preview farm plot')
+ const nearby=g.items.some(o=>o.felled&&!g.drops?.all.has(o.id)&&o.kind!=='berry'&&distance(o,g.p)<11&&distance(o,g.p)>o.r+1.06)
  const restoreFirst=nearby&&g.journal?.current?.[0]==='restore'
  if(restoreFirst)add('restore','Regrow nearby objects')
- if(!g.swim&&!g.slam){
-  const o=g.attention
-  if(!g.grounded)add('slam','Ground pound')
-  else if(o){
-   const name=o.tree?'tree':o.kind==='wood'?'crate':o.kind
-   add('smash','Smash '+name+(o.max>1?'   '+'●'.repeat(o.hp)+'○'.repeat(o.max-o.hp):''))
-  }
- }
+ const gather=(task==='bush'||task==='wood')&&g.grounded&&!g.swim&&g.journal.enabled
+ const guide=gather&&(task==='wood'?!g.attention?.tree:g.attention?.kind!=='berry')&&f.lesson().target
+ if(guide&&!list.length)add('guideFarm',task==='wood'?'Find the tree':'Find the berry bush')
  if(nearby&&!restoreFirst)add('restore','Regrow nearby objects')
+ if(bed&&!plotFirst)bedOptions()
  if(!list.length)add('more','Actions')
+ if(g.valley){
+  add('book','The Living Valley')
+  if(g.valley.unlocked())add('companions','Little Totoro companions')
+ }
+ if(f){
+  if(!bed)add('bag','Inventory')
+  if(task!=='craft')add('craft','Crafting')
+  if(!offer&&g.grounded)add('newBed','New farm plot')
+  add('barber','Barber')
+  add('shop','Acorn Shop')
+ }
  if(a){
   if(game.state==='count'||game.state==='seek')add('resume','Resume hide-and-seek')
   else if(g.neighbor<0)add('invite','Play hide-and-seek')

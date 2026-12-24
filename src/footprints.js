@@ -89,7 +89,7 @@ export function makeGuidance(g,outside,house,lane){
   // Do not include the tutorial decals in the two planar reflection passes.
   mesh.visible=active=false
   lane.value=0
-  if(!g.options.footprints||g.free||g.rest||g.greeting||g.panel||g.swim||g.groupPhoto>0||g.glide)return
+  if(g.valley?.flight||g.farm?.placing||!g.options.footprints||g.free||g.rest||g.greeting||g.panel||g.swim||g.groupPhoto>0||g.glide)return
   const target=g.journal.destination()
   if(!target)return
   const p=g.p,inside=g.inside
@@ -100,10 +100,10 @@ export function makeGuidance(g,outside,house,lane){
    const q=path[i],d=(p.x-q.x)**2+(p.z-q.z)**2+(inside?(p.y-q.y)**2:0)
    if(d<best){nearest=i;best=d}
   }
-  const changed=!last||room!==inside||last.warp!==g.warpCount||last.n!==g.harvested.size||
+  const changed=!last||room!==inside||last.warp!==g.warpCount||last.n!==g.harvested.size||last.fences!==g.farm?.version||
    distance(last,target)>(inside?.25:1.18)||last.level!==target.level
   if(changed||best>(inside?.62:2.1)**2&&g.time-last.t>.32){
-   last={x:target.x,z:target.z,level:target.level,t:g.time,n:g.harvested.size,warp:g.warpCount}
+   last={x:target.x,z:target.z,level:target.level,t:g.time,n:g.harvested.size,fences:g.farm?.version,warp:g.warpCount}
    path=router.find(p,target);nearest=0;room=inside;tile=''
    steps=placeSteps(path,room)
    const scene=room?house:outside

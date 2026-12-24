@@ -92,7 +92,7 @@ export function connectHouse(g,house,store,fx=()=>{}){
     game.best=game.elapsed
     try{store?.setItem('mosslight.seek.seconds',String(game.best))}catch{}
    }
-   g.message('Both found!   '+game.elapsed.toFixed(1)+' s'+(win?'   ·   New best!':'')+'   ·   +12 seeds',5)
+   g.message('Both found!   '+game.elapsed.toFixed(1)+' s'+(win?'   ·   New best!':'')+'   ·   +12 seeds   ·   U  Companions',5)
   }else{fx('find');g.message(h.who+' found!   ·   One more to go',2.6)}
  }
  function press(k){

@@ -41,10 +41,10 @@ export function makeSleeper(){
  const {root}=makeTotoro(),body=root.getObjectByName('Fur and face'),balance=root.getObjectByName('Balance')
  root.name='Guardian of Dreaming Peak'
  root.getObjectByName('Tail').visible=false
- const ink=materials().black
+ const ink=materials().black,awakeEyes=[]
  for(let side of [-1,1]){
   const eye=root.getObjectByName('Blink '+side)
-  eye.clear()
+  awakeEyes.push(eye)
   mesh(eye,'Closed eyelid',strand([v(-.104,.016,-.007),v(-.061,-.015,.006),v(0,-.027,.012),v(.069,-.011,.007),v(.103,.016,-.006)],.011,.82,12),ink,false)
   const arm=root.getObjectByName('Arm '+side)
   arm.rotation.set(-.77,0,-.62*side,'ZXY')
@@ -63,7 +63,8 @@ export function makeSleeper(){
  root.rotation.x=-.45;root.scale.setScalar(4.94)
  root.position.set(-10,58.21,-110.1)
  const l=root.getObjectByName('Ear -1'),r=root.getObjectByName('Ear 1')
- return {root,update(t){
+ return {root,update(t,awake=false){
+  for(const eye of awakeEyes)for(const node of eye.children)node.visible=node.name==='Closed eyelid'?!awake:!!awake
   const breath=Math.sin(t*1.49)
   balance.scale.z=1.046+.042*breath
   balance.scale.x=1+.012*breath
@@ -76,7 +77,20 @@ export function makeSleeper(){
 function surface(row,a) {
  return v(row[4]+sin(a)*row[1],row[0],row[3]+cos(a)*row[2])
 }
-function atFace(x,y){
+function armShape(s){return [
+   [-.981,.0001,.0001,.145,.194*s],[-.936,.087,.116,.14,.207*s],
+   [-.84,.132,.183,.139,.215*s],[-.69,.17,.222,.131,.214*s],
+   [-.499,.182,.22,.108,.18*s],[-.284,.185,.217,.08,.127*s],
+   [-.106,.178,.206,.04,.051*s],[.042,.131,.167,.018,-.01*s],
+   [.128,.0001,.0001,0,-.061*s]
+  ]}
+const sleeves=[armShape(-1),armShape(1)]
+export function fabricPoint(y,a,offset,side=0){
+ const row=profile(side?sleeves[(side+1)/2]:coat,y)
+ row[1]+=offset;row[2]+=offset
+ return surface(row,a)
+}
+export function atFace(x,y){
  const row=profile(coat,y)
  return v(x,y,row[3]+row[2]*sqrt(max(0,1-(x/row[1])**2)))
 }
@@ -353,13 +367,7 @@ export function makeTotoro(){
    ink.push(strand([base.add(v(0,0,-.008)),q,v(.752*s,y+.044*j+.008,.31),end],.0158,.087,11,7))
   }
   const arm=group(body,'Arm '+s,.649*s,1.665,-.011)
-  const armRows=[
-   [-.981,.0001,.0001,.145,.194*s],[-.936,.087,.116,.14,.207*s],
-   [-.84,.132,.183,.139,.215*s],[-.69,.17,.222,.131,.214*s],
-   [-.499,.182,.22,.108,.18*s],[-.284,.185,.217,.08,.127*s],
-   [-.106,.178,.206,.04,.051*s],[.042,.131,.167,.018,-.01*s],
-   [.128,.0001,.0001,0,-.061*s]
-  ]
+  const armRows=armShape(s)
   mesh(arm,'Paw',plush(armRows,36,28,829,623+s,.938,'arm'),mat.arm)
   const tips=[]
   for(let k=-1;k<=1;k++){

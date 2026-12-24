@@ -3,9 +3,9 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V,PI,TAU,clamp,mix,rng,noise,ease,beacons,lifts,distance,sites} from './land.js'
 import {haloTexture} from './sky.js'
 
-const colors={rock:[0x71868b,0xa5b4ae,0x788a72],crystal:[0x2195c6,0x36d2e3,0x91fbff],wood:[0x91582d,0xb3773e,0xdeae68],tree:[0x819d36,0x8ac441,0xb17d3e]}
+const colors={berry:[0xd73b43,0x95d957,0x318155],rock:[0x71868b,0xa5b4ae,0x788a72],crystal:[0x2195c6,0x36d2e3,0x91fbff],wood:[0x91582d,0xb3773e,0xdeae68],tree:[0x819d36,0x8ac441,0xb17d3e]}
 const albedo=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
-function assembly(material=albedo){
+export function assembly(material=albedo){
  const pieces=[]
  function add(shape,tint,x,y,z,w,h,d,rx=0,ry=0,rz=0){
   let geo=shape.index?shape.toNonIndexed():shape
@@ -331,7 +331,7 @@ export function scenery(scene,t,trees,solids){
  return items
 }
 export function magic(scene,t,items,halo){
- const rand=rng(6293),debris=[],spells=[],rings=[],fall=[],butterflies=[]
+ const rand=rng(6293),debris=[],rings=[],fall=[],butterflies=[]
  const rock=new T.DodecahedronGeometry(1),stick=new T.BoxGeometry(),mats=new Map()
  const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
  const seed=seedShape(),base=beaconBase()
@@ -399,7 +399,6 @@ export function magic(scene,t,items,halo){
    scatter(position,e.tree?'tree':e.kind,15)
    if(e.tree)fall.push({e,t:0,dir:rand()>.5?-1:1})
    else scene.remove(e.root)
-   for(let i=0;i<3;i++){let o=seed.clone();o.scale.setScalar(.4);scene.add(o);spells.push({o,source:position.clone().add(new V(rand()*2-1,1+rand(),rand()*2-1)),age:-i*.096})}
   }
   if(type==='restore'){
    let e=data,index=fall.findIndex(f=>f.e===e);if(index>=0)fall.splice(index,1)
@@ -446,11 +445,6 @@ export function magic(scene,t,items,halo){
    if(k>.85)o.position.y-=Math.pow((k-.85)/.15,2)*3
    if(k>=1){scene.remove(o);fall.splice(i,1)}
   }
-  for(let i=spells.length-1;i>=0;i--){
-   let f=spells[i],k=Math.max(0,(f.age+=dt))/.83
-   f.o.position.lerpVectors(f.source,p,k*k);f.o.position.y+=Math.sin(k*PI)*1.65+k;f.o.rotation.y=k*9
-   if(k>=1){scene.remove(f.o);spells.splice(i,1)}
-  }
   for(let i=rings.length-1;i>=0;i--){
    let f=rings[i],k=(f.age+=dt)/.54;f.m.scale.setScalar(f.r*(1-(1-k)**2));f.m.material.opacity=.83*(1-k)
    if(k>=1){scene.remove(f.m);f.m.material.dispose();rings.splice(i,1)}
@@ -496,5 +490,5 @@ export function magic(scene,t,items,halo){
   }
   geo.attributes.position.needsUpdate=true
  }
- return {notify,update}
+ return {notify,update,shrine}
 }

@@ -1,5 +1,7 @@
 import {clamp,mix,distance,ease,PI,TAU,V,sites,lifts,beacons,summit,nest,destinations} from './land.js'
 
+import {readWardrobe} from './tailor.js'
+import {makePickups} from './pickups.js'
 import {choices,actionsForMenu} from './actions.js'
 import {atPorch} from './home.js'
 import {evolve,cycle} from './weather.js'
@@ -8,7 +10,7 @@ export function readProgress(store){
  let save
  try{save=JSON.parse(store?.getItem('mosslight.save.v1'))}catch{}
  const ints=(a,max)=>new Set(Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<max):[])
- return {found:!!save?.found,trail:ints(save?.trail,7),activated:ints(save?.awakened,5),harvested:ints(save?.valley===2?save?.broken:[],4096),seeds:clamp(Math.floor(Number(save?.seeds)||0),0,99999),mode:[0,1,2].includes(save?.mode)?save.mode:0,mute:!!save?.mute}
+ return {wardrobe:readWardrobe(save?.wardrobe),pending:save?.pending,found:!!save?.found,trail:ints(save?.trail,7),activated:ints(save?.awakened,5),harvested:ints(save?.valley===2?save?.broken:[],4096),seeds:clamp(Math.floor(Number(save?.seeds)||0),0,99999),mode:[0,1,2].includes(save?.mode)?save.mode:0,mute:!!save?.mute}
 }
 export const home={x:0,z:48,name:'Sunbell Meadow'}
 export function makePlay(terrain,items,solids,store,emit=()=>{}){
@@ -20,9 +22,10 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  const acorns=terrain.routes?Array.from({length:7},(_,i)=>{const v=terrain.routes.at(-1)[8+i*37];return new V(v.x,terrain.height(v.x,v.z),v.z)}):[]
  const g={weather:0,rain:0,wet:0,cloud:0,weatherTime:0,acorns,warpCount:0,rest:false,restTime:0,groupPhoto:0,cheer:0,...state,p,v,terrain,obstacles,items,keys,heading:0,aim:0,pitch:.224,zoom:9.35,time:0,speed:0,grounded:true,swim:false,glide:false,
   swing:0,wave:0,slam:false,grace:.13,launch:0,buffer:0,shake:0,hit:0,wind:0,attention:null,marker:1,focus:1,unlock:false,walk:0,toast:'',toastTime:0,title:'Sunbell Meadow',panel:'',free:false,resetTimer:0,dirty:false,activeLift:-1}
+ const drops=g.drops=makePickups(g,state.pending,emit)
  function save(){
   try{
-   store?.setItem('mosslight.save.v1',JSON.stringify({valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],seeds:g.seeds,mode:g.mode,mute:g.mute}))
+   store?.setItem('mosslight.save.v1',JSON.stringify({valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,seeds:g.seeds,mode:g.mode,mute:g.mute}))
   }catch{}
  }
  function message(msg,n=2.35){g.toast=msg;g.toastTime=n}
@@ -67,7 +70,8 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)
    if(d-e.r>3.25)continue
    const angle=(dx*Math.sin(g.heading)+dz*Math.cos(g.heading))/(d||1)
-   const rank=d-e.r-.86*angle
+   const priority=g.journal?.enabled&&g.journal.current?.[0]==='farm'&&!g.journal.override&&!g.farm?.pin?g.farm?.task:null
+   const rank=d-e.r-.86*angle-(g.farm?.pin===e?20:0)-((priority==='wood'&&e.tree||priority==='bush'&&e.kind==='berry')?8:0)
    if(rank<score){score=rank;nearest=e}
   }
   g.nearGiant=distance(nest,p)<13.6&&p.y>56.5&&p.y<70;g.attention=nearest;g.totem=beacons.findIndex(s=>distance(s,p)<3.45&&Math.abs(terrain.height(s.x,s.z)-p.y)<3.8)
@@ -79,9 +83,8 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   emit('chip',e)
   if(e.hp>0){e.recoil=.23;return}
   e.felled=true;g.harvested.add(e.id)
-  const reward=e.tree?4:e.kind==='crystal'?5:e.kind==='rock'?3:2
-  g.journal?.record('smash');g.seeds+=reward;emit('smash',e);save()
-  message('+'+reward+'    Spirit seeds',1.35)
+  drops.spawn(e)
+  g.journal?.record('smash');emit('smash',e);save()
  }
  function pulse(){
   let count=0
@@ -92,7 +95,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(!count)emit('thud',p)
  }
  function attack(){
-  if(g.swing||g.swim||g.slam||g.panel)return
+  if(g.swing||g.swim||g.slam||g.panel||g.inside||g.farm?.placing)return
   if(!g.grounded){g.glide=false;g.slam=true;g.launch=0;v.y=-24;return}
   search()
   g.swing=.0001;g.strike=g.attention
@@ -116,6 +119,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   return true
  }
  function select(i){
+  if(g.farm)g.farm.pin=null
   if(g.journal)g.journal.override=i>=0&&!(i===5?g.found:g.activated.has(i))
   if(i<0){warp(-1);return}
   if(i===5?g.found:g.activated.has(i)){warp(i);return}
@@ -124,7 +128,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  function restore(all=false){
   let n=0
   for(const e of items){
-   if(e.felled&&(all||distance(e,p)<11)&&distance(e,p)>e.r+radius+.43){
+   if(e.felled&&!drops.all.has(e.id)&&e.kind!=='berry'&&(all||distance(e,p)<11)&&distance(e,p)>e.r+radius+.43){
     e.felled=false;e.hp=e.max;e.recoil=0;g.harvested.delete(e.id);n++;emit('restore',e)
    }
   }
@@ -149,13 +153,21 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(g.panel==='actions'){keys.clear();g.panel=''}
   if(!id||!list.some(a=>a.id===id))return
   if(id==='more')return actions()
+  if(id==='book'||id==='companions'||id==='guest')return g.valley.open(id==='guest'?g.valley.near()?.key:id)
+  if(id==='bag'||id==='barber'||id==='shop'||id==='craft')return g.satchel?.open(id)
+  if(id==='guideFarm'){
+   const q=g.farm.lesson().target
+   if(q){g.aim=Math.atan2(q.x-p.x,p.z-q.z);g.pitch=.24;g.message('Follow the footprints   ·   '+Math.round(distance(p,q))+' m')}
+   return
+  }
+  if(id==='place')return g.farm.place()
+  if(g.farm?.act(id))return
   if(id==='door')return g.inside?g.home.leave():g.home.enter()
   if(id==='tag')return g.home.press('KeyE')
   if(id==='invite'||id==='resume')return g.home.start()
   if(id==='clue')return g.home.hint()
   if(id==='talk')return g.chat(g.neighbor)
   if(id==='restore')return restore()
-  if(id==='slam'||id==='smash')return attack()
   if(id==='rise'){g.rest=false;g.restTime=0;g.arm=null;g.toastTime=0;return}
   const shortcut={soar:'Space',porch:'KeyI',wind:'KeyQ',pose:'KeyB',view:'KeyZ',map:'KeyM'}[id]
   if(shortcut)return press(shortcut)
@@ -177,6 +189,17 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   }
  }
  function press(key){
+  if(g.valley?.press?.(key))return
+  if(!g.panel&&!g.farm?.placing&&g.farm&&!g.rest&&!g.free){
+   if(/^Digit[1-9]$/.test(key))return g.farm.selectSlot(+key.at(-1)-1)
+   if(key==='KeyZ'&&!g.inside)return g.farm.rotate()
+  }
+  if(g.panel==='satchel'){g.satchel.key(key);return}
+  if(!g.panel&&g.farm?.placing){
+   if(key==='KeyE')g.farm.place()
+   else if(key==='Escape'||key==='Tab'){g.farm.placing=false;keys.clear();g.message('Placement cancelled')}
+   return
+  }
   if(g.panel==='settings'){if(key==='Escape')g.settings?.close();return}
   if(g.panel==='actions'){
    const list=actionsForMenu(g)
@@ -193,7 +216,8 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(g.greeting&&!['KeyN','KeyE','KeyP','KeyV','KeyT','KeyY'].includes(key)){g.greeting=null;g.arm=null}
   if(key==='KeyK'&&g.journal){g.panel=g.panel==='journal'?'':'journal';keys.clear();return}
   if(g.panel==='journal'&&(key==='Enter'||key==='KeyE')){
-   if(g.journal.override)g.journal.override=false
+   if(g.farm?.pin)g.farm.pin=null
+   else if(g.journal.override)g.journal.override=false
    else g.journal.toggle()
    g.panel='';keys.clear();return
   }
@@ -248,7 +272,8 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  }
  function tick(dt){
   if(g.panel)return
-  g.time+=dt;evolve(g,dt);g.journal?.tick(dt)
+  g.time+=dt;evolve(g,dt);g.valley?.tick(dt)
+  if(!g.valley?.zone&&!g.valley?.flight){drops.tick(dt);g.farm?.tick(dt);g.journal?.tick(dt)}
   g.airPitch=mix(g.airPitch||0,g.launch>0||g.glide?.22:0,1-Math.exp(-3.75*dt))
   for(const key of ['toastTime','hit','grace','launch','buffer','cheer','groupPhoto'])g[key]=Math.max(0,g[key]-dt)
   g.shake*=Math.exp(-13*dt)
@@ -260,7 +285,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
     if(g.strike&&distance(g.strike,p)-g.strike.r<3.88)crack(g.strike)
     else emit('miss',p)
    }
-   if(g.swing>=1){g.swing=0;if(keys.has('KeyF')||keys.has('Mouse0')||keys.has('KeyE')&&g.strike&&!g.strike.felled&&g.strike===g.attention)attack()}
+   if(g.swing>=1){g.swing=0;if((keys.has('KeyF')||keys.has('Mouse0'))&&g.strike&&!g.strike.felled&&g.strike===g.attention)attack()}
   }
   const down=k=>Number(keys.has(k))
   look((down('ArrowRight')-down('ArrowLeft'))*dt*516,(down('ArrowDown')-down('ArrowUp'))*dt*343)
@@ -272,6 +297,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    g.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-17*dt))
    g.wave=0;g.groupPhoto=0
   }
+  if(g.valley?.move(dt,ux,uz,down))return
   if(g.inside)return g.home.tick(dt,ux,uz,down('ShiftLeft')||down('ShiftRight'))
   if(g.buffer>0&&(g.grace>0||g.grounded||g.swim)&&!g.slam){
    v.y=g.swim?8.5:10.1;g.buffer=g.grace=0;g.swim=g.grounded=false;emit('jump',p)
@@ -279,7 +305,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   g.glide=!g.grounded&&!g.swim&&!g.slam&&v.y<.45&&(keys.has('Space')||g.launch>.05)
   if(!dx&&!dz&&g.launch>3.35){ux=Math.sin(g.aim);uz=-Math.cos(g.aim)}
   let boost=down('ShiftLeft')||down('ShiftRight')
-  let top=g.glide?12:g.swim?5:boost?11.6:6.65
+  let top=g.glide?(g.valley?.done(5)?17:12):g.swim?5:boost?11.6:6.65
   if(g.swing)top*=.48
   if(g.slam)top*=.16
   let friction=1-Math.exp(-(g.grounded?18:g.glide?4:7.3)*dt)
@@ -300,7 +326,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   let ground=floorAt(p.x,p.z,lastY)
   let water=ground<-.53
   if(water)ground=-.57
-  v.y=Math.max(g.glide?-2.03:g.slam?-37:-28,v.y-(g.slam?62:23.5)*dt)
+  v.y=Math.max(g.glide?(g.valley?.done(5)?-1.29:-2.03):g.slam?-37:-28,v.y-(g.slam?62:23.5)*dt)
   p.y+=v.y*dt
   if(p.y<=ground||(g.grounded&&lastY-ground<.19&&v.y<=0)){
    if(!g.grounded&&!g.swim){if(g.slam)pulse();else if(v.y<-5||water)emit(water?'splash':'land',p)}
@@ -340,6 +366,11 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
 // Spring arm with a swept clearance probe. Camera yaw is independent of movement.
 export function follow(g,cam,dt,snap=false){
  let p=g.p
+ if(g.valley?.flight){
+  const yaw=g.aim
+  cam.position.set(p.x-Math.sin(yaw)*13,p.y+5+g.pitch*7,p.z+Math.cos(yaw)*13)
+  cam.lookAt(p.x+Math.sin(yaw)*6,p.y-.6,p.z-Math.cos(yaw)*6);cam.updateMatrixWorld();g.arm=14;return true
+ }
  if(g.inside)return g.home.follow(cam,dt,snap)
  if(g.greeting&&g.talkView?.(cam))return true
  if(g.rest){
@@ -359,10 +390,16 @@ export function follow(g,cam,dt,snap=false){
  g.slopePitch=mix(g.slopePitch||0,tilt,snap?1:1-Math.exp(-4*dt))
  // Open a sight line beside the character for the ground trail. Test the
  // actual offset boom against obstacles and keep movement aligned with view.
- const guiding=g.options?.footprints&&!g.free&&!g.groupPhoto&&!g.swim&&!g.glide&&mt>17&&(g.journal?.current||g.journal?.override)
+ const guiding=!g.farm?.placing&&g.options?.footprints&&!g.free&&!g.groupPhoto&&!g.swim&&!g.glide&&mt>17&&(g.journal?.current||g.journal?.override)
  const side=guiding?.255*clamp((cam.aspect-.67)/.86,0,1)*clamp(g.options.fov/54,.8,1)*clamp((g.zoom-4)/4,0,1):0
  g.shoulder=mix(g.shoulder||0,side,snap?1:1-Math.exp(-5*dt))
- const pitch=clamp(g.pitch+(g.airPitch||0)+g.slopePitch,-.56,1.24),boom=g.aim+g.shoulder
+ const gardenView=!g.valley?.step()&&guiding&&g.journal?.enabled&&g.farm?.task&&!g.journal.override&&!g.farm.pin
+ const detail=gardenView?(g.farm.task==='fence'?g.farm.nearby():g.journal.destination()):null
+ const close=detail?ease(6,2.4,distance(detail,p)):0
+ const aim=detail?((detail.x-p.x)*Math.sin(g.aim)-(detail.z-p.z)*Math.cos(g.aim))/Math.max(.1,distance(p,detail)):0
+ const lift=close*ease(.35,.92,aim)*Math.max(0,.64-g.pitch)
+ g.gardenPitch=mix(g.gardenPitch||0,lift,snap?1:1-Math.exp(-4*dt))
+ const pitch=g.farm?.placing?.67:clamp(g.pitch+(g.airPitch||0)+g.slopePitch+g.gardenPitch,-.56,1.24),boom=g.aim+g.shoulder
  const arm=new V(-Math.sin(boom)*Math.cos(pitch),Math.sin(pitch),Math.cos(boom)*Math.cos(pitch))
  let len=g.zoom+(g.glide?1.7:0)+approach*2.84,safe=len
  const horiz=arm.x**2+arm.z**2
