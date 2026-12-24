@@ -18,7 +18,7 @@ if not exist out mkdir out
 rc.exe /nologo /I "%SDK%" /fo out\Mosslight.res Mosslight.rc || goto fail
 cl.exe /nologo /W4 /O2 /MT /EHsc /std:c++17 /utf-8 /DUNICODE /D_UNICODE ^
   /I "%SDK%\build\native\include" main.cpp /Foout\main.obj ^
-  /Feout\Mosslight-v0.1.0-alpha-win-x64.exe out\Mosslight.res ^
+  /Feout\Mosslight-v0.2.0-alpha-win-x64.exe out\Mosslight.res ^
   "%SDK%\build\native\x64\WebView2LoaderStatic.lib" ^
   /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF /DYNAMICBASE /NXCOMPAT ^
   user32.lib gdi32.lib shlwapi.lib ole32.lib oleaut32.lib shell32.lib advapi32.lib version.lib || goto fail

@@ -5,8 +5,8 @@
 103 RCDATA "NOTICE.txt"
 
 1 VERSIONINFO
- FILEVERSION 0,1,0,0
- PRODUCTVERSION 0,1,0,0
+ FILEVERSION 0,2,0,0
+ PRODUCTVERSION 0,2,0,0
  FILEFLAGS VS_FF_PRERELEASE
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
@@ -15,11 +15,11 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Mosslight - Autumn Trails"
-      VALUE "FileVersion", "0.1.0-alpha"
+      VALUE "FileDescription", "Mosslight - The Living Valley"
+      VALUE "FileVersion", "0.2.0-alpha"
       VALUE "InternalName", "Mosslight"
       VALUE "ProductName", "Mosslight"
-      VALUE "ProductVersion", "0.1.0-alpha"
+      VALUE "ProductVersion", "0.2.0-alpha"
     END
   END
   BLOCK "VarFileInfo"
@@ -30,7 +30,7 @@ END
 
 104 DIALOGEX 0, 0, 355, 240
 STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Mosslight 0.1.0-alpha  -  WebView2 SDK notices"
+CAPTION "Mosslight 0.2.0-alpha  -  WebView2 SDK notices"
 FONT 10, "Segoe UI"
 BEGIN
     EDITTEXT 105, 8, 8, 339, 201, ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL

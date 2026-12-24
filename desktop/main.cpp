@@ -11,7 +11,7 @@
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
 constexpr wchar_t page[] = L"https://mosslight.invalid/index.html";
-constexpr wchar_t title[] = L"Mosslight  ·  Autumn Trails";
+constexpr wchar_t title[] = L"Mosslight  ·  The Living Valley";
 constexpr UINT toggleScreen = WM_APP + 1, notices = WM_APP + 2, failed = WM_APP + 3;
 static HWND window;
 static ComPtr<ICoreWebView2Controller> controller;
