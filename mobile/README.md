@@ -1,6 +1,6 @@
 # Mosslight on a phone
 
-[Play in your browser](https://nathanpannn.github.io/Mosslight/) · [Download the offline HTML](https://github.com/nathanpannn/Mosslight/releases/download/v0.1.0-alpha/Mosslight-Mobile.html)
+[Play in your browser](https://nathanpannn.github.io/Mosslight/) · [Download the offline HTML](https://github.com/nathanpannn/Mosslight/releases/download/v0.2.0-alpha/Mosslight-Mobile.html)
 
 Use a WebGL 2 browser. If opening a downloaded file shows a document preview, use the play link. The game works in portrait and landscape. The first tap enables sound.
 
@@ -15,6 +15,11 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Find the next goal | Tap the quest card. Follow the glowing tracks. |
 | Navigate | Tap the minimap. Choose a landmark, or switch floors in Orchard House. |
 | Get help | Tap the book for controls, camera tools and fullscreen where supported. |
+| Play the six stories | Tap Stories, choose Track or Visit, then tap Visit near the character or object. Use Exit to leave an area. |
+| Fly | Steer with the stick. Hold Up or Down to change altitude. Tap Land to stop flying. Cloud Orchard appears on Haku rides. |
+| Farm | Hold Smash near trees or bushes and collect the drops. Open Items → Farm plots → New plot. Move or turn to find a green preview, then tap Place. Use the gold action to plant, water and harvest. |
+| Build | Craft four fence sections from four wood. In Items, select Fence and Equip. Tap a spot or end post, then Rotate or Place. Tap a placed item and choose Recover to take it back. Done hides the preview. |
+| Change outfits | Open Items → Shop to preview a piece and buy it with earned seeds or acorns. Select Try in Barber, then Save look. Revisit Barber → Wardrobe to change your outfit. |
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
 
 ## Ultra graphics
@@ -30,3 +35,5 @@ The game remembers your choice. On a fresh save, it starts in Ultra if HDR rende
 From the repository root with Node.js 22 or later, run `npm ci`, then `node mobile/build.mjs`. The build uses the same game source, models, sound, and collision logic as the desktop alpha. Phone-specific input, graphics and menu changes apply during bundling. Both `docs/index.html` for GitHub Pages and `mobile/out/Mosslight-Mobile.html` for releases contain the entire game in one file.
 
 Run `node --test mobile/*.test.mjs` to check the input handlers, quality selection and adaptive resolution. Start `node mobile/test-server.mjs`, then open [the local preview](http://127.0.0.1:47037/) or [the interaction checks](http://127.0.0.1:47037/check). The checks use an isolated save and simulated pointer events. They do not measure physical phone performance.
+
+For the longer run, build `node mobile/build.mjs --checks` and open [the journey playtest](http://127.0.0.1:47037/journey) on the same local server. It runs the six storylines with an isolated test save, supplies, an existing hide-and-seek win, and shortcuts between encounters. The review-only build goes to `mobile/out/checks.html`. It never replaces either public game file.

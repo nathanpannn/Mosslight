@@ -1,0 +1,112 @@
+/* Touch layout for The Living Valley. */
+#ml .ml-quick{display:flex;gap:6px;margin-top:6px}
+#ml .ml-quick button,#ml #ml-tools button,#ml #ml-smash{
+ display:flex;align-items:center;justify-content:center;gap:5px;min-height:43px;padding:5px 12px;
+ font:800 14px/1.1 var(--copy);background:#103832ed;border:1px solid #ffeab383;border-radius:22px;
+ box-shadow:0 2px 6px #04231d35
+}
+#ml .ml-quick svg{width:18px;height:18px;color:var(--gold)}
+#ml #ml-stories{color:var(--gold)}
+#ml #ml-smash{position:absolute;right:calc(var(--r) + 7px);bottom:calc(var(--b) + var(--act) + 71px);height:46px}
+#ml #ml-more[data-key=ShiftLeft]{width:60px;height:54px;gap:0;font-size:11px}
+#ml-more[data-key=ShiftLeft] span{display:block}
+#ml #ml-tools{
+ position:absolute;bottom:var(--b);left:50%;transform:translateX(-50%);width:max-content;
+ max-width:calc(100vw - 2 * var(--l));background:#0c352ff0;color:var(--cream);border:1px solid #ffeab399;
+ padding:5px;border-radius:19px;box-shadow:0 3px 10px #03262047
+}
+#ml-tools>div{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#ml #ml-tools button{border-radius:14px;background:#265347;font-size:13px;padding:6px 10px}
+#ml #ml-tools #ml-put{color:#143829;background:#ffda79}
+#ml #ml-tools button:disabled{opacity:.6}
+#ml-tools small{display:block;padding:2px 6px 6px;text-align:center;font-size:12px}
+#ml-tools img{width:22px;image-rendering:pixelated}
+#ml:has(#ml-tools:not([hidden])) #ml-toast{bottom:calc(var(--b) + 88px)}
+.ml-place strong,#ml-quest b,#ml-quest small{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#ml-quest b,.ml-place strong{-webkit-line-clamp:1}
+#ml-quest[disabled] i{display:none}
+#ml-quest[disabled]{pointer-events:none}
+#ml #ml-quest{max-width:100%;font-family:var(--copy)}
+#ml #ml-quest>span{max-width:100%}
+@media(orientation:portrait),(max-width:710px){
+ #ml #ml-tools{bottom:calc(var(--b) + var(--act) + 80px)}
+ #ml #ml-toast,#ml:has(#ml-tools:not([hidden])) #ml-toast{top:calc(var(--t) + 162px);bottom:auto;max-width:85%}
+ #ml:has(#ml-tools:not([hidden])) #ml-smash{bottom:calc(var(--b) + var(--act) + 164px)}
+}
+@media(max-width:390px){
+ #ml .ml-quick button{font-size:13px;padding:4px 9px}
+ #ml #ml-tools button{padding:5px 7px}
+}
+@media(orientation:landscape) and (max-width:710px){
+ #ml #ml-tools{bottom:var(--b);max-width:calc(100vw - 334px)}
+ #ml #ml-tools button{padding:5px}
+ #ml #ml-toast,#ml:has(#ml-tools:not([hidden])) #ml-toast{top:var(--t);left:52%;max-width:32%}
+ #ml:has(#ml-tools:not([hidden])) #ml-smash{bottom:calc(var(--b) + var(--act) + 71px)}
+ .ml-top{max-width:32vw}
+ #ml .ml-quick button{font-size:12px;padding:4px 7px}
+}
+:is(#settings,#satchel,#valley){
+ max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+ max-width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)))
+}
+#satchel main,#valley section{touch-action:pan-y;overscroll-behavior:contain;min-height:0}
+#satchel :is(button,nav button,.choice button),#valley button{min-height:42px;touch-action:manipulation}
+#satchel :is(header>button,.turn button),#valley button.close{min-width:42px;flex-shrink:0}
+#satchel .swatches button{min-width:0}
+#valley .pair>*{min-width:0}
+#valley .scene>div,#valley article,#satchel .studio>*{min-width:0;overflow-wrap:anywhere}
+#valley .cards,#valley .friends{grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr))}
+#satchel footer{display:none}
+@media(max-height:540px),(max-width:740px){
+ #satchel header,#valley header{min-height:0;padding:7px 12px}
+ #satchel main,#valley section{padding:12px}
+ #valley h2{font-size:22px}
+ #valley small{font-size:10px}
+ #valley h3{font-size:19px}
+ #satchel .row,#satchel .plotRow{flex-wrap:wrap}
+ #satchel nav{gap:4px;flex-wrap:wrap}
+ #satchel nav button{font:800 13px var(--copy);padding:5px 10px}
+ #satchel .choice{gap:5px}
+ #satchel .swatches{grid-template-columns:repeat(auto-fit,minmax(38px,1fr))}
+ #valley button{padding:6px 10px;font-size:14px}
+ #valley .scene,#valley .friends{gap:10px}
+}
+@media(max-width:490px){
+ #satchel header nav:has(button){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1;gap:4px}
+ #satchel header nav button{grid-column:span 2;padding:3px 1px;font-size:12px}
+ #satchel header nav button:nth-child(n+4){grid-column:span 3}
+ #valley header,#settings .settings-head,#satchel header{background:var(--grain),linear-gradient(95deg,#fff7e2 42%,#fff5d3b5 85%),var(--vista) right center/auto 100% no-repeat}
+ #satchel .switcher.categories{display:grid;grid-template-columns:1fr 1fr}
+ #satchel .studio .switcher button,#satchel .studio .rack button{min-height:42px}
+ #satchel .catalogue button{min-width:0;white-space:normal}
+ #satchel nav button{font:800 13px var(--copy);padding-inline:5px}
+ #satchel .slotGrid{padding:5px;gap:4px}
+ #satchel button.packSlot{min-width:0;padding-inline:2px}
+ #satchel .studio{grid-template-columns:1fr}
+ #satchel .studio #portrait{max-width:230px;margin:auto}
+ #satchel .links{gap:6px}
+ #satchel .workbench{flex-wrap:wrap}
+ #valley .trade strong{width:100%}
+}
+@media(orientation:portrait) and (max-width:680px){
+ #satchel .studio .mirror{position:sticky;top:-12px;z-index:2;box-shadow:0 3px 8px #39270c38}
+ #satchel .studio .mirror canvas{max-height:min(22dvh,190px)}
+ #satchel .studio .mirror .turn button{font-size:13px;padding:4px 10px}
+ #satchel .studio :is(.looks,.boutique) button{scroll-margin-block-start:calc(min(22dvh,190px) + 65px)}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #satchel .studio{display:grid;grid-template-columns:minmax(150px,36%) minmax(0,1fr);gap:10px}
+ #satchel .studio .mirror{position:sticky;align-self:start;top:0;padding:3px}
+ #satchel .studio .mirror canvas{max-height:calc(100dvh - 194px)}
+ #satchel .studio .mirror .turn{gap:4px}
+ #satchel .studio .mirror .turn button{font-size:12px;padding:4px 7px}
+ #satchel .switcher{flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-width:680px){
+ #satchel .switcher.categories{display:grid;grid-template-columns:1fr 1fr}
+ #satchel .switcher button,#satchel .rack button{min-height:42px}
+}
+@media(max-width:360px){
+ #satchel header nav button{font-size:11px;white-space:normal}
+ #satchel .studio .mirror canvas{max-height:18dvh}
+}

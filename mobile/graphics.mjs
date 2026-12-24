@@ -152,7 +152,21 @@ const changes={
   ['map.anisotropy=4',`const filter=()=>{map.anisotropy=phoneTier.ultra?4:2;map.needsUpdate=true}
     filter();phoneTier.onSwitch(filter)`]
  ],
+ 'src/barber.js':[
+  // Dye materials are shallow copies. Bind the new coat when tiers change.
+  ['copies.set(src,m)','copies.set(src,m);phoneTier.onSwitch(()=>{m.map=src.map;m.needsUpdate=true})'],
+  ['const model=hero.root.clone(true)',`const model=hero.root.clone(true)
+   const live=[],preview=[]
+   hero.root.traverse(o=>{if(o.isMesh)live.push(o)})
+   model.traverse(o=>{if(o.isMesh)preview.push(o)})
+   phoneTier.onSwitch(()=>preview.forEach((mesh,i)=>mesh.geometry=live[i].geometry))`]
+ ],
  'src/totoro.js':[
+  ['if(!mats.has(o.material))mats.set(o.material,o.material.clone())',`if(!mats.has(o.material)){
+   const base=o.material,copy=base.clone()
+   mats.set(base,copy)
+   if(base.map)phoneTier.onSwitch(()=>{copy.map=base.map;copy.needsUpdate=true})
+  }`],
   ['w=body?1536:384,h=body?768:384','w=phoneTier.ultra?(body?1536:384):(body?1024:256),h=body?w/2:w'],
   ['body?54200:7900','phoneTier.ultra?(body?54200:7900):(body?25000:3800)'],
   ['t.anisotropy=4','t.anisotropy=phoneTier.ultra?4:2'],

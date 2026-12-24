@@ -133,7 +133,7 @@ export function attachQuality(renderer,g,sky,insideKey,distant){
  }
  function frame(now){
   if(mode!=='ultra')return
-  const area=g.inside?'house':'valley'
+  const area=g.valley?.zone||g.valley?.flight||(g.inside?'house':'valley')
   if(lastArea!==area){lastArea=area;pacing.pause()}
   if(pacing.sample(now,!g.panel&&!document.hidden))apply()
  }

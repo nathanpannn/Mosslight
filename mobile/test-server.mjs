@@ -116,10 +116,17 @@ async function exercise(){
   idle()
   pointer('#ml-action','down',121)
   pointer('#ml-action','up',121)
-  await until(()=>$('#ml-action').textContent==='Regrow','regrowth prompt')
+  await until(()=>$('#ml-quest').textContent.includes('Pick up')||$('#ml-action').textContent==='Regrow','loot drop')
+  if($('#ml-action').textContent!=='Regrow'){
+   await until(()=>Number($('.ml-place b').textContent)>0,'collecting seeds',7000)
+   pointer('#ml-stick','down',124)
+   pointer('#ml-stick','move',124,8,31)
+   await until(()=>$('#ml-action').textContent==='Regrow','regrowth prompt')
+   pointer('#ml-stick','up',124)
+  }
   pointer('#ml-action','down',122)
   pointer('#ml-action','up',122)
-  await until(()=>$('#ml-quest').textContent.includes('Over the brook'),'completed regrowth')
+  await until(()=>$('#ml-quest').textContent.includes('A little garden'),'completed regrowth')
   pass('Crate & regrowth')
 
   const before=await mapPose()
@@ -176,9 +183,11 @@ async function exercise(){
 
 createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
- if(!['/','/check'].includes(path)){res.writeHead(404);res.end();return}
+ if(!['/','/check','/journey','/desktop'].includes(path)){res.writeHead(404);res.end();return}
  try{
-  let html=await readFile(new URL('./out/Mosslight-Mobile.html',import.meta.url),'utf8')
+  const file=path==='/journey'?'./out/checks.html':path==='/desktop'?'../Mosslight.html':'./out/Mosslight-Mobile.html'
+  let html=await readFile(new URL(file,import.meta.url),'utf8')
+  if(path==='/journey')html=html.replace('<body>',()=>'<body><script>('+isolatedStorage+')()</script>')
   if(path==='/check'){
    html=html.replace('<body>',()=>'<body><script>('+isolatedStorage+')()</script>')
             .replace('</body>',()=>'<script>('+exercise+')()</script></body>')

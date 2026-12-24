@@ -1,6 +1,9 @@
 import {V, distance, destinations, clamp} from '../src/land.js'
 import {choices} from '../src/actions.js'
 import {makePanels, valleyArt} from './panels.js'
+import {areas} from '../src/stories.js'
+import {stationery} from '../src/woodland.js'
+import {stampsForBag,titles} from '../src/slots.js'
 import {makeGestures} from './gestures.js'
 
 // A user can host both editions on one origin without mixing their settings.
@@ -9,6 +12,9 @@ export function mobileStore(store){
 }
 
 const paths={
+ bag:'<path d="M8 6V4c0-3 8-3 8 0v2M5 8C6 4 18 4 19 8l2 10q0 4-4 4H7q-4 0-4-4ZM7 13h10v6H7zm3-4h4"/>',
+ story:'<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6ZM19 2v5M16.5 4.5h5"/>',
+ down:'<path d="M12 3v17m-6-6 6 6 6-6"/>',
  hand:'<path d="M8 12V4a1.55 1.55 0 0 1 3.1 0v6-7a1.5 1.5 0 1 1 3 0v7-5.8a1.5 1.5 0 0 1 3 0V11 7a1.5 1.5 0 0 1 3 0v7c0 5-2.3 8-7 8h-.6c-2.8 0-4.7-1.4-6.3-4L3 12.7c-1.2-2.1.9-3.8 2.6-2L8 13"/>',
  leap:'<path d="M12 16V3M6 9l6-6 6 6M5 16l3-2m8 0 3 2M3 21l5-2m8 0 5 2"/>',
  glide:'<path d="M12 19v-6C10 10 6 8 2 8c1 6 4 9 10 11Zm0 0c6-2 9-6 10-13-5 1-8 3-10 7M4 4l3 1"/>',
@@ -28,7 +34,7 @@ const paths={
  door:'<path d="M4 21V3h13v18M4 3l9 3v15l-9-1m6-7h.2M2 21h20"/>'
 }
 const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
-const texts={more:'Actions',smash:'Smash',restore:'Regrow',invite:'Play',resume:'Resume',clue:'Clue',talk:'Talk',stone:'Wake',door:'Enter',tag:'Tag',soar:'Soar',giant:'Rest',rise:'Get up',slam:'Slam',lift:'Lift',wind:'Wind',view:'View',map:'Map',porch:'Garden'}
+const texts={craft:'Craft',newBed:'Plot',guideFarm:'Find',plant:'Plant',water:'Water',pick:'Pick',place:'Place',bag:'Items',guest:'Visit',more:'Actions',smash:'Smash',restore:'Regrow',invite:'Play',resume:'Resume',clue:'Clue',talk:'Talk',stone:'Wake',door:'Enter',tag:'Tag',soar:'Soar',giant:'Rest',rise:'Get up',slam:'Slam',lift:'Lift',wind:'Wind',view:'View',map:'Map',porch:'Garden'}
 const signs={smash:'smash',slam:'smash',restore:'leaf',talk:'chat',invite:'paw',tag:'paw',door:'door',soar:'glide',lift:'glide',clue:'eye',stone:'leaf'}
 const text=(el,str)=>{if(el.textContent!==str)el.textContent=str}
 function button(id,title,symbol,word=''){
@@ -41,6 +47,10 @@ function markup(){
   <button id="ml-quest" type="button" aria-label="Quest journal">
    <span>${icon('pin')}<b></b><i>›</i></span><small></small>
   </button>
+  <div class="ml-quick">
+   ${button('stories','The Living Valley','story','Stories')}
+   ${button('items','Inventory and crafting','bag','Items')}
+  </div>
  </div>
  <div class="ml-nav">
   <div>${button('guide','Field guide','guide')}${button('settings','Settings','cog')}</div>
@@ -58,6 +68,15 @@ function markup(){
   ${button('action','Actions','hand','Actions')}
   ${button('more','More actions','more')}
  </div>
+ <div id="ml-tools" hidden>
+  <small></small><div>
+  <button id="ml-put" type="button"><img alt=""><span>Place</span></button>
+  <button id="ml-rotate" type="button">Rotate</button>
+  <button id="ml-recover" type="button">Recover</button>
+  <button id="ml-stow" type="button">Done</button>
+  </div>
+ </div>
+ ${button('smash','Smash nearby object','smash','Smash')}
  <div id="ml-count" hidden>${icon('paw')}<strong>Close your eyes…</strong><b></b><span>One Totoro on each floor</span></div>
  `
 }
@@ -102,7 +121,8 @@ function seekHint(g){
  return d<3?'Very close!':d<7?'Getting warmer…':'Tap Clue to reveal a trail'
 }
 
-export function makeHud(hud,g,stage,interact,start,refresh){
+export function makeHud(hud,g,stage,interact,start,refresh,pointer){
+ stationery(hud.getContext('2d'))
  const root=document.createElement('div')
  root.id='ml';root.innerHTML=markup();document.body.append(root)
  const $=q=>root.querySelector(q)
@@ -113,53 +133,82 @@ export function makeHud(hud,g,stage,interact,start,refresh){
  const point=new V()
  let lastWarp=g.warpCount,lastPanel='',lastCount=false,looked=false
  const press=key=>{interact(key);if(g.panel)gestures.reset();refresh()}
- const gestures=makeGestures({g,stage,stick,knob,jump,action,press,start})
+ const v=g.valley,f=g.farm,smash=$('#ml-smash'),stories=$('#ml-stories'),items=$('#ml-items')
+ const tools=$('#ml-tools'),put=$('#ml-put'),rotate=$('#ml-rotate'),recover=$('#ml-recover'),stow=$('#ml-stow')
+ const stamps=stampsForBag()
+ let chosen=null,aimed=false,mode=''
+ const center=()=>{pointer.center();chosen=null;aimed=false}
+ function aim(x,y){
+  if(g.inside||g.rest||v.zone||v.flight||f.placing||g.free)return
+  const rect=stage.getBoundingClientRect()
+  pointer.aim((x-rect.left)/rect.width,(y-rect.top)/rect.height)
+  chosen=pointer.hitPiece()
+  aimed=true
+  if(!chosen&&!f.equipped)center()
+ }
+ const gestures=makeGestures({g,stage,stick,knob,jump,action,more,smash,press,start,aim,center})
  const panels=makePanels(g,press,refresh)
  function onTap(el,fn){el.addEventListener('click',()=>{
   if(g.panel)return
   start();fn();refresh()
  })}
- onTap($('#ml-settings'),()=>press('Escape'))
+ onTap($('#ml-settings'),()=>{gestures.reset();g.settings.open()})
  onTap($('#ml-guide'),()=>press('KeyH'))
  onTap(map,()=>press('KeyM'))
- onTap(quest,()=>press('KeyK'))
- onTap(more,()=>press('Tab'))
- const jumpView=()=>{if(g.inside){jump.removeAttribute('data-active');press('KeyZ')}}
- // Indoors there is no jump. The same thumb button toggles the close camera.
- jump.addEventListener('pointerdown',e=>{
-  if(!g.inside||g.panel)return
-  e.preventDefault();e.stopImmediatePropagation();start();jumpView()
- },true)
- jump.addEventListener('click',e=>{
-  if(!g.inside)return
-  e.preventDefault();e.stopImmediatePropagation()
-  if(!g.panel&&!e.detail&&!e.pointerType)jumpView()
- },true)
+ onTap(quest,()=>press(v.zone?'KeyU':'KeyK'))
+ onTap(stories,()=>press('KeyU'))
+ onTap(items,()=>{gestures.reset();g.satchel.open()})
+ onTap(rotate,()=>press('KeyZ'))
+ onTap(put,()=>{if(pointer.place())center()})
+ onTap(recover,()=>{if(chosen&&f.pieces.includes(chosen))f.recover(chosen);center()})
+ onTap(stow,()=>{if(f.equipped)f.selectSlot(f.slot);center()})
+ for(const ev of ['resize','orientationchange'])window.addEventListener(ev,center)
+ function building(){
+  if(chosen&&!f.pieces.includes(chosen))center()
+  tools.hidden=!!(v.zone||v.flight||g.inside||g.rest||f.placing||(!chosen&&!f.equipped))
+  if(tools.hidden)return
+  const n=f.quantity(),q=f.proposal
+  recover.hidden=!chosen
+  put.hidden=!f.equipped
+  rotate.hidden=!f.equipped||f.slot!==2
+  if(put.dataset.slot!==String(f.slot)){
+   put.dataset.slot=f.slot;put.querySelector('img').src=stamps[f.slot].url
+  }
+  text(put.querySelector('span'),'Place · '+n)
+  put.disabled=!n
+  const name=titles[f.slot]
+  const note=!f.equipped?'Recover '+titles[chosen.slot].toLowerCase()+'?':!n?name+' · Empty':q?.error||
+   (q?.joint?'Snapped to post':name+(aimed?' · Tap to adjust':' · Tap ground to aim'))
+  text(tools.querySelector('small'),note)
+ }
  function setButton(el,name,symbol,label){
-  if(el.dataset.state===name)return
+  if(el.dataset.state===name&&el.getAttribute('aria-label')===label)return
   el.dataset.state=name
   el.setAttribute('aria-label',label)
   el.innerHTML=icon(symbol)+'<span>'+name+'</span>'
  }
  function marker(camera,visible){
-  const dest=visible&&!g.inside&&!g.rest&&!g.greeting&&g.journal.destination()
+  const ring=v.flight==='storm'&&v.rings[v.ring]
+  const dest=ring||visible&&!v.flight&&!v.zone&&!g.inside&&!g.rest&&!g.greeting&&g.journal.destination()
   const d=dest&&distance(dest,g.p)
   goal.hidden=!dest||d<4||(g.nearGiant&&dest.z<-100)||(!toast.hidden&&innerHeight>innerWidth)
   if(goal.hidden)return
   const w=innerWidth,h=innerHeight,portrait=h>w
-  point.set(dest.x,g.terrain.height(dest.x,dest.z)+3.6,dest.z).project(camera)
+  point.set(dest.x,ring?dest.y:g.terrain.height(dest.x,dest.z)+3.6,dest.z).project(camera)
   let x=w*.5*(1+point.x),y=h*.5*(1-point.y)-8
   if(point.z>1||point.z<0||x<28||x>w-28){
    x=(dest.x-g.p.x)*Math.cos(g.aim)+(dest.z-g.p.z)*Math.sin(g.aim)>0?w-32:32
    y=h*.44
   }
-  const min=portrait?158:x<235||x>w-148?Math.min(132,h*.44):50
+  const min=portrait?201:x<268||x>w-148?Math.min(155,h*.47):50
   const max=h-(portrait?205:x<165||x>w-190?151:90)
   goal.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(clamp(y,min,Math.max(min,max)))+'px,0)'
   text(meters,Math.round(d)+' m')
  }
  function draw(camera){
   const t=g.home.game,waiting=g.inside&&t.state==='count'
+  const context=[v.zone,v.flight,f.placing,g.inside].join('/')
+  if(mode!==context||g.warpCount!==lastWarp){mode=context;center();gestures.reset()}
   if(g.panel!==lastPanel||lastWarp!==g.warpCount||lastCount!==waiting){
    lastWarp=g.warpCount;lastPanel=g.panel;lastCount=waiting;gestures.reset()
   }
@@ -171,7 +220,16 @@ export function makeHud(hud,g,stage,interact,start,refresh){
   if(waiting){text(counter,String(Math.ceil(t.left)));return}
   root.classList.toggle('inside',g.inside)
   root.classList.toggle('photo',!!g.free)
-  text(place,g.title);text(seeds,String(g.seeds))
+  const special=!!(v.zone||v.flight||f.placing)
+  building()
+  map.hidden=special;items.hidden=special||g.rest
+  $('#ml-guide').hidden=special
+  stories.hidden=f.placing||v.flight==='storm'
+  const dragon=v.flight==='dragon'
+  text(stories.querySelector('span'),dragon?'Cloud Orchard':'Stories')
+  stories.setAttribute('aria-label',dragon?'Visit Cloud Orchard':'The Living Valley')
+  quest.disabled=!!(v.flight||f.placing)
+  text(place,areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
   const seeking=g.inside&&['seek','won'].includes(t.state)
   const hints=g.journal.enabled||g.journal.override
   const guide=g.journal.guidance()
@@ -183,31 +241,60 @@ export function makeHud(hud,g,stage,interact,start,refresh){
   }else if(!hints){title='Quests';detail=''}
   else if(g.inside)detail=(g.home.level?'Upstairs':'Ground floor')+' · '+g.home.visited.size+' / '+g.home.rooms.length+' rooms'
   else if(g.journal.current?.[0]==='move'&&!g.journal.override)detail=g.options.footprints?'Drag the stick along the tracks':'Drag the stick to walk'
+  const near=v.near(),ring=v.flight==='storm'&&v.rings[v.ring]
+  if(v.zone){
+   title=near?.name||v.goal()?.name||areas[v.zone]
+   detail=near?'Tap Visit to interact':'Use the stick to explore · Exit to return'
+  }else if(v.flight){
+   title=dragon?'Riding Haku':'Ring '+(v.ring+1)+' / 5'
+   detail=ring&&Math.abs(ring.y-g.p.y)>6?(ring.y>g.p.y?'Climb':'Descend')+' to the ring':'Hold Up or Down to change altitude'
+  }else if(f.placing){title='Place a plot';detail=f.error||'Move or swipe to aim · Tap Place'}
+  else if(near){title=near.name;detail='Tap Visit to interact'}
+  else if(!g.inside&&guide.task==='fence'&&f.equipped&&f.slot===2)detail='Tap a post to join · Rotate to turn'
+  else if(!g.inside&&g.journal.current?.[0]==='restore'&&g.drops.nearest(16))detail='Walk over the glowing drop to collect it'
   text(chapter,title);text(hint,detail)
   const mapLabel=g.inside?'Floor plan':'Map and travel'
   if(map.getAttribute('aria-label')!==mapLabel)map.setAttribute('aria-label',mapLabel)
-  updateMap()
+  if(!special)updateMap()
   const options=choices(g),primary=options[0]
-  if(primary){
+  const canBreak=!special&&!g.rest&&!g.inside&&!g.swim&&!!(g.attention||!g.grounded)
+  const hit=canBreak&&(!g.grounded||['more','guideFarm'].includes(primary?.id)||
+   (primary?.id==='restore'&&g.journal.current?.[0]!=='restore'))
+  smash.hidden=!canBreak||hit
+  action.dataset.key=hit?'Mouse0':'KeyE'
+  jump.dataset.key=g.inside?'KeyZ':v.zone||f.placing?'Tab':'Space'
+  more.dataset.key=v.flight?'ShiftLeft':'Tab'
+  more.hidden=!!(v.zone||f.placing||(!v.flight&&!hit&&(primary?.id==='more'||options.length<2)))
+  setButton(more,v.flight?'Down':'',v.flight?'down':'more',v.flight?'Descend':'More actions')
+  if(v.flight)setButton(action,'Land','leaf','Land')
+  else if(v.zone){
+   action.hidden=!near
+   if(near)setButton(action,'Visit','chat',near.name)
+  }else if(hit){
+   const what=g.attention
+   const label=!g.grounded?'Slam':'Smash'
+   setButton(action,label,'smash',label==='Slam'?'Ground slam':'Smash '+(what.tree?'tree':what.kind==='wood'?'crate':what.kind==='berry'?'berry bush':what.kind))
+  }else if(primary){
    const id=primary.id
-   let label=texts[id]||primary.label
+   let label=texts[id]||primary.label.split(' ')[0].slice(0,8)
    if(id==='stone'&&primary.label==='Fast travel')label='Travel'
    if(id==='door'&&g.inside)label='Exit'
    setButton(action,label,signs[id]||'hand',primary.label)
-   const moreHidden=id==='more'||options.length<2
-   more.hidden=moreHidden
-   if(action.getAttribute('aria-label')!==primary.label)action.setAttribute('aria-label',primary.label)
   }
-  if(g.inside)setButton(jump,g.home.first?'Follow':'View','eye',g.home.first?'Follow camera':'First person')
+  if(!v.zone)action.hidden=false
+  if(v.flight)setButton(jump,'Up','up','Ascend')
+  else if(v.zone)setButton(jump,'Exit','door','Exit area')
+  else if(f.placing)setButton(jump,'Cancel','door','Cancel plot')
+  else if(g.inside)setButton(jump,g.home.first?'Follow':'View','eye',g.home.first?'Follow camera':'First person')
   else if(g.rest)setButton(jump,'Soar','glide','Soar over the valley')
   else if(!g.grounded&&!g.swim)setButton(jump,'Glide','glide','Hold to glide')
   else setButton(jump,g.swim?'Leap':'Jump','leap',g.swim?'Leap from water':'Jump or hold to glide')
   const msg=g.toastTime>0?g.toast:g.greeting?g.greeting.title+' · '+g.greeting.text:''
   toast.hidden=!msg
   if(msg)text(toast,msg)
-  marker(camera,hints)
+  marker(camera,hints||v.step()||f.pin)
   if(Math.abs(g.aim)>.08||Math.abs(g.pitch-.224)>.09||g.time>20||g.journal.marks.has('move'))looked=true
-  tip.hidden=looked||!!msg||!hints||g.inside
+  tip.hidden=special||!tools.hidden||looked||!!msg||!hints||g.inside
  }
  return {draw,reset:gestures.reset}
 }

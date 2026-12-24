@@ -86,13 +86,16 @@ test('Pinch zoom uses only camera fingers and releasing one resumes look without
 test('Held action repeats on tough objects, ignores additional taps and stops on release',()=>{
  const rock={kind:'rock',x:0,z:50,max:4,r:.5,h:1}
  const {g,action}=setup([rock])
+ action.dataset={key:'Mouse0'}
  action.send('pointerdown',8)
  action.send('pointerdown',9)
  window.send('pointerup',9)
  for(let i=0;i<45;i++)g.tick(1/60)
  assert.equal(rock.hp,2)
- assert.ok(g.keys.has('KeyE'))
+ assert.ok(g.keys.has('Mouse0'))
+ action.dataset.key='KeyE'
  window.send('pointerup',8)
+ assert.ok(!g.keys.has('Mouse0'))
  for(let i=0;i<60;i++)g.tick(1/60)
  assert.equal(rock.hp,2)
 })

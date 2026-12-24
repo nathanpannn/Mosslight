@@ -57,7 +57,7 @@ function journal(g) {
       <div><strong>${title}</strong><p>${tip}</p></div>
     </li>`
   }).join('')
-  const hintLabel = j.override ? 'Follow chapter' : j.enabled ? 'Hide hints' : 'Show hints'
+  const hintLabel = g.farm.pin||j.override ? 'Follow chapter' : j.enabled ? 'Hide hints' : 'Show hints'
   return [
     'Quest journal', `${j.count} / ${j.chapters.length} chapters complete`,
     `<ol class="mp-steps">${chapters}</ol>`,
@@ -71,6 +71,11 @@ function guide() {
     ['move','Move & sprint','Drag the left stick in any direction. Hold it at the outer edge to run.'],
     ['look','Look & zoom','Swipe an empty patch of the scene to look around. Pinch with two fingers to zoom.'],
     ['jump','Jump & glide','Tap Jump outdoors to leap. Keep holding to glide on the way down.'],
+    ['guide','The Living Valley','Open Stories to track a friend, visit an encounter, give gifts or change outfits. Tap Visit nearby and Exit to leave a room.'],
+    ['actions','Gather & grow','Hold Smash to chop a tree or break a berry bush. Walk over the drops. Use Items for crafting, farm plots and the barber.'],
+    ['guide','Shop & wardrobe','Open Items and tap Shop. Try on a look, buy it with seeds or a mountain acorn, then choose Try in Barber and Save look.'],
+    ['more','Place & recover','Equip a slot in Items. Tap the ground or a post, then Rotate or Place. Tap a placed item and choose Recover. Done hides the preview.'],
+    ['jump','Flying','Steer with the stick. Hold Up or Down to change altitude. Tap Land to return or Cloud Orchard while riding Haku.'],
     ['actions','Interact','Tap the action beside your right thumb to talk, open doors or tag a Totoro. Hold to smash tougher objects.'],
     ['more','More actions','Tap Actions or the three dots for more choices. Indoors, tap View for first person.'],
     ['map','Find your way','Tap the quest card for your journal. Tap the minimap to pick a trail, travel or check the house plan.'],

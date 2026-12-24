@@ -1,0 +1,133 @@
+// Test-only entry point. Served on /journey with an isolated save.
+// The production build never imports this module or the desktop review route.
+import {valleyRoute} from '../qa/valleyRoute.js'
+import {catalogue} from '../src/tailor.js'
+import {end} from '../src/building.js'
+import {V} from '../src/land.js'
+
+export async function exerciseValley({g,party,simulate,paint,camera}){
+ const report=document.createElement('output')
+ report.style.cssText='position:fixed;top:0;left:0;z-index:9999;background:#073732;color:#fff;padding:6px;pointer-events:none'
+ document.body.append(report)
+ const $=s=>document.querySelector(s),frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+ let count=0
+ function check(label,result){
+  if(!result)throw Error(label)
+  report.textContent='Checking · '+(++count)+' · '+label
+ }
+ const render=()=>{simulate(.017,true);paint()}
+ function touch(id,type='down',dx=0,dy=0,n=37){
+  const el=$('#ml-'+id)
+  if(type==='down'&&!el.getClientRects().length)throw Error('Hidden '+id+' in '+g.panel+' '+g.valley.zone)
+  const b=el.getBoundingClientRect()
+  el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:n,pointerType:'touch',button:0,bubbles:true,cancelable:true,
+   clientX:b.left+b.width/2+dx,clientY:b.top+b.height/2+dy}))
+ }
+ const tap=id=>{touch(id);touch(id,'up')}
+ function click(sel){
+  const el=$(sel)
+  if(!el?.getClientRects().length||el.disabled)throw Error('Missing or disabled '+sel)
+  el.click()
+ }
+ function bag(id){click('#satchel [data-run="'+id+'"]')}
+ function key(k){
+  render()
+  if(k==='U')click('#ml-stories')
+  else if(k==='E')tap('action')
+  else if(k==='Tab')tap('jump')
+  else if(k==='Escape')click('#valley .close')
+  else if(k==='X'){click('#ml-map');paint();click('[data-do="go:6"]')}
+  else if(k==='I'&&g.inside)g.home.leave()
+  else if(k==='I'||k==='J'){
+   if(!$('#ml-more').hidden)tap('more')
+   else tap('action')
+   paint()
+   click('[data-do="action:'+(k==='I'?'porch':'invite')+'"]')
+  }else throw Error('Unhandled review control '+k)
+ }
+ function hold(frames,dir){
+  render()
+  if(g.valley.flight==='dragon'&&dir){
+   const height=g.valley.alt
+   touch('jump')
+   for(let i=0;i<10;i++)simulate(1/60)
+   touch('jump','up')
+   check('Climb',g.valley.alt>height)
+   touch('more')
+   for(let i=0;i<12;i++)simulate(1/60)
+   touch('more','up')
+   check('Descend',g.valley.alt<height&&!g.keys.has('ShiftLeft'))
+  }
+  if(dir){touch('stick');touch('stick','move',0,-96)}
+  for(let i=0;i<frames;i++)simulate(1/60)
+  if(dir)touch('stick','up')
+  paint()
+ }
+ function stageAt(x,z){g.valley.land(x,z);render()}
+ const snap=async()=>{render();await frame()}
+ const f=g.farm,v=g.valley
+ try{
+  await frame()
+  click('#ml-items');bag('shop')
+  check('Shop protects an empty wallet',$('[data-run="pay-seed"]').disabled&&$('[data-run="pay-acorn"]').disabled)
+  g.seeds=240;g.trail.add(1)
+  for(const [i,p] of catalogue.entries()){
+   bag('rack-'+p.slot);bag('try-'+p.id)
+   const before=g.seeds
+   bag(i?'pay-seed':'pay-acorn')
+   check('Buy '+p.name,g.wardrobe.owned.includes(p.id)&&g.seeds===before-(i?p.price:0)&&g.trail.has(1))
+  }
+  bag('fit');bag('wear-frog');bag('wear-hearts');bag('wear-raincoat');bag('apply')
+  check('Saved outfit',g.wardrobe.equipped.hat==='frog'&&g.wardrobe.equipped.coat==='raincoat')
+  render();click('#ml-items');bag('barber');bag('wardrobe');bag('undress');bag('apply');render()
+  check('Removing gear keeps purchases',!Object.keys(g.wardrobe.equipped).length&&g.wardrobe.owned.length===12)
+  f.wood=8;f.seeds[0]=3;g.home.game.best=55
+  click('#ml-items');bag('craft');bag('make');bag('close')
+  check('Crafted four sections',f.fences===4)
+  render()
+  click('#ml-items');bag('barber');bag('pick-0-1');bag('right');bag('apply')
+  check('Barber saves look',f.style[0]===1)
+  render()
+  click('#ml-items');bag('garden');bag('new');render()
+  check('Plot mode',f.placing)
+  tap('jump');render();check('Cancel placement',!f.placing)
+  // Use a buildable clearing away from the protected starting landmark.
+  for(let x=6;x<42;x+=3){
+   stageAt(x,54)
+   if(!f.blocked({x:Math.round(2*g.p.x)/2,z:Math.round(2*(g.p.z-3.4))/2})&&!v.near())break
+  }
+  click('#ml-items');bag('garden');bag('new');render()
+  tap('action');render();check('Placed plot '+f.error,f.beds.length===1)
+  tap('action');render();check('Planted',f.beds[0].crop===0)
+  tap('action');render();check('Watered',f.beds[0].water)
+  for(let i=0;i<180;i++)g.tick(.1)
+  render();tap('action');render();check('Harvested',f.fruit[0]===3)
+  click('#ml-items');bag('slot2');bag('equip');render()
+  for(let i=0;f.proposal?.error&&i<30;i++){g.aim+=.21;render()}
+  const turn=f.turn
+  click('#ml-rotate');render();check('Rotated fence',f.turn!==turn)
+  for(let i=0;f.proposal?.error&&i<30;i++){g.aim+=.21;render()}
+  click('#ml-put');render()
+  check('Placed fence',f.pieces.length===1)
+  const post=end(f.pieces[0],1)
+  function tapPost(){
+   camera.updateMatrixWorld()
+   const pt=new V(post.x,g.terrain.floor(post.x,post.z)+.82,post.z).project(camera)
+   const dx=pt.x*innerWidth/2,dy=-pt.y*innerHeight/2
+   for(const type of ['down','up'])$('#world').dispatchEvent(new PointerEvent('pointer'+type,{
+    pointerId:78,pointerType:'touch',button:0,bubbles:true,cancelable:true,clientX:innerWidth/2+dx,clientY:innerHeight/2+dy}))
+   render()
+  }
+  tapPost()
+  check('Post selected for recovery',!$('#ml-recover').hidden)
+  click('#ml-stow');render();check('Stowed item',!f.equipped)
+  tapPost();click('#ml-recover');render()
+  check('Recovered fence',!f.pieces.length&&f.fences===4)
+  await valleyRoute({g,party,simulate,check,snap,hold,key,stageAt})
+  report.textContent='PASS · '+count+' checks · Shop, outfits, garden, crafting, barber, companions, six stories, flight, market & festival'
+ }catch(e){
+  report.style.background='#782423'
+  report.textContent='FAIL · '+count+' · '+e.message+' · '+v.step()?.[1]+' · '+g.panel+' '+v.zone
+  console.error(report.textContent,e.stack)
+ }
+}

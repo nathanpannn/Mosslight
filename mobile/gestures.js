@@ -1,8 +1,11 @@
 // Each finger keeps the control it started on, even when it crosses the HUD.
-export function makeGestures({g,stage,stick,knob,jump,action,press,start}){
+export function makeGestures({g,stage,stick,knob,jump,action,more,smash,press,start,aim,center}){
  const axis=g.stick={x:0,z:0,sprint:false}
  const held=new Map(),camera=new Map()
  const codes=new Map([[jump,'Space'],[action,'KeyE']])
+ if(more)codes.set(more,'Tab')
+ if(smash)codes.set(smash,'Mouse0')
+ const command=el=>el.dataset?.key||codes.get(el)
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 
  function steer(p,x,y){
@@ -27,8 +30,11 @@ export function makeGestures({g,stage,stick,knob,jump,action,press,start}){
   const p=held.get(e.pointerId)
   if(!p)return
   if(g.panel){reset();return}
-  if(p.el===stick){steer(p,e.clientX,e.clientY);return}
+  if(p.el===stick){steer(p,e.clientX,e.clientY);if(axis.x||axis.z)center?.();return}
   if(p.el!==stage)return
+  if(g.valley?.zone)return
+  if(aim&&!p.drag&&camera.size===1&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)return
+  p.drag=true;center?.()
   const dx=e.clientX-p.x,dy=e.clientY-p.y
   const before=camera.size===2?separation():0
   p.x=e.clientX;p.y=e.clientY
@@ -49,7 +55,10 @@ export function makeGestures({g,stage,stick,knob,jump,action,press,start}){
   // Some browsers lose capture when a system gesture starts. Window-level
   // release handlers still retire the pointer if capture is unavailable.
   try{el.setPointerCapture(id)}catch{}
-  if(el===stage){camera.set(id,p);return}
+  if(el===stage){
+   if(camera.size){p.drag=true;for(const other of camera.values())other.drag=true}
+   camera.set(id,p);return
+  }
   el.toggleAttribute('data-active',true)
   if(el===stick){
    const rect=stick.getBoundingClientRect()
@@ -58,7 +67,7 @@ export function makeGestures({g,stage,stick,knob,jump,action,press,start}){
    p.travel=Math.max(0,p.radius-knob.offsetWidth/2)
    steer(p,p.x,p.y)
   }else{
-   const key=codes.get(el),warp=g.warpCount
+   const key=p.key=command(el),warp=g.warpCount
    g.keys.add(key);press(key)
    if(g.panel||warp!==g.warpCount)reset()
   }
@@ -75,14 +84,14 @@ export function makeGestures({g,stage,stick,knob,jump,action,press,start}){
     axis.x=axis.z=0;axis.sprint=false
     stick.removeAttribute('data-sprint')
     knob.style.transform=''
-   }else g.keys.delete(codes.get(el))
+   }else if(![...held.values()].some(q=>q.key===p.key))g.keys.delete(p.key)
   }
   if(el.hasPointerCapture?.(id))el.releasePointerCapture(id)
  }
  function reset(){
   for(const id of held.keys())release(id)
  }
- for(const el of [stage,stick,jump,action]){
+ for(const el of [stage,stick,...codes.keys()]){
   el.style.touchAction='none'
   el.addEventListener('pointerdown',down)
   el.addEventListener('lostpointercapture',e=>{if(e.target===el)release(e.pointerId)})
@@ -91,13 +100,15 @@ export function makeGestures({g,stage,stick,knob,jump,action,press,start}){
    e.preventDefault();e.stopPropagation()
    // Support assistive technology that issues a click with no pointer.
    if(!e.detail&&!e.pointerType&&!g.panel&&codes.has(el)){
-    start();press(codes.get(el))
+    start();press(command(el))
    }
   })
  }
  window.addEventListener('pointermove',move,{passive:true})
  window.addEventListener('pointerup',e=>{
   if(!held.has(e.pointerId))return
+  const p=held.get(e.pointerId)
+  if(p.el===stage&&!p.drag&&!g.panel&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9)aim?.(e.clientX,e.clientY)
   release(e.pointerId)
   if(e.pointerType==='touch')start() // iOS audio may require the end of a tap.
  })
