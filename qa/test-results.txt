@@ -1,0 +1,53 @@
+✔ Corrupt and unavailable preference stores are safe (2.2722ms)
+✔ Load only supported presets, finite ranges and booleans (0.2989ms)
+✔ Sensitivity and inversion affect the live look controls (0.4819ms)
+✔ Actions follow quest and interaction priorities (0.3837ms)
+✔ all thirteen rooms are reachable in one walk, including the return to the front door (143.8235ms)
+✔ sprinting up and down stops at both exterior walls and cannot cross a stair rail (16.204ms)
+✔ indoor map, help, pause, first person, camera retraction and outdoor action guards (3.4411ms)
+✔ the countdown freezes movement, a hint identifies the room and J resumes a round after leaving (6.5834ms)
+✔ a close friend cannot be tagged through a wall or on another floor (49.2831ms)
+✔ walk and tag at every hiding spot, win repeated rounds and persist the fastest time and seeds (234.0735ms)
+✔ Indoor clue trail reaches every hiding place from the entrance (24.5603ms)
+✔ the first three guided steps use actual movement, a smash, then a regrow (6.8244ms)
+✔ An E selection on the map can be returned to chapter guidance with K and E (0.4696ms)
+✔ K freezes both gameplay and weather and remembers the hint preference (1.3285ms)
+✔ an early invitation and house win count out of order, survive reload and retain unfinished goals (60.9534ms)
+✔ the completion bonus survives repeated loads and cannot be claimed twice (1.8123ms)
+✔ W and D follow camera yaw, normalize diagonal speed and stop on release (13.3944ms)
+✔ meadow walking follows the terrain, jump clears two metres and held jump glides (3.0002ms)
+✔ all updrafts lift, transition into glide and land (6.788ms)
+✔ landing shockwave breaks nearby props once and leaves distant pieces intact (1.6914ms)
+✔ harvesting, loading, avoiding occupied regrowth, then restoring and reloading (1.5261ms)
+✔ sprint into thin trunks at 30, 60 and 120 Hz cannot tunnel (6.0153ms)
+✔ jumping onto a roof, canopy or rock stays supported without falling through or ejecting sideways (4.8776ms)
+✔ both bridge decks cross continuously, brook crossings swim and return to shore (7.0378ms)
+✔ activations unlock each map destination once; progress survives reload (1.8709ms)
+✔ paused simulation freezes and inaccessible storage does not stop play (0.8459ms)
+✔ camera pulls in before a solid, releases smoothly and stays above terrain (3.7658ms)
+✔ seeded runs at map boundary, across terrain and around obstacle fields (241.9724ms)
+✔ the stair camera sees the player past the entry transom and both landings (636.4217ms)
+✔ automatic showers build, soak the ground and dry out across frame rates (10.2733ms)
+✔ Y cycles through showers, clear and automatic, respecting pause (1.9924ms)
+✔ wet surfaces preserve existing material hooks and update shared materials once (1.7829ms)
+✔ rain disappears before the wet ground, then both disappear in dry weather (12.4482ms)
+✔ pool vertices and triangle interiors stay on the same ground after recentering (27.2966ms)
+✔ impact elevation stores the brook bed separately from the two raised decks (6.0304ms)
+✔ the pool mirror tracks viewport size and drops stale texture references on fallback (4.6003ms)
+991 distinct 6m grid cells, 672 close camera samples
+✔ spawn, updrafts and all five fast travel arrivals have clear ground and camera (10.4136ms)
+✔ the mountain trail can be walked, collected and revisited after saving (80.9741ms)
+✔ 70,000 steps with generated obstacles, wind calls, map edges and steep slopes (6680.5564ms)
+✔ both bridge decks can be crossed end to end in either direction (44.6932ms)
+✔ both rails stop swimmers below the deck and runners above it (107.8725ms)
+✔ gliding from the eastern updraft lands on Orchard House and supports its roof center (81.9365ms)
+✔ each harvestable type breaks, leaves the scene, and regrows with its collision restored (179.12ms)
+✔ Outdoor guide routes cross the brook and reach all acorns and the nest (24.2479ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8342.0197

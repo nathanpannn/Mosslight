@@ -1,0 +1,288 @@
+import {makeWalker} from './walk.js'
+import {boot} from '../src/main.js'
+import {beacons,lifts,distance,bridges} from '../src/land.js'
+const send=async(title,data)=>{const r=await fetch('/'+title,{method:'POST',body:data});if(!r.ok)throw Error('Capture failed: '+title)}
+const errors=[]
+const log=console.error
+console.error=(...a)=>{errors.push(a.map(String).join(' ').slice(0,4000));log(...a)}
+const frame=()=>new Promise(r=>requestAnimationFrame(r))
+async function route(){
+ const start=performance.now(),app=boot(true)
+ const {g,camera,stage,hud,simulate,draw,resize,renderer,foliage,terrain,hero,ui,party}=app
+ const report={errors,init:Math.round(performance.now()-start),checks:[],frames:[],trees:foliage.trees.length,breakables:g.items.length}
+ const c=document.createElement('canvas'),ctx=c.getContext('2d'),gl=renderer.getContext()
+ const check=(name,v)=>{report.checks.push({name,pass:!!v});if(!v)errors.push(name)}
+ const key=k=>g.press(k.length===1?'Key'+k:k)
+ const hold=(n,...keys)=>{
+  g.keys.clear();keys.forEach(k=>g.keys.add(k))
+  for(let i=0;i<n;i++)simulate(1/60)
+  g.keys.clear()
+ }
+ function stageAt(x,z,yaw=0,pitch=.135,heading=Math.PI){
+  g.greeting=null
+  g.panel='';g.groupPhoto=g.cheer=0;g.keys.clear();g.buffer=g.hit=g.wave=g.swing=g.launch=g.airPitch=g.shake=0
+  g.grounded=true;g.free=g.slam=g.swim=g.glide=false;g.heading=heading;g.aim=yaw;g.pitch=pitch;g.zoom=8.25
+  g.p.set(x,Math.max(-.57,terrain.floor(x,z)),z);g.v.set(0,0,0);g.toastTime=0
+  hold(15)
+ }
+ resize(1920,1080);c.width=1920;c.height=1080
+ async function snap(name,dt=.033){
+  if(dt)simulate(dt,true)
+  draw()
+  ctx.clearRect(0,0,c.width,c.height)
+  ctx.drawImage(stage,0,0,c.width,c.height);ctx.drawImage(hud,0,0,c.width,c.height)
+  let e=gl.getError();if(e)errors.push(name+': GL error '+e)
+  if(!camera.matrixWorld.elements.every(Number.isFinite)||(!g.inside&&g.p.y<terrain.floor(g.p.x,g.p.z)-.012))errors.push(name+': camera or floor error')
+  report.frames.push({name,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,arm:+g.arm.toFixed(2)})
+  await send(name+'.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',.951)))
+  await frame()
+ }
+ const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ key('Escape');opt('season1').click();key('Escape')
+ await snap('summer')
+ check('Summer switch changes foliage',app.scene.userData.autumn.value===0)
+ key('Escape');opt('season').click();key('Escape')
+ await snap('meadow')
+ check('Autumn switch restores warm landscape',app.scene.userData.autumn.value===1)
+ check('Footprints appear immediately and lead to the first crate',app.prints.mesh.visible&&app.prints.route.length>4&&distance(app.prints.route.at(-1),g.journal.destination())<2.5)
+ key('Escape');check('Esc pauses in Settings',g.settings.panel.open&&g.panel==='settings')
+ key('Escape');check('Esc resumes from Settings',!g.panel&&!g.settings.panel.open)
+ key('Escape');opt('quality').click()
+ check('Performance uses smaller targets and disables mirrors',stage.width===Math.round(1920*.67)&&opt('reflections').disabled)
+ key('Escape');await snap('performance')
+ key('Escape');opt('quality1').click()
+ check('Balanced uses 84% resolution',stage.width===Math.round(1920*.84)&&!opt('reflections').disabled)
+ opt('quality2').click()
+ check('High restores the full viewport',stage.width===1920&&g.options.reflections)
+ opt('footprints').click();key('Escape');draw()
+ check('Footprint visibility can be changed independently',!app.prints.mesh.visible&&g.journal.enabled)
+ key('Escape');opt('footprints').click();key('Escape');draw()
+ check('Re-enabling the trail restores the path',app.prints.mesh.visible)
+ key('E');await snap('actions');check('Actions open and pause the scene',g.panel==='actions');key('Escape')
+ const paths=party.routes
+ for(const [i,route] of paths.entries()){
+  let clear=true
+  for(let n=0;n<route.length;n++){
+   const [x0,z0]=route[n],[x1,z1]=route[(n+1)%route.length]
+   for(let k=0;k<50;k++){
+    const x=x0+(x1-x0)*k/50,z=z0+(z1-z0)*k/50
+    if(g.touching({x,z,y:terrain.floor(x,z)},i?.288:.465))clear=false
+   }
+  }
+  check((i?'White':'Blue')+' garden route clears every obstacle',clear)
+ }
+ check('Both NPCs start in the orchard garden',party.friends.length===2&&party.friends.every(q=>distance(q.root.position,beacons[1])<9))
+ g.pitch=.018;key('P');g.zoom=6;await snap('portrait')
+ check('Photo mode clears the overlay',g.free&&!hud.getContext('2d').getImageData(0,0,200,200).data.some(n=>n))
+ key('B');hold(44);await snap('family');hold(84);key('P');g.zoom=8.25
+ key('H');await snap('guide')
+ const clickAt=(x,y)=>ui.click(hud.clientWidth*x/1920,hud.clientHeight*y/1080)
+ clickAt(1470,940);check('Click Resume closes guide',!g.panel);if(g.panel)key('Escape')
+ key('M');await snap('map')
+ clickAt(1320,405);check('Click sleeping spirit on map',g.marker===1&&!g.panel)
+ if(g.panel)key('Digit2')
+ g.marker=0;g.toastTime=0;hold(102,'KeyW');await snap('run')
+ const crate=g.attention;check('First path reaches a crate',crate?.kind==='wood')
+ key('E');hold(16);await snap('shatter')
+ check('Crate removed from world and collision',crate?.felled&&!crate?.root.parent&&g.seeds===2)
+ hold(48);key('E');await snap('regrow')
+ check('Regrow restores visible crate and collider',!crate?.felled&&crate?.root.parent&&g.touching({x:crate.x,z:crate.z,y:crate.base},.42))
+ g.aim=1.12;g.pitch=.26;g.zoom=9.35;hold(95);await snap('lanterns')
+ check('After regrowth, prints retarget the orchard',app.prints.mesh.visible&&distance(app.prints.route.at(-1),beacons[1])<3.45)
+ stageAt(-2.12,46.4,-1.02,.38);key('Space');hold(15);key('F');hold(9);await snap('slam')
+ check('Ground pound destroys a rock',g.items.some(a=>a.felled&&a.kind==='rock'))
+ g.restore();hold(120)
+ stageAt(bridges[0].x-13.34,30,1.565,.297,Math.PI/2)
+ g.journal.override=false;await snap('paw-bridge')
+ check('Tutorial trail stays on the bridge above the brook',app.prints.route.some(q=>terrain.deck(q.x,q.z)>0)&&app.prints.route.every(q=>q.y>=0))
+ const gem=g.items.find(a=>a.kind==='crystal')
+ stageAt(gem.x-2,gem.z+1.45,.39,.161,2.22)
+ key('E');hold(14);await snap('fracture')
+ check('Chip off a section of the crystal',gem.hp===1&&gem.root.geometry===gem.fracture)
+ hold(28);key('F');hold(34);key('R')
+ check('Regrow all crystal points',gem.hp===2&&gem.root.geometry===gem.original)
+ const tree=g.items[0];stageAt(tree.x+1.6,tree.z+2.38,-.55,.12)
+ key('E');hold(86,'KeyE');hold(17);await snap('timber')
+ check('Held smash fells a choppable tree',tree.felled)
+ hold(77);check('Toppled tree detached',!tree.root.parent)
+ key('R');hold(8);check('Felled tree returns upright',!tree.felled&&tree.root.parent&&tree.root.rotation.z===0)
+ stageAt(-17.5341,39.5772,2.77249,.29752,0);await snap('canopy')
+ const seeds=g.seeds
+ key('Q');hold(81,'Space');check('Wind call spends five seeds',g.seeds===seeds-5&&g.glide)
+ stageAt(0,48,.41,.25,-.28);g.free=true;await snap('pond')
+ key('T');await snap('evening');key('T');await snap('night');key('T')
+ stageAt(43,-1,-1.57,.094,Math.PI/2);hold(40)
+ g.free=true;g.testNoReflection=true
+ await snap('no-mirror')
+ check('Residents stay in the orchard while Totoro swims',party.friends.every(a=>distance(a.root.position,beacons[1])<12))
+ const waterBefore=ctx.getImageData(0,540,1920,540)
+ g.testNoReflection=false
+ await snap('mirror',0)
+ const waterAfter=ctx.getImageData(0,540,1920,540)
+ let changed=0
+ for(let k=0;k<waterBefore.data.length;k+=4){
+  let delta=0
+  for(let n=0;n<3;n++)delta+=Math.abs(waterBefore.data[k+n]-waterAfter.data[k+n])
+  if(delta>22)changed++
+ }
+ report.reflectionPixels=changed
+ check('Reflected scene affects the lake with a fixed camera and frozen time',changed>9000)
+ stageAt(29,3,.25,.096,Math.PI);hold(40,'KeyW');await snap('lake')
+ check('Swim across Mirror Lake',g.swim&&!g.grounded)
+ key('T');g.free=true;g.aim=-.74;g.pitch=.045;hold(29);await snap('afterglow');key('T');key('T')
+ stageAt(bridges[0].x-5,bridges[0].z,1.54,.23,1.57);hold(34,'KeyW');await snap('bridge')
+ check('Player supported on cedar bridge',g.grounded&&g.p.y>=1.13)
+ stageAt(lifts[0].x,lifts[0].z,.98,.08,2.2);await snap('updraft')
+ key('E');hold(87,'KeyW','Space');await snap('glide')
+ check('Wind lift deploys leaf',g.glide&&g.p.y>11&&hero.root.visible)
+ stageAt(68.6,36.8,.29,-.121,2.86);g.free=true;await snap('farm')
+ for(let [i,s] of beacons.entries()){
+  stageAt(s.x+1.88,s.z+2.21,-.045,i===0?-.21:-.113,Math.PI+.2)
+  g.marker=i;await snap(['mill','house','gate','stars','grove'][i])
+  key('E');hold(21);check('Awaken '+s.name,g.activated.has(i))
+  if(i===0)await snap('awake')
+  if(i===1){
+   stageAt(69.83,39.3,.28,-.114,2.86);g.zoom=9.45;g.free=true;await snap('homecoming')
+  }
+ }
+ await snap('complete')
+ key('M');await snap('fast-travel');key('Digit4');hold(28)
+ check('Fast travel stops in front of the pedestal',distance(g.p,beacons[3])>2&&distance(g.p,beacons[3])<3&&!g.touching(g.p,.61))
+ const paid=g.seeds
+ key('Q');hold(87,'Space');g.aim=-2.74;g.free=true;g.pitch=.19;await snap('summit')
+ g.aim=-2.94;g.pitch=.52;g.zoom=12.8;await snap('valley-flight')
+ check('Five spirits unlock free gusts',g.glide&&g.seeds===paid)
+ key('X');hold(125)
+ check('Return home',distance(g.p,{x:0,z:48})<.02&&g.grounded)
+ stageAt(-1,-54,-.08,-.11,Math.PI);key('G');await snap('mountain')
+ stageAt(0,-63);g.keys.add('KeyW')
+ const path=terrain.routes.at(-1)
+ let n=0
+ for(let i=0;i<1200&&n<path.length;i++){
+  while(n<path.length&&distance(g.p,path[n])<1.41)n++
+  if(n>=path.length)break
+  const q=path[n]
+  g.aim=Math.atan2(q.x-g.p.x,g.p.z-q.z)
+  simulate(1/60)
+  if(i===225)await snap('acorns')
+  if(i===548)await snap('trail')
+ }
+ g.keys.clear();hold(30)
+ check('Walk the winding trail without warping',n===path.length&&g.p.y>57)
+ check('Collect all seven mountain acorns',g.trail.size===7)
+ g.aim=0;g.pitch=.03;g.heading=Math.PI;hold(43);await snap('guardian')
+ key('E');hold(91);await snap('dream')
+ check('Meet the sleeping giant',g.rest&&g.found)
+ key('P');await snap('nap');key('T');key('T');await snap('moon');key('T');key('P')
+ key('E');hold(98,'KeyW','Space');await snap('soar')
+ check('Dream launch over valley',g.glide&&g.p.y>74&&!g.rest)
+ g.free=true;g.pitch=.585;g.aim=-3.02;g.zoom=13.1
+ await snap('high-flight')
+ g.free=false;key('M');key('Digit6');hold(14)
+ check('Return to summit by map',g.nearGiant&&g.grounded&&g.p.y>57)
+ check('Neither NPC teleports with the player',party.friends.every(o=>distance(o.root.position,g.p)>98&&distance(o.root.position,beacons[1])<12))
+ key('X');hold(22)
+ key('K');await snap('journal')
+ check('Quest journal records earlier actions',g.journal.count>=7&&g.panel==='journal')
+ key('K')
+ const white=party.friends[1].root.position
+ stageAt(white.x-1.7,white.z+1.58,-.21,.19);g.zoom=5.95;key('E');hold(29);await snap('white-garden')
+ check('White has a separate greeting and hide invitation',g.greeting?.i===1&&g.greeting.text.includes('hide')&&g.arm>3.7)
+ stageAt(73,29.75,0,-.094,Math.PI);await snap('porch')
+ key('E');hold(27)
+ check('Clear entry camera',g.arm>3.3)
+ check('Enter the house using the porch',g.inside&&g.title==='Entry Hall')
+ await snap('entry')
+ key('M');await snap('plan');key('ArrowUp');await snap('upstairs');key('M')
+ check('Indoor M selects both floors and closes',g.home.plan===1&&!g.panel)
+ const walk=makeWalker(g)
+ if(!g.inside)key('I')
+ g.aim=0;hold(118,'KeyW');await snap('stairs')
+ check('Staircase transom no longer shortens the default climb view',g.arm>4.1&&g.home.stairsNow)
+ hold(160,'KeyW');await snap('landing')
+ g.aim=Math.PI;hold(62,'KeyW');await snap('descending')
+ check('Walk straight up the actual staircase',g.home.level===1&&g.p.y>4.71)
+ key('Z');g.pitch=.145
+ for(const r of g.home.rooms){
+  const ok=walk.room(r)
+  check('Walk to '+r.name,ok)
+  if(!ok){errors.push(walk.error);continue}
+  g.toastTime=0;g.free=true
+  await snap('room-'+r.name.replace(/[^a-z ]/gi,'').toLowerCase().replaceAll(' ','-'))
+ }
+ walk.to(-12.32,10.6,0);g.aim=-.28;g.pitch=.125
+ key('Y');hold(332);await snap('window-rain');key('T');key('T');await snap('lamplight')
+ key('T');key('Y')
+ check('All house rooms explored',g.home.visited.size===g.home.rooms.length)
+ g.free=false;key('Z');key('E');await snap('countdown');hold(201)
+ const gg=g.home.game
+ check('One hide per floor',gg.state==='seek'&&gg.targets[0].level!==gg.targets[1].level)
+ key('E');draw();hold(18);await snap('clue')
+ check('E reveals a temporary indoor trail',gg.clue>0&&app.prints.mesh.visible)
+ key('M');g.home.plan=g.home.nearest().level;await snap('clue-map');key('M')
+ const reward=g.seeds,bonus=g.journal.marks.has('reward')?0:30
+ for(const [i,h] of gg.targets.entries()){
+  check('Find '+h.who+' by walking',walk.to(h.x,h.z,h.level)&&g.home.canTag()===h)
+  if(!g.home.first)key('Z')
+  g.pitch=i?.965:.71;g.toastTime=0
+  await snap(i?'tag-white':'tag-blue')
+  key('E');hold(17)
+ }
+ await snap('won')
+ check('Both found and bonus awarded',gg.state==='won'&&g.seeds===reward+12+bonus&&gg.best>0)
+ check('All 11 chapters and valley bonus complete',g.journal.count===11&&g.journal.marks.has('reward'))
+ const first=gg.targets;key('J');hold(192)
+ check('Replay rotates hides',gg.targets.every(h=>first.every(o=>o.name!==h.name)))
+ key('I');hold(20)
+ check('Outside threshold unblocked',!g.inside&&!g.touching(g.p,.62))
+ key('J');hold(17)
+ check('J resumes unfinished game',g.inside&&gg.state==='seek')
+ for(const h of gg.targets){walk.to(h.x,h.z,h.level);key('E')}
+ check('Repeat win grants exactly the round bonus',g.seeds===reward+24+bonus&&gg.count===2)
+ key('I');hold(12)
+ stageAt(69.3,35.62,.22,.085);hold(34)
+ const q=party.friends[0].root.position
+ stageAt(q.x+1.59,q.z+1.5,.29,.195);g.zoom=5.3;key('N');hold(28);await snap('gardener')
+ check('NPC stops for a greeting',g.neighbor===0&&party.friends[0].greeting>0&&g.greeting?.i===0&&g.arm>3.7)
+ key('N');check('NPC dialogue advances',party.friends[0].talks===2&&!!g.greeting)
+ g.weather=0;g.weatherTime=0;g.rain=g.wet=g.cloud=0
+ stageAt(71,37,.204,.056,2.9)
+ key('Y');hold(357);await snap('shower')
+ check('Y forces rain and puddles',g.rain>.99&&g.wet>.95&&app.rain.root.visible&&app.pool.mirrorOn.value===1)
+ stageAt(71.32,31.81,.085,.18,.08);g.free=true
+ g.testNoPools=true;await snap('dry-mirror')
+ const dry=ctx.getImageData(0,430,1920,650)
+ g.testNoPools=false;await snap('rain-mirror',0)
+ const wet=ctx.getImageData(0,430,1920,650)
+ let mirrors=0
+ for(let i=0;i<dry.data.length;i+=4)if(Math.abs(wet.data[i]-dry.data[i])+Math.abs(wet.data[i+1]-dry.data[i+1])+Math.abs(wet.data[i+2]-dry.data[i+2])>17)mirrors++
+ report.puddleReflectionPixels=mirrors
+ check('Frozen-time pool mirror matches a visible patch of the road',mirrors>3500)
+ stageAt(73.7,37.4,-.28,.13,.1);g.free=true;await snap('orchard-rain')
+ stageAt(0,48,.04,.193,0);g.free=true;await snap('downpour')
+ key('T');await snap('wet-evening')
+ stageAt(1.1,41.7,-.46,.23,.02);g.zoom=6;g.free=true;await snap('puddle')
+ stageAt(-33,4,.08,.21,.21);g.free=true;await snap('rain-mill')
+ key('T');await snap('rain-night')
+ key('T');key('Y');hold(87);await snap('drying')
+ check('Water remains after the shower',g.rain<.2&&g.wet>.75)
+ hold(810);await snap('sunbreak')
+ check('Puddles evaporate',g.wet===0&&!app.rain.root.visible)
+ key('Y');key('X')
+
+ stageAt(0,48,0,.018,0)
+ const times=[],startRun=performance.now()
+ for(let i=0,last=0;i<84;i++){
+  const t=await frame()
+  if(i>13)times.push(t-last)
+  last=t
+  g.aim=Math.sin(i*.04)*.24
+  simulate(.016);draw()
+ }
+ times.sort((a,b)=>a-b)
+ report.benchmark={size:[stage.width,stage.height],frames:times.length,medianMs:+times[35].toFixed(2),p95Ms:+times[66].toFixed(2),meanFPS:Math.round(1000*times.length/times.reduce((a,b)=>a+b))}
+ report.benchmark.wallTimeMs=Math.round(performance.now()-startRun)
+ check('No WebGL error after camera sweep',gl.getError()===0)
+ await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+}
+route().catch(e=>{document.title='Mosslight · Test error';send('error.txt',String(e.stack||e))})
