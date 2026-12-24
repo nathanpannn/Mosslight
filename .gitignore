@@ -1,0 +1,4 @@
+node_modules/
+qa/runtime.html
+assets/*.dat
+assets/*.wav
