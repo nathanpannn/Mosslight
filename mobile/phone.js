@@ -1,0 +1,213 @@
+import {V, distance, destinations, clamp} from '../src/land.js'
+import {choices} from '../src/actions.js'
+import {makePanels, valleyArt} from './panels.js'
+import {makeGestures} from './gestures.js'
+
+// A user can host both editions on one origin without mixing their settings.
+export function mobileStore(store){
+ return {getItem:key=>store.getItem('phone.'+key),setItem:(key,value)=>store.setItem('phone.'+key,value)}
+}
+
+const paths={
+ hand:'<path d="M8 12V4a1.55 1.55 0 0 1 3.1 0v6-7a1.5 1.5 0 1 1 3 0v7-5.8a1.5 1.5 0 0 1 3 0V11 7a1.5 1.5 0 0 1 3 0v7c0 5-2.3 8-7 8h-.6c-2.8 0-4.7-1.4-6.3-4L3 12.7c-1.2-2.1.9-3.8 2.6-2L8 13"/>',
+ leap:'<path d="M12 16V3M6 9l6-6 6 6M5 16l3-2m8 0 3 2M3 21l5-2m8 0 5 2"/>',
+ glide:'<path d="M12 19v-6C10 10 6 8 2 8c1 6 4 9 10 11Zm0 0c6-2 9-6 10-13-5 1-8 3-10 7M4 4l3 1"/>',
+ more:'<g fill="currentColor" stroke="none"><circle cx="4.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19.5" cy="12" r="2"/></g>',
+ guide:'<path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M5 9h3m-3 4h3m8-4h3m-3 4h3"/>',
+ cog:'<path d="m10 2-.6 2.4-2 .9L5 4.1 2 9l2 1.8v2.4L2 15l3 4.9 2.4-1.2 2 .9L10 22h4l.6-2.4 2-.9 2.4 1.2 3-4.9-2-1.8v-2.4L22 9l-3-4.9-2.4 1.2-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.4"/>',
+ eye:'<path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+ pin:'<path d="m12 2 8 10-8 10-8-10Z" fill="#ffda79" stroke="#193930"/><circle cx="12" cy="12" r="2" fill="#14392f" stroke="none"/>',
+ map:'<path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6 3V6"/>',
+ paw:'<g fill="currentColor" stroke="none"><ellipse cx="4" cy="9" rx="2.6" ry="3.3" transform="rotate(-23 4 9)"/><ellipse cx="12" cy="5.4" rx="2.7" ry="3.6"/><ellipse cx="20" cy="9" rx="2.6" ry="3.3" transform="rotate(23 20 9)"/><path d="M5 16Q12 5 19 16C23 23 16 21 12 20.7S1 23 5 16Z"/></g>',
+ nut:'<g transform="rotate(24 12 12)" stroke="#0f3328" stroke-width="1.2"><path d="M5 11Q4 18 12 23Q20 18 19 11Z" fill="#ffc460"/><path d="M4 12Q4 3 12 6Q20 4 20 12Q11 15 4 12Z" fill="#bd7341"/><path d="M12 6Q9 1 20 1Q19 7 12 6Z" fill="#c7e990"/></g>',
+ smash:'<path d="M3 14 7 8l-1-4 7-2 6 6-2 5-4-1-8 10-3-3 8-9m8 7 2 3m1-6 2 1m-9 4v3"/>',
+ up:'<path d="m7 14 5-5 5 5"/>',
+ chat:'<path d="M5 17C0 13 1 3 12 3s14 15 0 15H9l-5 3Z"/><path d="M7 11h.1m5 0h.1m5 0h.1" stroke-width="2.8"/>',
+ leaf:'<path d="M5 18C0 6 15 7 21 2c1 14-5 20-16 16Zm-2 4 12-12"/>',
+ swipe:'<path d="M2 12h20m-4-4 4 4-4 4M6 8l-4 4 4 4"/>',
+ door:'<path d="M4 21V3h13v18M4 3l9 3v15l-9-1m6-7h.2M2 21h20"/>'
+}
+const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
+const texts={more:'Actions',smash:'Smash',restore:'Regrow',invite:'Play',resume:'Resume',clue:'Clue',talk:'Talk',stone:'Wake',door:'Enter',tag:'Tag',soar:'Soar',giant:'Rest',rise:'Get up',slam:'Slam',lift:'Lift',wind:'Wind',view:'View',map:'Map',porch:'Garden'}
+const signs={smash:'smash',slam:'smash',restore:'leaf',talk:'chat',invite:'paw',tag:'paw',door:'door',soar:'glide',lift:'glide',clue:'eye',stone:'leaf'}
+const text=(el,str)=>{if(el.textContent!==str)el.textContent=str}
+function button(id,title,symbol,word=''){
+ return '<button id="ml-'+id+'" type="button" aria-label="'+title+'">'+icon(symbol)+'<span>'+word+'</span></button>'
+}
+function markup(){
+ return `
+ <div class="ml-top">
+  <div class="ml-place"><strong></strong><span>${icon('nut')}<b></b></span></div>
+  <button id="ml-quest" type="button" aria-label="Quest journal">
+   <span>${icon('pin')}<b></b><i>›</i></span><small></small>
+  </button>
+ </div>
+ <div class="ml-nav">
+  <div>${button('guide','Field guide','guide')}${button('settings','Settings','cog')}</div>
+  <button id="ml-map" type="button" aria-label="Map and travel"><canvas width="192" height="192"></canvas><b>N</b><span>${icon('map')}</span></button>
+ </div>
+ <div id="ml-goal" hidden><span></span>${icon('pin')}</div>
+ <div id="ml-toast" hidden></div>
+ <div id="ml-tip">${icon('swipe')}Swipe to look</div>
+ <div id="ml-stick" role="group" aria-label="Drag to walk. Push to the edge to sprint.">
+  ${icon('up').repeat(4)}
+  <div id="ml-knob">${icon('paw')}</div>
+ </div>
+ <div class="ml-buttons">
+  ${button('jump','Jump or hold to glide','leap','Jump')}
+  ${button('action','Actions','hand','Actions')}
+  ${button('more','More actions','more')}
+ </div>
+ <div id="ml-count" hidden>${icon('paw')}<strong>Close your eyes…</strong><b></b><span>One Totoro on each floor</span></div>
+ `
+}
+
+function compass(canvas,g){
+ const p=canvas.getContext('2d'),factor=96/57
+ let last=-1,season=-1
+ return ()=>{
+  if(g.inside)return
+  if(season===g.options.season&&last>=0&&g.time-last<.06)return
+  last=g.time;season=g.options.season
+  p.setTransform(1,0,0,1,96,96)
+  p.fillStyle='#75957b';p.fillRect(-96,-96,192,192)
+  p.drawImage(valleyArt(g),(-160-g.p.x)*factor,(-160-g.p.z)*factor,320*factor,320*factor)
+  p.lineWidth=4;p.strokeStyle='#183e36'
+  for(const [i,q] of destinations.entries()){
+   let x=(q.x-g.p.x)*factor,y=(q.z-g.p.z)*factor
+   const r=Math.hypot(x,y)
+   if(r>80){
+    if(i!==g.marker)continue
+    x*=78/r;y*=78/r
+   }
+   if(r<15)continue
+   p.fillStyle=(i===5?g.found:g.activated.has(i))?'#86f3b3':'#ffdd78'
+   p.beginPath();p.moveTo(x,y-10);p.lineTo(x+9,y);p.lineTo(x,y+10);p.lineTo(x-9,y);p.closePath();p.stroke();p.fill()
+   if(i===g.marker){p.strokeStyle='#fffbea';p.lineWidth=2;p.beginPath();p.arc(x,y,14,0,Math.PI*2);p.stroke();p.lineWidth=4;p.strokeStyle='#183e36'}
+  }
+  p.rotate(g.aim)
+  p.fillStyle='#fffbd785';p.beginPath();p.moveTo(0,0);p.arc(0,0,68,-2.25,-.89);p.fill()
+  p.lineJoin='round';p.fillStyle='#fffceb';p.lineWidth=5
+  const arrow=new Path2D('M0 -21L15 13 0 7 -15 13Z');p.stroke(arrow);p.fill(arrow)
+ }
+}
+
+function seekHint(g){
+ const t=g.home.game,near=g.home.nearest()
+ if(t.state==='won')return 'Best time  ·  '+t.best.toFixed(1)+' s'
+ if(!near)return 'Both found!'
+ if(t.clue>0)return (near.level?'Upstairs':'Downstairs')+' · '+near.room
+ if(near.level!==g.home.level)return near.level?'Listen upstairs…':'Listen downstairs…'
+ const d=distance(g.p,near)
+ return d<3?'Very close!':d<7?'Getting warmer…':'Tap Clue to reveal a trail'
+}
+
+export function makeHud(hud,g,stage,interact,start,refresh){
+ const root=document.createElement('div')
+ root.id='ml';root.innerHTML=markup();document.body.append(root)
+ const $=q=>root.querySelector(q)
+ const map=$('#ml-map'),updateMap=compass($('canvas'),g)
+ const place=$('.ml-place strong'),seeds=$('.ml-place b'),quest=$('#ml-quest'),chapter=$('#ml-quest b'),hint=$('#ml-quest small')
+ const count=$('#ml-count'),counter=$('#ml-count b'),toast=$('#ml-toast'),tip=$('#ml-tip'),goal=$('#ml-goal'),meters=$('#ml-goal span')
+ const action=$('#ml-action'),jump=$('#ml-jump'),more=$('#ml-more'),stick=$('#ml-stick'),knob=$('#ml-knob')
+ const point=new V()
+ let lastWarp=g.warpCount,lastPanel='',lastCount=false,looked=false
+ const press=key=>{interact(key);if(g.panel)gestures.reset();refresh()}
+ const gestures=makeGestures({g,stage,stick,knob,jump,action,press,start})
+ const panels=makePanels(g,press,refresh)
+ function onTap(el,fn){el.addEventListener('click',()=>{
+  if(g.panel)return
+  start();fn();refresh()
+ })}
+ onTap($('#ml-settings'),()=>press('Escape'))
+ onTap($('#ml-guide'),()=>press('KeyH'))
+ onTap(map,()=>press('KeyM'))
+ onTap(quest,()=>press('KeyK'))
+ onTap(more,()=>press('Tab'))
+ const jumpView=()=>{if(g.inside){jump.removeAttribute('data-active');press('KeyZ')}}
+ // Indoors there is no jump. The same thumb button toggles the close camera.
+ jump.addEventListener('pointerdown',e=>{
+  if(!g.inside||g.panel)return
+  e.preventDefault();e.stopImmediatePropagation();start();jumpView()
+ },true)
+ jump.addEventListener('click',e=>{
+  if(!g.inside)return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(!g.panel&&!e.detail&&!e.pointerType)jumpView()
+ },true)
+ function setButton(el,name,symbol,label){
+  if(el.dataset.state===name)return
+  el.dataset.state=name
+  el.setAttribute('aria-label',label)
+  el.innerHTML=icon(symbol)+'<span>'+name+'</span>'
+ }
+ function marker(camera,visible){
+  const dest=visible&&!g.inside&&!g.rest&&!g.greeting&&g.journal.destination()
+  const d=dest&&distance(dest,g.p)
+  goal.hidden=!dest||d<4||(g.nearGiant&&dest.z<-100)||(!toast.hidden&&innerHeight>innerWidth)
+  if(goal.hidden)return
+  const w=innerWidth,h=innerHeight,portrait=h>w
+  point.set(dest.x,g.terrain.height(dest.x,dest.z)+3.6,dest.z).project(camera)
+  let x=w*.5*(1+point.x),y=h*.5*(1-point.y)-8
+  if(point.z>1||point.z<0||x<28||x>w-28){
+   x=(dest.x-g.p.x)*Math.cos(g.aim)+(dest.z-g.p.z)*Math.sin(g.aim)>0?w-32:32
+   y=h*.44
+  }
+  const min=portrait?158:x<235||x>w-148?Math.min(132,h*.44):50
+  const max=h-(portrait?205:x<165||x>w-190?151:90)
+  goal.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(clamp(y,min,Math.max(min,max)))+'px,0)'
+  text(meters,Math.round(d)+' m')
+ }
+ function draw(camera){
+  const t=g.home.game,waiting=g.inside&&t.state==='count'
+  if(g.panel!==lastPanel||lastWarp!==g.warpCount||lastCount!==waiting){
+   lastWarp=g.warpCount;lastPanel=g.panel;lastCount=waiting;gestures.reset()
+  }
+  panels.sync()
+  root.hidden=!!g.panel
+  if(g.panel)return
+  count.hidden=!waiting
+  root.classList.toggle('counting',waiting)
+  if(waiting){text(counter,String(Math.ceil(t.left)));return}
+  root.classList.toggle('inside',g.inside)
+  root.classList.toggle('photo',!!g.free)
+  text(place,g.title);text(seeds,String(g.seeds))
+  const seeking=g.inside&&['seek','won'].includes(t.state)
+  const hints=g.journal.enabled||g.journal.override
+  const guide=g.journal.guidance()
+  let title=guide.title,detail=guide.tip
+  if(g.rest){title='A shared dream';detail='Tap Soar to ride the wind'}
+  else if(seeking){
+   title=(t.state==='won'?'Both found!':t.targets.filter(q=>q.found).length+' / 2 found')+' · '+t.elapsed.toFixed(1)+' s'
+   detail=seekHint(g)
+  }else if(!hints){title='Quests';detail=''}
+  else if(g.inside)detail=(g.home.level?'Upstairs':'Ground floor')+' · '+g.home.visited.size+' / '+g.home.rooms.length+' rooms'
+  else if(g.journal.current?.[0]==='move'&&!g.journal.override)detail=g.options.footprints?'Drag the stick along the tracks':'Drag the stick to walk'
+  text(chapter,title);text(hint,detail)
+  const mapLabel=g.inside?'Floor plan':'Map and travel'
+  if(map.getAttribute('aria-label')!==mapLabel)map.setAttribute('aria-label',mapLabel)
+  updateMap()
+  const options=choices(g),primary=options[0]
+  if(primary){
+   const id=primary.id
+   let label=texts[id]||primary.label
+   if(id==='stone'&&primary.label==='Fast travel')label='Travel'
+   if(id==='door'&&g.inside)label='Exit'
+   setButton(action,label,signs[id]||'hand',primary.label)
+   const moreHidden=id==='more'||options.length<2
+   more.hidden=moreHidden
+   if(action.getAttribute('aria-label')!==primary.label)action.setAttribute('aria-label',primary.label)
+  }
+  if(g.inside)setButton(jump,g.home.first?'Follow':'View','eye',g.home.first?'Follow camera':'First person')
+  else if(g.rest)setButton(jump,'Soar','glide','Soar over the valley')
+  else if(!g.grounded&&!g.swim)setButton(jump,'Glide','glide','Hold to glide')
+  else setButton(jump,g.swim?'Leap':'Jump','leap',g.swim?'Leap from water':'Jump or hold to glide')
+  const msg=g.toastTime>0?g.toast:g.greeting?g.greeting.title+' · '+g.greeting.text:''
+  toast.hidden=!msg
+  if(msg)text(toast,msg)
+  marker(camera,hints)
+  if(Math.abs(g.aim)>.08||Math.abs(g.pitch-.224)>.09||g.time>20||g.journal.marks.has('move'))looked=true
+  tip.hidden=looked||!!msg||!hints||g.inside
+ }
+ return {draw,reset:gestures.reset}
+}

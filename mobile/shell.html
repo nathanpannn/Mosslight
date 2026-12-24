@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mosslight · Mobile</title>
+<style>/*styles*/</style>
+</head><body>
+<canvas id="world" aria-label="Explore the valley as Totoro. Swipe to look around."></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<div id="splash" role="status">
+ <svg viewBox="0 0 80 84" width="78" height="82" aria-hidden="true">
+  <g transform="rotate(21 40 44)" stroke="#132e2a" stroke-width="3" stroke-linejoin="round">
+   <path fill="#f6b651" d="M18 41Q16 64 40 79Q64 64 62 41Z"/>
+   <path fill="#af6640" d="M13 44C11 14 69 14 67 44Q40 54 13 44Z"/>
+   <path fill="#afe2a3" d="M39 26Q31 4 67 3Q63 23 39 26Z"/>
+   <path fill="none" stroke="#fff8bb" stroke-width="5" stroke-linecap="round" d="M28 55L32 61"/>
+  </g>
+ </svg>
+ <h1>Mosslight</h1><p id="loading">Growing the meadow…</p>
+ <noscript>Open this file in a browser with JavaScript and WebGL 2 enabled.</noscript>
+</div>
+<script>
+window.addEventListener('error',function(e){
+ const splash=document.getElementById('splash')
+ if(!splash.hidden){
+  document.getElementById('loading').textContent='The meadow couldn’t load. Open in a browser with WebGL 2 enabled. '+(e.message||'')
+ }
+})
+</script>
+<!--THREE--><script>/*bundle*/</script>
+</body></html>
