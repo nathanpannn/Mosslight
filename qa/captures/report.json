@@ -1,0 +1,907 @@
+{
+  "errors": [],
+  "init": 3044,
+  "checks": [
+    {
+      "name": "Summer switch changes foliage",
+      "pass": true
+    },
+    {
+      "name": "Autumn switch restores warm landscape",
+      "pass": true
+    },
+    {
+      "name": "Footprints appear immediately and lead to the first crate",
+      "pass": true
+    },
+    {
+      "name": "Esc pauses in Settings",
+      "pass": true
+    },
+    {
+      "name": "Esc resumes from Settings",
+      "pass": true
+    },
+    {
+      "name": "Performance uses smaller targets and disables mirrors",
+      "pass": true
+    },
+    {
+      "name": "Balanced uses 84% resolution",
+      "pass": true
+    },
+    {
+      "name": "High restores the full viewport",
+      "pass": true
+    },
+    {
+      "name": "Footprint visibility can be changed independently",
+      "pass": true
+    },
+    {
+      "name": "Re-enabling the trail restores the path",
+      "pass": true
+    },
+    {
+      "name": "Actions open and pause the scene",
+      "pass": true
+    },
+    {
+      "name": "Blue garden route clears every obstacle",
+      "pass": true
+    },
+    {
+      "name": "White garden route clears every obstacle",
+      "pass": true
+    },
+    {
+      "name": "Both NPCs start in the orchard garden",
+      "pass": true
+    },
+    {
+      "name": "Photo mode clears the overlay",
+      "pass": true
+    },
+    {
+      "name": "Click Resume closes guide",
+      "pass": true
+    },
+    {
+      "name": "Click sleeping spirit on map",
+      "pass": true
+    },
+    {
+      "name": "First path reaches a crate",
+      "pass": true
+    },
+    {
+      "name": "Crate removed from world and collision",
+      "pass": true
+    },
+    {
+      "name": "Regrow restores visible crate and collider",
+      "pass": true
+    },
+    {
+      "name": "After regrowth, prints retarget the orchard",
+      "pass": true
+    },
+    {
+      "name": "Ground pound destroys a rock",
+      "pass": true
+    },
+    {
+      "name": "Tutorial trail stays on the bridge above the brook",
+      "pass": true
+    },
+    {
+      "name": "Chip off a section of the crystal",
+      "pass": true
+    },
+    {
+      "name": "Regrow all crystal points",
+      "pass": true
+    },
+    {
+      "name": "Held smash fells a choppable tree",
+      "pass": true
+    },
+    {
+      "name": "Toppled tree detached",
+      "pass": true
+    },
+    {
+      "name": "Felled tree returns upright",
+      "pass": true
+    },
+    {
+      "name": "Wind call spends five seeds",
+      "pass": true
+    },
+    {
+      "name": "Residents stay in the orchard while Totoro swims",
+      "pass": true
+    },
+    {
+      "name": "Reflected scene affects the lake with a fixed camera and frozen time",
+      "pass": true
+    },
+    {
+      "name": "Swim across Mirror Lake",
+      "pass": true
+    },
+    {
+      "name": "Player supported on cedar bridge",
+      "pass": true
+    },
+    {
+      "name": "Wind lift deploys leaf",
+      "pass": true
+    },
+    {
+      "name": "Awaken Clover Mill",
+      "pass": true
+    },
+    {
+      "name": "Awaken Orchard House",
+      "pass": true
+    },
+    {
+      "name": "Awaken Blossom Gate",
+      "pass": true
+    },
+    {
+      "name": "Awaken Sky Observatory",
+      "pass": true
+    },
+    {
+      "name": "Awaken Moss Circle",
+      "pass": true
+    },
+    {
+      "name": "Fast travel stops in front of the pedestal",
+      "pass": true
+    },
+    {
+      "name": "Five spirits unlock free gusts",
+      "pass": true
+    },
+    {
+      "name": "Return home",
+      "pass": true
+    },
+    {
+      "name": "Walk the winding trail without warping",
+      "pass": true
+    },
+    {
+      "name": "Collect all seven mountain acorns",
+      "pass": true
+    },
+    {
+      "name": "Meet the sleeping giant",
+      "pass": true
+    },
+    {
+      "name": "Dream launch over valley",
+      "pass": true
+    },
+    {
+      "name": "Return to summit by map",
+      "pass": true
+    },
+    {
+      "name": "Neither NPC teleports with the player",
+      "pass": true
+    },
+    {
+      "name": "Quest journal records earlier actions",
+      "pass": true
+    },
+    {
+      "name": "White has a separate greeting and hide invitation",
+      "pass": true
+    },
+    {
+      "name": "Clear entry camera",
+      "pass": true
+    },
+    {
+      "name": "Enter the house using the porch",
+      "pass": true
+    },
+    {
+      "name": "Indoor M selects both floors and closes",
+      "pass": true
+    },
+    {
+      "name": "Staircase transom no longer shortens the default climb view",
+      "pass": true
+    },
+    {
+      "name": "Walk straight up the actual staircase",
+      "pass": true
+    },
+    {
+      "name": "Walk to Kitchen",
+      "pass": true
+    },
+    {
+      "name": "Walk to Tea Room",
+      "pass": true
+    },
+    {
+      "name": "Walk to Library",
+      "pass": true
+    },
+    {
+      "name": "Walk to Bath Room",
+      "pass": true
+    },
+    {
+      "name": "Walk to Hearth Room",
+      "pass": true
+    },
+    {
+      "name": "Walk to Garden Room",
+      "pass": true
+    },
+    {
+      "name": "Walk to Stair Hall",
+      "pass": true
+    },
+    {
+      "name": "Walk to Entry Hall",
+      "pass": true
+    },
+    {
+      "name": "Walk to Main Bedroom",
+      "pass": true
+    },
+    {
+      "name": "Walk to Children’s Room",
+      "pass": true
+    },
+    {
+      "name": "Walk to Sewing Room",
+      "pass": true
+    },
+    {
+      "name": "Walk to Attic",
+      "pass": true
+    },
+    {
+      "name": "Walk to Upper Landing",
+      "pass": true
+    },
+    {
+      "name": "All house rooms explored",
+      "pass": true
+    },
+    {
+      "name": "One hide per floor",
+      "pass": true
+    },
+    {
+      "name": "E reveals a temporary indoor trail",
+      "pass": true
+    },
+    {
+      "name": "Find Blue Totoro by walking",
+      "pass": true
+    },
+    {
+      "name": "Find White Totoro by walking",
+      "pass": true
+    },
+    {
+      "name": "Both found and bonus awarded",
+      "pass": true
+    },
+    {
+      "name": "All 11 chapters and valley bonus complete",
+      "pass": true
+    },
+    {
+      "name": "Replay rotates hides",
+      "pass": true
+    },
+    {
+      "name": "Outside threshold unblocked",
+      "pass": true
+    },
+    {
+      "name": "J resumes unfinished game",
+      "pass": true
+    },
+    {
+      "name": "Repeat win grants exactly the round bonus",
+      "pass": true
+    },
+    {
+      "name": "NPC stops for a greeting",
+      "pass": true
+    },
+    {
+      "name": "NPC dialogue advances",
+      "pass": true
+    },
+    {
+      "name": "Y forces rain and puddles",
+      "pass": true
+    },
+    {
+      "name": "Frozen-time pool mirror matches a visible patch of the road",
+      "pass": true
+    },
+    {
+      "name": "Water remains after the shower",
+      "pass": true
+    },
+    {
+      "name": "Puddles evaporate",
+      "pass": true
+    },
+    {
+      "name": "No WebGL error after camera sweep",
+      "pass": true
+    }
+  ],
+  "frames": [
+    {
+      "name": "summer",
+      "draws": 1076,
+      "triangles": 4885839,
+      "arm": 9.35
+    },
+    {
+      "name": "meadow",
+      "draws": 1107,
+      "triangles": 5063391,
+      "arm": 9.35
+    },
+    {
+      "name": "performance",
+      "draws": 640,
+      "triangles": 2874627,
+      "arm": 9.35
+    },
+    {
+      "name": "actions",
+      "draws": 861,
+      "triangles": 4065226,
+      "arm": 9.35
+    },
+    {
+      "name": "portrait",
+      "draws": 833,
+      "triangles": 3909322,
+      "arm": 6
+    },
+    {
+      "name": "family",
+      "draws": 855,
+      "triangles": 4029548,
+      "arm": 7.6
+    },
+    {
+      "name": "guide",
+      "draws": 838,
+      "triangles": 4028426,
+      "arm": 7.6
+    },
+    {
+      "name": "map",
+      "draws": 838,
+      "triangles": 4028426,
+      "arm": 7.6
+    },
+    {
+      "name": "run",
+      "draws": 791,
+      "triangles": 3756641,
+      "arm": 8.25
+    },
+    {
+      "name": "shatter",
+      "draws": 833,
+      "triangles": 3752771,
+      "arm": 8.25
+    },
+    {
+      "name": "regrow",
+      "draws": 832,
+      "triangles": 3740557,
+      "arm": 8.25
+    },
+    {
+      "name": "lanterns",
+      "draws": 915,
+      "triangles": 3957212,
+      "arm": 9.35
+    },
+    {
+      "name": "slam",
+      "draws": 679,
+      "triangles": 3038500,
+      "arm": 8.25
+    },
+    {
+      "name": "paw-bridge",
+      "draws": 848,
+      "triangles": 4004578,
+      "arm": 8.25
+    },
+    {
+      "name": "fracture",
+      "draws": 870,
+      "triangles": 4578997,
+      "arm": 8.25
+    },
+    {
+      "name": "timber",
+      "draws": 1058,
+      "triangles": 4723233,
+      "arm": 8.25
+    },
+    {
+      "name": "canopy",
+      "draws": 849,
+      "triangles": 4478853,
+      "arm": 3.92
+    },
+    {
+      "name": "pond",
+      "draws": 861,
+      "triangles": 4281342,
+      "arm": 8.25
+    },
+    {
+      "name": "evening",
+      "draws": 1106,
+      "triangles": 5279123,
+      "arm": 8.25
+    },
+    {
+      "name": "night",
+      "draws": 1065,
+      "triangles": 5252738,
+      "arm": 8.25
+    },
+    {
+      "name": "no-mirror",
+      "draws": 804,
+      "triangles": 3229354,
+      "arm": 8.25
+    },
+    {
+      "name": "mirror",
+      "draws": 964,
+      "triangles": 3536744,
+      "arm": 8.25
+    },
+    {
+      "name": "lake",
+      "draws": 730,
+      "triangles": 3134295,
+      "arm": 8.25
+    },
+    {
+      "name": "afterglow",
+      "draws": 1024,
+      "triangles": 4308292,
+      "arm": 8.25
+    },
+    {
+      "name": "bridge",
+      "draws": 1107,
+      "triangles": 4922245,
+      "arm": 8.25
+    },
+    {
+      "name": "updraft",
+      "draws": 783,
+      "triangles": 3795386,
+      "arm": 8.25
+    },
+    {
+      "name": "glide",
+      "draws": 734,
+      "triangles": 3637334,
+      "arm": 9.95
+    },
+    {
+      "name": "farm",
+      "draws": 673,
+      "triangles": 3991345,
+      "arm": 8.25
+    },
+    {
+      "name": "mill",
+      "draws": 600,
+      "triangles": 2723665,
+      "arm": 8.25
+    },
+    {
+      "name": "awake",
+      "draws": 642,
+      "triangles": 2723929,
+      "arm": 8.25
+    },
+    {
+      "name": "house",
+      "draws": 725,
+      "triangles": 3973435,
+      "arm": 8.25
+    },
+    {
+      "name": "homecoming",
+      "draws": 741,
+      "triangles": 4115168,
+      "arm": 9.45
+    },
+    {
+      "name": "gate",
+      "draws": 463,
+      "triangles": 2488129,
+      "arm": 8.25
+    },
+    {
+      "name": "stars",
+      "draws": 432,
+      "triangles": 2684734,
+      "arm": 8.25
+    },
+    {
+      "name": "grove",
+      "draws": 803,
+      "triangles": 3382900,
+      "arm": 8.25
+    },
+    {
+      "name": "complete",
+      "draws": 840,
+      "triangles": 3383032,
+      "arm": 8.25
+    },
+    {
+      "name": "fast-travel",
+      "draws": 839,
+      "triangles": 3381160,
+      "arm": 8.25
+    },
+    {
+      "name": "summit",
+      "draws": 989,
+      "triangles": 4296513,
+      "arm": 9.95
+    },
+    {
+      "name": "valley-flight",
+      "draws": 893,
+      "triangles": 4069330,
+      "arm": 14.5
+    },
+    {
+      "name": "mountain",
+      "draws": 407,
+      "triangles": 2765962,
+      "arm": 4.64
+    },
+    {
+      "name": "acorns",
+      "draws": 450,
+      "triangles": 2597761,
+      "arm": 8.25
+    },
+    {
+      "name": "trail",
+      "draws": 436,
+      "triangles": 2700316,
+      "arm": 8.25
+    },
+    {
+      "name": "guardian",
+      "draws": 356,
+      "triangles": 2414853,
+      "arm": 11.09
+    },
+    {
+      "name": "dream",
+      "draws": 402,
+      "triangles": 2447463,
+      "arm": 18.21
+    },
+    {
+      "name": "nap",
+      "draws": 402,
+      "triangles": 2447495,
+      "arm": 18.21
+    },
+    {
+      "name": "moon",
+      "draws": 667,
+      "triangles": 3442765,
+      "arm": 18.22
+    },
+    {
+      "name": "soar",
+      "draws": 902,
+      "triangles": 4627201,
+      "arm": 9.95
+    },
+    {
+      "name": "high-flight",
+      "draws": 895,
+      "triangles": 4155127,
+      "arm": 14.8
+    },
+    {
+      "name": "journal",
+      "draws": 853,
+      "triangles": 4033768,
+      "arm": 9.35
+    },
+    {
+      "name": "white-garden",
+      "draws": 1036,
+      "triangles": 4585783,
+      "arm": 5.88
+    },
+    {
+      "name": "porch",
+      "draws": 713,
+      "triangles": 4083715,
+      "arm": 8.25
+    },
+    {
+      "name": "entry",
+      "draws": 81,
+      "triangles": 303338,
+      "arm": 4.36
+    },
+    {
+      "name": "plan",
+      "draws": 81,
+      "triangles": 303338,
+      "arm": 4.36
+    },
+    {
+      "name": "upstairs",
+      "draws": 81,
+      "triangles": 303338,
+      "arm": 4.36
+    },
+    {
+      "name": "stairs",
+      "draws": 79,
+      "triangles": 303334,
+      "arm": 5.5
+    },
+    {
+      "name": "landing",
+      "draws": 75,
+      "triangles": 303326,
+      "arm": 5.5
+    },
+    {
+      "name": "descending",
+      "draws": 85,
+      "triangles": 303592,
+      "arm": 5.02
+    },
+    {
+      "name": "room-kitchen",
+      "draws": 62,
+      "triangles": 284257,
+      "arm": 0
+    },
+    {
+      "name": "room-tea-room",
+      "draws": 61,
+      "triangles": 282423,
+      "arm": 0
+    },
+    {
+      "name": "room-library",
+      "draws": 61,
+      "triangles": 284124,
+      "arm": 0
+    },
+    {
+      "name": "room-bath-room",
+      "draws": 62,
+      "triangles": 284257,
+      "arm": 0
+    },
+    {
+      "name": "room-hearth-room",
+      "draws": 62,
+      "triangles": 285909,
+      "arm": 0
+    },
+    {
+      "name": "room-garden-room",
+      "draws": 61,
+      "triangles": 284124,
+      "arm": 0
+    },
+    {
+      "name": "room-stair-hall",
+      "draws": 66,
+      "triangles": 289261,
+      "arm": 0
+    },
+    {
+      "name": "room-entry-hall",
+      "draws": 66,
+      "triangles": 287429,
+      "arm": 0
+    },
+    {
+      "name": "room-main-bedroom",
+      "draws": 62,
+      "triangles": 285909,
+      "arm": 0
+    },
+    {
+      "name": "room-childrens-room",
+      "draws": 63,
+      "triangles": 284128,
+      "arm": 0
+    },
+    {
+      "name": "room-sewing-room",
+      "draws": 64,
+      "triangles": 286011,
+      "arm": 0
+    },
+    {
+      "name": "room-attic",
+      "draws": 62,
+      "triangles": 282425,
+      "arm": 0
+    },
+    {
+      "name": "room-upper-landing",
+      "draws": 67,
+      "triangles": 289181,
+      "arm": 0
+    },
+    {
+      "name": "window-rain",
+      "draws": 68,
+      "triangles": 290884,
+      "arm": 0
+    },
+    {
+      "name": "lamplight",
+      "draws": 68,
+      "triangles": 290884,
+      "arm": 0
+    },
+    {
+      "name": "countdown",
+      "draws": 77,
+      "triangles": 302572,
+      "arm": 2.01
+    },
+    {
+      "name": "clue",
+      "draws": 111,
+      "triangles": 333864,
+      "arm": 2.2
+    },
+    {
+      "name": "clue-map",
+      "draws": 110,
+      "triangles": 331992,
+      "arm": 2.2
+    },
+    {
+      "name": "tag-blue",
+      "draws": 92,
+      "triangles": 312099,
+      "arm": 0
+    },
+    {
+      "name": "tag-white",
+      "draws": 87,
+      "triangles": 305934,
+      "arm": 0
+    },
+    {
+      "name": "won",
+      "draws": 87,
+      "triangles": 305552,
+      "arm": 0
+    },
+    {
+      "name": "gardener",
+      "draws": 468,
+      "triangles": 2720817,
+      "arm": 5.31
+    },
+    {
+      "name": "shower",
+      "draws": 1045,
+      "triangles": 5468889,
+      "arm": 8.25
+    },
+    {
+      "name": "dry-mirror",
+      "draws": 701,
+      "triangles": 4101641,
+      "arm": 8.25
+    },
+    {
+      "name": "rain-mirror",
+      "draws": 1056,
+      "triangles": 5726603,
+      "arm": 8.25
+    },
+    {
+      "name": "orchard-rain",
+      "draws": 1197,
+      "triangles": 5833197,
+      "arm": 8.25
+    },
+    {
+      "name": "downpour",
+      "draws": 1223,
+      "triangles": 5697972,
+      "arm": 8.25
+    },
+    {
+      "name": "wet-evening",
+      "draws": 1468,
+      "triangles": 6695625,
+      "arm": 8.25
+    },
+    {
+      "name": "puddle",
+      "draws": 1088,
+      "triangles": 5631330,
+      "arm": 6
+    },
+    {
+      "name": "rain-mill",
+      "draws": 1007,
+      "triangles": 5233309,
+      "arm": 8.25
+    },
+    {
+      "name": "rain-night",
+      "draws": 1217,
+      "triangles": 6247285,
+      "arm": 8.25
+    },
+    {
+      "name": "drying",
+      "draws": 1271,
+      "triangles": 6230172,
+      "arm": 8.25
+    },
+    {
+      "name": "sunbreak",
+      "draws": 652,
+      "triangles": 3595801,
+      "arm": 8.25
+    }
+  ],
+  "trees": 204,
+  "breakables": 453,
+  "reflectionPixels": 935769,
+  "puddleReflectionPixels": 334260,
+  "benchmark": {
+    "size": [
+      1920,
+      1080
+    ],
+    "frames": 70,
+    "medianMs": 4.2,
+    "p95Ms": 8.4,
+    "meanFPS": 210,
+    "wallTimeMs": 402
+  }
+}
