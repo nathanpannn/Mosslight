@@ -35,7 +35,7 @@ async function route(){
  if(location.hash==='#speed'){
   // A short comparison on one camera path, with the same detail and save.
   const results=[report.softwareRendering?'Software':'Hardware']
-  for(const quality of ['high','balanced','performance','high']){
+  for(const quality of ['high','balanced','performance','ultra','high']){
    g.options.quality=quality
    resize(1920,1080)
    stageAt(0,48,0,.018,0)
@@ -65,6 +65,64 @@ async function route(){
   await frame()
  }
  const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ // node build.mjs --qa, then node qa/server.mjs. Open /#visual for
+ // repeatable landscape captures and a short, synchronized preset benchmark.
+ if(location.hash==='#visual'){
+  c.width=1000;c.height=610;resize(c.width,c.height)
+  const sectors=app.scene.children.filter(o=>o.name==='Valley floor')
+  const base=sectors[0].geometry.attributes
+  check('Terrain tiles share positions and normals',sectors.length>1&&sectors.every(o=>
+   o.geometry.attributes.position===base.position&&o.geometry.attributes.normal===base.normal))
+  check('Every ground cell has two triangles',sectors.reduce((n,o)=>n+o.geometry.index.count,0)===6*(Math.sqrt(base.position.count)-1)**2)
+  const blades=app.scene.children.filter(o=>o.name==='Wild grasses'&&o.visible)
+  const detailed=blades.map(o=>o.geometry)
+  app.scene.userData.mirrorMeadow(true)
+  check('Reflection uses simpler blades',blades.some((o,i)=>o.geometry!==detailed[i]))
+  app.scene.userData.mirrorMeadow(false)
+  check('Reflection restores all close grass',blades.every((o,i)=>o.geometry===detailed[i]))
+  const views=[[0,48,0,.1],[25,30,1.39,.19],[-11,48,.28,.19],[69,36,.24,.13],[0,48,-.35,.11],[-13,99,3.14,.18],[-8,-95,3.14,.17]]
+  for(const [i,[x,z,a,b]] of views.entries()){
+   g.mode=i===3?1:i===5?2:0
+   g.options.season=[0,1,3,1,2,3,1][i]
+   g.weather=i===4?1:2
+   stageAt(x,z,a,b);g.free=true;hold(130)
+   await snap('outlook'+i)
+  }
+  key('Escape');opt('quality3').click();key('Escape')
+  check('Desktop settings select Ultra',g.options.quality==='ultra'&&!g.panel)
+  key('L');key('L')
+  check('Quick quality toggle returns to Ultra',g.options.quality==='ultra')
+  g.mode=0
+  for(const [name,x,z,yaw] of [['rain-bridge',25,30,1.39],['rain-house',79,30,-.64]]){
+   g.weather=1;g.options.season=1;stageAt(x,z,yaw,.09);g.free=true;hold(195)
+   await snap(name)
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
+ if(location.hash==='#presets'){
+  report.presets=[]
+  const pixel=new Uint8Array(4)
+  for(const mode of ['performance','balanced','high','ultra']){
+   g.options.quality=mode
+   resize(1000,610);stageAt(25,30,1.39,.19)
+   g.weather=2;g.options.season=1;hold(125)
+   const times=[]
+   // Include GPU completion to avoid measuring the CPU submission queue.
+   for(let j=0;j<26;j++){
+    const startFrame=performance.now()
+    simulate(1/60);draw()
+    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+    if(j>=6)times.push(+(performance.now()-startFrame).toFixed(2))
+   }
+   times.sort((a,b)=>a-b)
+   const {calls,triangles}=renderer.info.render
+   report.presets.push({mode,width:stage.width,height:stage.height,medianMs:+((times[9]+times[10])*.5).toFixed(2),p95Ms:times[18],calls,triangles})
+   check(mode+' has a valid frame buffer',gl.getError()===0&&stage.width>0&&stage.height>0)
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  // Verify the embedded files and real gain ramps without streaming test audio
  // to the player's speakers. The offline graph uses the normal game mixer.
  const mix=new OfflineAudioContext(2,48000,24000),score=audioSystem(()=>mix)

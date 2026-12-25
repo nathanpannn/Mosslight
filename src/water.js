@@ -52,13 +52,16 @@ const lakeShader=shared+caustics+`
    gradient+=vec2(-along.y,along.x)*current*(ribbons-.5)*.46;
    // Local runoff and wind roughen the mirror. The drop phase is continuous
    // across the bank and fades before reaching the next cell.
-   vec2 rainCell=p*1.57;
-   float seed=fract(dot(floor(rainCell),vec2(.754877,.569841)));
-   float age=fract(tick*1.37+seed);
-   vec2 drop=fract(rainCell)-.5+vec2(seed-.5,fract(seed*23.)-.5)*.25;
-   float pulse=(length(drop)-age*.366)*28.;
-   float ringRain=shower*detail*(1.-age)*smoothstep(.0,.1,age)*band(pulse,3.);
-   gradient+=drop*ringRain*4.*sin(pulse);
+   float ringRain=0.;
+   if(shower>.001){
+     vec2 rainCell=p*1.57;
+     float seed=fract(dot(floor(rainCell),vec2(.754877,.569841)));
+     float age=fract(tick*1.37+seed);
+     vec2 drop=fract(rainCell)-.5+vec2(seed-.5,fract(seed*23.)-.5)*.25;
+     float pulse=(length(drop)-age*.366)*28.;
+     ringRain=shower*detail*(1.-age)*smoothstep(.0,.1,age)*band(pulse,3.);
+     gradient+=drop*ringRain*4.*sin(pulse);
+   }
    vec3 normal=normalize(vec3(gradient.x*.168,1.,gradient.y*.186));
    float fresnel=pow(1.-clamp(dot(viewDir,normal),0.,1.),3.);
    float scan=texture2D(field,vec2(.012,.11)*p+gradient*.009-vec2(.0,.015)*tick).r;

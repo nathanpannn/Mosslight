@@ -329,10 +329,13 @@ function materials(autumn,calendar={value:1}){
             // Filter the fine fissures at a distance. Use the bark mask to
             // keep the same streaks off the lower half of each leaf spray.
             float grain=brush.x*39.+brush.z*26.+brush.y*1.86+paint*4.6;
-            float grooves=.5+.5*cos(grain+sin(grain*.54+brush.y*.73)*1.72+chip*.95);
-            float cracks=grooves*grooves*grooves*(1.-smoothstep(1.1,3.1,fwidth(grain)));
-            float flecks=smoothstep(.62,.79,chip)*smoothstep(.37,.67,paint);
-            splotch+=bark*nearDetail*(.052-.31*cracks+.29*flecks);
+            float pixelWidth=fwidth(grain);
+            if(bark*nearDetail>.001){
+              float grooves=.5+.5*cos(grain+sin(grain*.54+brush.y*.73)*1.72+chip*.95);
+              float cracks=grooves*grooves*grooves*(1.-smoothstep(1.1,3.1,pixelWidth));
+              float flecks=smoothstep(.62,.79,chip)*smoothstep(.37,.67,paint);
+              splotch+=bark*nearDetail*(.052-.31*cracks+.29*flecks);
+            }
             float moss=bark*(1.-smoothstep(.11,1.28,brush.y))*smoothstep(.35,.64,.69*paint+.31*chip);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.103,.158,.036)*(.59+chip),moss*.79);
             splotch+=nearDetail*(chip-.43)*.43;
@@ -813,6 +816,12 @@ function meadowTiles(scene,t,m) {
   const sets=[[blades(false),blades(true)],[flower(false),flower(true)],
               [flower(false,true),flower(true,true)],[shrubGeometry(false),shrubGeometry(true)]];
   const planted=new Map(),matrix=new T.Matrix4(),green=rgb(0xffffff),c=new T.Color();
+  // A mirror sees subpixel blades and blossoms at a fraction of screen
+  // resolution. Keep the same roots, colours and wind with the lighter mesh.
+  const detailed=[]
+  scene.userData.mirrorMeadow=active=>{
+    for(const slot of detailed)slot.mesh.geometry=sets[slot.id][active?1:0]
+  }
   const maxDist=53+tileSize*.72;
   function grow(i,j){
     const seed=(Math.imul(i+111,223309)^Math.imul(j-58,13675439))>>>0;
@@ -928,12 +937,15 @@ function meadowTiles(scene,t,m) {
       if(Math.hypot(x-lastX,z-lastZ)>maxDist)continue;
       planted.set(key,{x,z,meshes:grow(i,j)});
     }
+    detailed.length=0
     for(const tile of planted.values()){
       const d=Math.hypot(tile.x-lastX,tile.z-lastZ);
-      for(const {id,mesh}of tile.meshes){
+      for(const slot of tile.meshes){
+        const {id,mesh}=slot
         mesh.visible=d<(id===3?maxDist+8:maxDist);
         if(!mesh.visible)continue;
         mesh.geometry=sets[id][d<(id===3?22:18)?0:1];
+        if(id!==3&&mesh.geometry===sets[id][0])detailed.push(slot)
         mesh.castShadow=d<30;
       }
     }

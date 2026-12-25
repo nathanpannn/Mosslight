@@ -9,7 +9,8 @@ export function horizon(scene){
  const uniforms={wideDepth:{value:atlas.depthTexture},wideMatrix:{value:new T.Matrix4()},wideOn:{value:0}}
  scene.userData.horizon=uniforms
  const linked=[]
- let cached='',ready=false
+ let cached='',ready=false,nextRefresh=0
+ const axis=new T.Vector3(),printed=new T.Vector3()
  function proxy(source,geo=source.geometry,tree=null){
   const shadow=new T.Mesh(geo,depth);shadow.matrixAutoUpdate=false
   world.add(shadow)
@@ -32,7 +33,11 @@ export function horizon(scene){
   if(!uniforms.wideOn.value)return
   if(!ready)build(trees)
   const key=[g.mode,g.options.season,...trees.filter(t=>t.felled).map(t=>t.id)].join('/')
-  if(cached===key)return
+  // The first tick after a time switch still uses the previous sun angle.
+  // Refresh after it moves, with a short cooldown during the transition.
+  axis.subVectors(light.position,light.target.position).normalize()
+  const now=g.time||0
+  if(cached===key&&(axis.distanceToSquared(printed)<.000004||now<nextRefresh))return
   const center=new T.Vector3(0,16,0)
   sunCam.position.subVectors(light.position,light.target.position).normalize().multiplyScalar(256).add(center)
   sunCam.lookAt(center);sunCam.updateMatrixWorld()
@@ -40,7 +45,7 @@ export function horizon(scene){
   for(const {shadow,tree} of linked)shadow.visible=!tree.felled
   const target=renderer.getRenderTarget()
   renderer.setRenderTarget(atlas);renderer.render(world,sunCam);renderer.setRenderTarget(target)
-  cached=key
+  cached=key;printed.copy(axis);nextRefresh=now+.53
  }
  update.invalidate=()=>{cached=''}
  return update

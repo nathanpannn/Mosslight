@@ -273,6 +273,27 @@ export function drawLand(scene,t,tex){
    #include <opaque_fragment>
   `)
  }
- const land=new T.Mesh(geom,m);land.name='Valley floor';land.receiveShadow=land.castShadow=true;scene.add(land)
+ // Each sector references the original land attributes, including the normals
+ // computed across its boundary. Only its indices and culling volume are local.
+ // This also keeps the shadow pass from redrawing all 248k ground triangles.
+ const tileSize=64, point=new T.Vector3()
+ for(let row=0;row<n-1;row+=tileSize)for(let col=0;col<n-1;col+=tileSize){
+  const tile=new T.BufferGeometry(), bounds=new T.Box3(), indices=[]
+  for(const [name,attr] of Object.entries(geom.attributes))tile.setAttribute(name,attr)
+  const end=Math.min(col+tileSize,n-1),bottom=Math.min(row+tileSize,n-1)
+  for(let z=row;z<=bottom;z++){
+   for(let x=col;x<=end;x++)bounds.expandByPoint(point.fromBufferAttribute(p,z*n+x))
+   if(z===bottom)break
+   const first=(z*(n-1)+col)*6
+   indices.push(...geom.index.array.subarray(first,first+(end-col)*6))
+  }
+  tile.setIndex(indices)
+  tile.boundingBox=bounds
+  tile.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+  const land=new T.Mesh(tile,m)
+  land.name='Valley floor'
+  land.receiveShadow=land.castShadow=true
+  scene.add(land)
+ }
  return player
 }

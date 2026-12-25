@@ -5,6 +5,23 @@ import {makeSky} from '../src/sky.js'
 import {groundLife} from '../src/groundLife.js'
 import {reserve} from '../src/villageMap.js'
 import {daylight} from '../src/daylight.js'
+import {horizon} from '../src/distance.js'
+
+test('Distant shadows follow the settled sun without re-rendering a static atlas',()=>{
+ const sky=makeSky(new Scene(),null),shadow=horizon(new Scene())
+ let renders=0
+ const renderer={getRenderTarget:()=>null,setRenderTarget(){},render(){renders++}}
+ const g={mode:0,time:1,options:{quality:'high',season:1}}
+ const draw=()=>shadow(renderer,sky.sun,g,[])
+ sky.sun.position.set(0,1,0)
+ draw();draw()
+ assert.equal(renders,1)
+ g.mode=2;draw()
+ sky.sun.position.set(1,1,0);g.time=1.1;draw()
+ assert.equal(renders,2)
+ g.time=2;draw();g.time=3;draw()
+ assert.equal(renders,3)
+})
 
 test('Light weights stay continuous through interruption and converge across frame rates',()=>{
  const g={options:{season:2},mode:2}

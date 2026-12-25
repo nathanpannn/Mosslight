@@ -1,29 +1,5 @@
 // Build-time substitutions for the phone edition. Keep the alpha's world seed,
 // colliders, quests, and stored object IDs independent of render detail.
-//
-// Each sector references the original land attributes, including the normals
-// computed across its boundary. Only its indices and culling volume are local.
-// This also keeps the shadow pass from redrawing all 248k ground triangles.
-const sectors = `
- const tileSize=64, point=new T.Vector3()
- for(let row=0;row<n-1;row+=tileSize)for(let col=0;col<n-1;col+=tileSize){
-  const tile=new T.BufferGeometry(), bounds=new T.Box3(), indices=[]
-  for(const [name,attr] of Object.entries(geom.attributes))tile.setAttribute(name,attr)
-  const end=Math.min(col+tileSize,n-1),bottom=Math.min(row+tileSize,n-1)
-  for(let z=row;z<=bottom;z++){
-   for(let x=col;x<=end;x++)bounds.expandByPoint(point.fromBufferAttribute(p,z*n+x))
-   if(z===bottom)break
-   const first=(z*(n-1)+col)*6
-   indices.push(...geom.index.array.subarray(first,first+(end-col)*6))
-  }
-  tile.setIndex(indices)
-  tile.boundingBox=bounds
-  tile.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
-  const land=new T.Mesh(tile,m)
-  land.name='Valley floor'
-  land.receiveShadow=land.castShadow=true
-  scene.add(land)
- }`
 
 // Reuse the HDR finish pass for edge smoothing. Filter along high-contrast
 // edges only and recover a little local contrast when upscaling the scene.
@@ -48,9 +24,6 @@ const resolveEdges=`vec3 c=texture2D(frame,uv0).rgb;
  }`
 
 const changes={
- 'src/land.js':[
-  ["const land=new T.Mesh(geom,m);land.name='Valley floor';land.receiveShadow=land.castShadow=true;scene.add(land)",sectors]
- ],
  'src/distance.js':[
   ['2048,2048,{depthTexture:new T.DepthTexture(2048,2048)','1024,1024,{depthTexture:new T.DepthTexture(1024,1024)'],
   ['if(!ready)build(trees)','const side=phoneTier.ultra?2048:1024;atlas.setSize(side,side);if(!ready)build(trees)'],

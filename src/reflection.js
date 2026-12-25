@@ -115,9 +115,11 @@ export function makeReflection(lake,u,pool=false) {
       renderer.setRenderTarget(target);
       renderer.state.buffers.depth.setMask(true);
       if(!renderer.autoClear)renderer.clear();
+      scene.userData.mirrorMeadow?.(true)
       renderer.render(scene,mirror);
       u.mirrorMap.value=target.texture;u.mirrorOn.value=1;
     }finally{
+      scene.userData.mirrorMeadow?.(false)
       renderer.xr.enabled=xr;shadows.autoUpdate=auto;shadows.needsUpdate=dirty;
       lake.visible=true;drawing=false;
       renderer.setRenderTarget(previous,face,level);
