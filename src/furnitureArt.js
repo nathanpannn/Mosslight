@@ -14,6 +14,7 @@ function model(kind,mat){
   const chair=kind==='chair',w=chair?.735:1.11,c=chair?0xcf7442:moss
   legs(w-.16,.49,.36)
   box(dark,0,.354,0,2*w,.181,1.241)
+  a.surface('cloth')
   box(c,0,.944,-.508,w*2,.985,.251,-.16)
   ball(c,0,1.41,-.585,w,.208,.164)
   for(const s of [-1,1]){
@@ -34,10 +35,12 @@ function model(kind,mat){
   legs(.804,.492,.64)
   box(dark,0,.577,0,1.806,.176,1.032)
   for(let j=-2;j<=2;j++)box(j%2?wood:rim,0,.728,j*.246,2.02,.134,.24)
+  a.surface('cloth')
   box(blue,-.12,.804,0,.8,.016,1.218)
   for(const k of [-1,1])box(ivory,-.12,.814,k*.52,.8,.011,.042)
+  a.surface('glaze')
   ball(rose,-.12,1.032,0,.326,.245,.253)
-  cylinder(gold,-.12,1.243,0,.187,.054,.187)
+  a.as('brass').cylinder(gold,-.12,1.243,0,.187,.054,.187)
   bud(a,ink,-.12,1.32,0,.068)
   rod(a,rose,[.041,.981,0],[.336,1.241,0],.105,.068)
   a.add(new T.TorusGeometry(.144,.034,6,14),ink,-.432,1.061,0,1,1,1)
@@ -56,7 +59,7 @@ function model(kind,mat){
    for(let i=0;i<10;i++){
     const x=-.769+i*.167,h=.26+.18*Math.abs(cos(i+2*j))
     box([blue,ivory,moss,rose,gold,dark][(i+2*j)%6],x,y+.05+h/2,.016,.145,h,.428)
-    box(gold,x,y+.11,.237,.131,.026,.024)
+    a.as('brass').box(gold,x,y+.11,.237,.131,.026,.024)
    }
   }
   box(dark,0,2.464,0,2.095,.106,.788)
@@ -65,6 +68,7 @@ function model(kind,mat){
   box(wood,0,.381,0,1.767,.29,2.377)
   box(dark,0,.854,-1.121,1.778,.86,.162)
   box(rim,0,1.275,-1.121,1.81,.117,.207)
+  a.surface('cloth')
   box(ivory,0,.613,.036,1.689,.264,2.102)
   ball(ivory,0,.833,-.673,.722,.156,.36)
   for(let j=0;j<4;j++)for(let k=-2;k<=2;k++){
@@ -74,6 +78,7 @@ function model(kind,mat){
   }
   box(ivory,0,.862,-.286,1.72,.033,.158)
  }else if(kind==='plant'){
+  a.surface('matte')
   rod(a,0xaa5239,[0,.02,0],[0,.73,0],.305,.466)
   cylinder(0xd37446,0,.72,0,.502,.152,.502)
   cylinder(dark,0,.803,0,.424,.042,.424)
@@ -84,9 +89,9 @@ function model(kind,mat){
   }
  }else if(kind==='lamp'){
   cylinder(dark,0,.086,0,.409,.165,.409)
-  cylinder(gold,0,.21,0,.252,.106,.252)
+  a.as('brass').cylinder(gold,0,.21,0,.252,.106,.252)
   cylinder(wood,0,1,0,.078,1.691,.078)
-  ball(new T.Color(2.8,1.42,.55),0,1.88,0,.455,.581,.455)
+  a.as('paper').ball(new T.Color(2.8,1.42,.55),0,1.88,0,.455,.581,.455)
   cylinder(wood,0,2.246,0,.479,.168,.479)
   ball(rim,0,2.343,0,.433,.174,.433)
   rod(a,dark,[0,2.412,0],[.105,2.69,0],.083,.052)
@@ -96,19 +101,19 @@ function model(kind,mat){
   for(let j=0;j<3;j++)box(rim,0,.176+.229*j,0,1.69,.044,1.037)
   box(dark,0,.859,0,1.714,.158,1.098)
   for(const s of [-1,1])box(dark,s*.595,.481,0,.117,.943,1.079)
-  box(gold,0,.77,.563,.28,.304,.046)
+  a.as('brass').box(gold,0,.77,.563,.28,.304,.046)
   bud(a,ink,0,.795,.587,.051)
  }else if(kind==='clock'){
   box(wood,0,1.401,0,1.048,2.73,.71)
   box(dark,0,.914,.352,.743,1.36,.07)
-  cylinder(gold,0,2.121,.36,.471,.097,.471,PI/2)
+  a.as('brass').cylinder(gold,0,2.121,.36,.471,.097,.471,PI/2)
   cylinder(ivory,0,2.121,.426,.412,.045,.412,PI/2)
   for(let i=0;i<12;i++)bud(a,wood,.35*sin(i*PI/6),2.121+.35*cos(i*PI/6),.456,.025)
   for(const r of [-.81,1.17])rod(a,ink,[0,2.121,.472],[.29*sin(r),2.121+.29*cos(r),.472],.024)
   for(const y of [.12,1.551,2.742])box(dark,0,y,0,1.225,.177,.849)
   for(let i=0;i<4;i++)box(rim,0,2.84+i*.088,0,1.05-i*.275,.094,.633)
   rod(a,gold,[0,1.49,.417],[0,.631,.417],.037)
-  cylinder(gold,0,.611,.426,.215,.064,.215,PI/2)
+  a.as('brass').cylinder(gold,0,.611,.426,.215,.064,.215,PI/2)
  }
  return a.done()
 }

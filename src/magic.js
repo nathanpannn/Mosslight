@@ -8,9 +8,30 @@ const colors={berry:[0xd73b43,0x95d957,0x318155],rock:[0x71868b,0xa5b4ae,0x788a7
 const albedo=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
 export function assembly(material=albedo){
  const pieces=[]
+ // Encode the material and grain before rotating a part into a batch. Meshes
+ // that do not use the joinery shader pay no extra vertex storage.
+ const types=material.userData.finishes
+ let base='wood',once
+ function surface(name){base=name}
+ function as(name){once=name;return this}
  function add(shape,tint,x,y,z,w,h,d,rx=0,ry=0,rz=0){
   let geo=shape.index?shape.toNonIndexed():shape
-  geo.scale(w,h,d);geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z)
+  geo.scale(w,h,d)
+  if(types){
+   const type=types[once||base],p=geo.attributes.position
+   if(type===undefined)throw Error('Unknown finish '+(once||base))
+   const uv=new Float32Array(3*p.count)
+   const axis=w>=h&&w>=d?0:h>=d?1:2
+   for(let i=0,k=0;i<p.count;i++,k+=3){
+    const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i)
+    uv[k]=(axis===0?X:axis===1?Y:Z)+x*.71+z*.61
+    uv[k+1]=(axis===0?Z+.91*Y:axis===1?X+.87*Z:Y+.91*X)+y*.84+x*.46
+    uv[k+2]=type
+   }
+   geo.setAttribute('stock',new T.BufferAttribute(uv,3))
+  }
+  once=null
+  geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z)
   if(!material.map)geo.deleteAttribute('uv')
   const col=new T.Color(tint),n=geo.attributes.position.count,v=[],paint=geo.attributes.color
   for(let i=0;i<n;i++){
@@ -27,7 +48,7 @@ export function assembly(material=albedo){
  function done(){
   let mesh=new T.Mesh(mergeGeometries(pieces),material);mesh.castShadow=mesh.receiveShadow=true;return mesh
  }
- return {add,box,ball,cylinder,done}
+ return {add,box,ball,cylinder,done,as,surface}
 }
 
 // Tileable end-to-end grain, and stone whose raised lichen follows the top

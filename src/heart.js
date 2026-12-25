@@ -73,7 +73,7 @@ export const heart={key:'power',fresh,valid,create(t,p){
  return {heart:panel,menu,targets,hat,haul,climb,available:()=>!!targets().length}
 }}
 function heartDecor({g,t,add,oak}){
- const a=assembly()
+ const a=assembly(oak.material)
  a.cylinder(wood,0,4.11,0,2.65,.32,2.65)
  for(let j=0;j<18;j++){
   const x=Math.cos(j*Math.PI/9),z=Math.sin(j*Math.PI/9)

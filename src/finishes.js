@@ -12,10 +12,11 @@ export const reliefNormal=`
  }
 `
 
-// Painted timbers, hammered metal and plaster share a single material in the
-// village. Only the panes and lantern paper have overbright vertex colours.
+// Shared by opaque and camera-faded batches. Colours remain free for dyes.
+const finishes=Object.freeze({matte:0,wood:1,cloth:2,stone:3,brass:4,glass:5,glaze:6,paper:7})
 export function joinery(grains,clear=false){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,transparent:clear,opacity:clear?.032:1,depthWrite:!clear})
+ mat.userData.finishes=finishes
  const damp={value:0},night={value:0},snow={value:0}
  mat.userData.update=g=>{
   damp.value=Math.max(g.wet,g.rain*.6)
@@ -25,25 +26,31 @@ export function joinery(grains,clear=false){
  mat.customProgramCacheKey=()=> 'valley-joinery'
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{grainWood:{value:grains},rainCoat:damp,lamplight:night,frost:snow})
-  const common='varying vec3 woodPos; varying float luminous;\n'
-  s.vertexShader=common+s.vertexShader.replace('#include <begin_vertex>',`
+  const common='varying vec3 timber;\n'
+  s.vertexShader='attribute vec3 stock;\n'+common+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    woodPos=position;
-    luminous=step(1.35,color.r);
+    timber=stock;
   `)
   s.fragmentShader=common+reliefNormal+'uniform sampler2D grainWood; uniform float rainCoat,lamplight,frost;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`
     #include <color_fragment>
-    vec3 P=woodPos;
-    vec2 uvWood=vec2(P.x+.823*P.z,P.y-.22*P.z);
-    vec3 grain=texture2D(grainWood,uvWood*vec2(.079,.027)).rgb;
-    float slat=uvWood.x*86.+P.y*1.25+grain.r*45.+grain.g*6.1;
-    float wood=step(diffuseColor.g*1.24,diffuseColor.r)*(1.-luminous);
+    vec2 uvWood=timber.xy;
+    float kind=floor(timber.z+.5);
+    float pane=float(kind==5.),metal=float(kind==4.),cloth=float(kind==2.);
+    float luminous=pane+float(kind==7.);
+    vec3 grain=texture2D(grainWood,uvWood*(kind==1.?vec2(.031,.135):vec2(.19))).rgb;
+    float slat=uvWood.y*63.+grain.r*23.+grain.g*4.;
     float cut=pow(.5+.5*cos(slat),5.)*(1.-smoothstep(1.35,3.1,fwidth(slat)));
-    float ridges=mix((grain.b-.5)*.32,(grain.r-.5)*.52+(grain.b-.5)*.09+.041-cut*.19,wood);
+    vec2 threads=uvWood*vec2(128.,143.);
+    vec2 yarn=cos(threads)*(1.-smoothstep(vec2(1.),vec2(3.1),fwidth(threads)));
+    float ridges=(grain.b-.5)*.18;
+    if(kind==1.)ridges+=(grain.r-.5)*.58+.045-cut*.245;
+    if(kind==2.)ridges+=.059*(yarn.x+yarn.y)+.043*yarn.x*yarn.y;
+    if(kind==3.)ridges+=(grain.g-.5)*.62+(grain.b-.5)*.49-.12*smoothstep(.72,.87,grain.r);
+    if(kind>=4.)ridges*=.36;
     float wear=1.-smoothstep(12.,34.,vViewPosition.z);
     diffuseColor.rgb*=1.+ridges*wear;
-    float reliefHeight=ridges*.018*wear;
+    float reliefHeight=ridges*(kind==3.?.031:cloth>.5?.005:.014)*wear;
     diffuseColor.rgb*=mix(1.,.49,luminous);
    `).replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>
@@ -51,10 +58,19 @@ export function joinery(grains,clear=false){
     float slope=clamp((vec4(normal,0.)*viewMatrix).y,0.,1.);
     float wetting=rainCoat*(.24+.76*slope);
     diffuseColor.rgb*=1.-wetting*.26;
-    roughnessFactor=mix(roughnessFactor,.27,max(wetting,luminous));
+    float polish=metal+pane+float(kind==6.);
+    roughnessFactor=mix(.82+.15*cloth,.28-.12*pane,polish)+ridges*.29;
+    metalnessFactor=.62*metal;
+    roughnessFactor=mix(roughnessFactor,min(.24,roughnessFactor),wetting);
     float cap=frost*smoothstep(.57,.86,slope+.25*(grain.g-.5))*(1.-luminous);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.895,1.),cap);
    `).replace('#include <opaque_fragment>',`
+    vec3 eyeDir=normalize(vViewPosition);
+    float rim=pow(1.-clamp(dot(normal,eyeDir),0.,1.),4.);
+    vec3 reflection=(vec4(reflect(-eyeDir,normal),0.)*viewMatrix).xyz;
+    float skyBand=smoothstep(-.13,.26,reflection.y+.08*reflection.x);
+    vec3 softSky=mix(vec3(.12,.083,.05),vec3(.51,.76,1.),skyBand);
+    outgoingLight+=softSky*(.12+rim*.64)*(.95-.69*lamplight)*(pane+.27*polish);
     outgoingLight+=vec3(2.9,1.23,.245)*luminous*lamplight;
     #include <opaque_fragment>
    `)

@@ -22,9 +22,9 @@ function shell(material,paint,style){
    x=end
   }
  }
- box(wall,0,2.57,-5.77,13.55,5.18,.24)
+ a.as('matte').box(wall,0,2.57,-5.77,13.55,5.18,.24)
  for(const s of [-1,1]){
-  box(wall,s*6.77,2.52,-2.17,.22,5.08,7.21)
+  a.as('matte').box(wall,s*6.77,2.52,-2.17,.22,5.08,7.21)
   box(walnut,s*6.7,.51,3.65,.28,1.03,4.48)
   box(walnut,s*4.19,.32,5.73,5.49,.69,.25)
   box(oak,s*4.19,.674,5.73,5.54,.111,.34)
@@ -39,10 +39,10 @@ function shell(material,paint,style){
   }
   for(let j=0;j<=2;j++)box(walnut,s*6.56,2.574,-5.52+j*3.5,.31,5.22,.268)
   box(walnut,s*1.526,.57,5.68,.22,1.18,.25)
-  ball(brass,s*1.526,1.21,5.68,.153,.155,.153)
+  a.as('brass').ball(brass,s*1.526,1.21,5.68,.153,.155,.153)
   const x=s*3.99
   box(walnut,x,2.89,-5.54,3.68,2.95,.26)
-  box(new T.Color(1.93,1.35,.67),x,2.92,-5.386,3.4,2.58,.067)
+  a.as('glass').box(new T.Color(1.93,1.35,.67),x,2.92,-5.386,3.4,2.58,.067)
   for(let j=-1;j<=1;j++){
    box(oak,x+j*.85,2.91,-5.305,.065,2.71,.077)
    box(oak,x,2.91+j*.661,-5.31,3.5,.063,.081)
@@ -50,13 +50,13 @@ function shell(material,paint,style){
   box(oak,x,1.434,-5.346,3.97,.188,.659)
   rod(a,walnut,[x-2.1,4.5,-5.01],[x+2.1,4.5,-5.01],.066)
   for(const side of [-1,1]){
-   ball(brass,x+side*2.16,4.5,-5.01,.112,.112,.112)
+   a.as('brass').ball(brass,x+side*2.16,4.5,-5.01,.112,.112,.112)
    for(let k=0;k<5;k++){
     const hue=tint(paint,.75+.064*k),cx=x+side*(1.14+k*.197)
-    ball(hue,cx,3.44,-5.05,.192,1.149,.154,0,0,.34*side)
-    ball(hue,x+side*(1.64+.111*k),1.857,-5.078,.134,.653,.135,0,0,-.235*side)
+    a.as('cloth').ball(hue,cx,3.44,-5.05,.192,1.149,.154,0,0,.34*side)
+    a.as('cloth').ball(hue,x+side*(1.64+.111*k),1.857,-5.078,.134,.653,.135,0,0,-.235*side)
    }
-   box(brass,x+side*1.888,2.396,-4.98,.67,.123,.223)
+   a.as('brass').box(brass,x+side*1.888,2.396,-4.98,.67,.123,.223)
   }
   // A peg rail and two tiny landscapes hang above the chair rail.
   const z=-.27
@@ -67,7 +67,8 @@ function shell(material,paint,style){
   for(let j=0;j<3;j++)ball([0x749a63,0x598360,0x336751][j],s*(6.37-j*.039),2.49,z+.44*(j-1),.047,.288+rand()*.33,.437)
  }
  // Stone fireplace, layered arch and brass mantel clock.
- box(0x89614d,0,2.48,-5.06,2.48,5.17,.96)
+ a.surface('stone')
+  box(0x89614d,0,2.48,-5.06,2.48,5.17,.96)
  for(let j=0;j<12;j++)for(let i=-1;i<=1;i++)
   box(tint(0xb36e50,.7+.37*rand()),i*.824,.192+.424*j,-4.562,.807,.401,.128)
  box(iron,0,1.12,-4.436,2.535,2.12,.23)
@@ -78,7 +79,8 @@ function shell(material,paint,style){
   const a=j*PI/10
   box(tint(0xc49568,.74+.39*rand()),1.19*cos(a),1.51+.91*sin(a),-4.235,.473,.326,.435,0,0,a)
  }
- box(walnut,0,2.66,-4.61,3.414,.239,1.371)
+ a.surface('wood')
+  box(walnut,0,2.66,-4.61,3.414,.239,1.371)
  box(oak,0,2.8,-4.552,3.514,.097,1.46)
  cylinder(walnut,0,3.727,-4.342,.682,.33,.682,PI/2)
  cylinder(cream,0,3.727,-4.161,.553,.052,.553,PI/2)
@@ -88,7 +90,8 @@ function shell(material,paint,style){
   rod(a,walnut,[-.924,.34+s*.09,-4.117],[.93,.34-s*.09,-4.107],.172)
   for(let j=0;j<5;j++)box([0x476963,0xb15332,0xd9ac64][j%3],s*(.72+j*.144),3.102,-4.295,.128,.47+rand()*.19,.425)
  }
- if(rug){
+ a.surface('cloth')
+  if(rug){
   for(const [y,r,c]of [[.016,2.75,rug],[.037,2.58,cream],[.052,2.5,rug],[.064,2.34,tint(rug,.84)]]){
    a.add(new T.CylinderGeometry(1,1,1,64),c,0,y,0,r,.022,r*.84)
   }

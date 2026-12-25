@@ -16,7 +16,7 @@ function randomStream(seed) {
   return () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0) / 4294967296);
 }
 
-function surfaceTexture(wood) {
+function surfaceTexture(wood,canvas=false) {
   const n=256, data=new Uint8Array(n*n*4), random=randomStream(wood?61:32);
   const field=Float32Array.from({length:n*n},random);
   const noise=(u,v,p)=>{
@@ -29,7 +29,9 @@ function surfaceTexture(wood) {
   for(let y=0,k=0;y<n;y++) for(let x=0;x<n;x++,k+=4) {
     const u=x/n,v=y/n,n1=noise(u,v,4),n2=noise(u,v,16),n3=noise(u,v,64);
     const swirls=v*31+n1*1.37+n2*.4+n3*.091;
-    const grain=wood ? 18*(.5+.5*sin(TAU*swirls))**3+17*(1-noise(v,u,32)) : 7*n3;
+    const weave=canvas?6*(sin(u*TAU*32)+sin(v*TAU*40))+9*sin((u+v)*TAU*16):0;
+    const grain=wood ? 22*(.5+.5*sin(TAU*swirls))**3+17*(1-noise(v,u,32)) :
+      canvas?weave:12*n3+16*Math.max(0,1-Math.abs(n2+n1*.36-.57)*14);
     const raw=Math.min(255, 223+19*n1+12*n2+10*random()-grain);
     data[k]=raw; data[k+1]=raw; data[k+2]=raw; data[k+3]=255;
   }
@@ -41,16 +43,16 @@ function surfaceTexture(wood) {
 }
 
 function supplies() {
-  const wallMap=surfaceTexture(false), woodMap=surfaceTexture(true);
+  const wallMap=surfaceTexture(false), woodMap=surfaceTexture(true),linen=surfaceTexture(false,true);
   const woodDetail=paintedRelief(woodMap,true),wallDetail=paintedRelief(wallMap,false);
   const paint=(map,roughness,metalness=0)=>new T.MeshStandardMaterial({
     vertexColors:true,map,roughness,metalness,...(map===woodMap?woodDetail:wallDetail)
   });
   return {
-    clay:paint(wallMap,.92), wood:paint(woodMap,.85), copper:paint(wallMap,.46,.17),
+    clay:paint(wallMap,.92), wood:paint(woodMap,.85), copper:paint(wallMap,.39,.43),
     leaf:new T.MeshLambertMaterial({vertexColors:true}),
     light:new T.MeshBasicMaterial({vertexColors:true}),
-    cloth:new T.MeshStandardMaterial({vertexColors:true,map:wallMap,roughness:1,side:T.DoubleSide})
+    cloth:new T.MeshStandardMaterial({vertexColors:true,map:linen,...paintedRelief(linen,false),roughness:1,side:T.DoubleSide})
   };
 }
 
