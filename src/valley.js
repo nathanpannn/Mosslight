@@ -33,6 +33,7 @@ export function makeValley(g,store){
   state.company=value;g.greeting=null;g.neighbor=-1;save()
  }
  function track(i){
+  g.village?.guardian?.clear()
   if(g.village)g.village.tracking=false
   state.active=step(i)?i:-1
   g.journal.override=false;g.farm.pin=null
@@ -207,7 +208,7 @@ export function makeValley(g,store){
   const i=state.active
   if(i===6){
    if(!g.found){g.found=true;g.seeds=(g.seeds||0)+15;g.journal.record?.('dream')}
-   state.festival=true;state.festivalCount++;state.active=-1;g.mode=2;g.save()
+   state.festival=true;state.festivalCount++;state.active=-1;g.mode=2;if(g.journal.enabled)g.village?.guardian?.pin('goal0');g.save()
    g.message('The Great Awakening   ·   The valley remembers',6)
   }else{
    steps[i]++;sync()

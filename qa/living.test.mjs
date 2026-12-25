@@ -122,3 +122,15 @@ test('Walk or sail all routes, reject wrong runes and retain the six expedition 
  assert.equal(g.wardrobe.owned.length,6)
  assert.deepEqual(load().s.journeys.awards,[1,1,1,1,1,1])
 })
+
+test('Pinning a goal keeps a trail across reload and grants one short event grace period',()=>{
+ const {t,v,g,s,guardian,events,load}=start()
+ g.journal.enabled=true
+ s.wildlife.time=148
+ assert.ok(guardian.pin('goal6'))
+ assert.equal(guardian.guide().target,events.target())
+ s.wildlife.time=163;events.tick()
+ assert.equal(s.events.index,0);assert.equal(guardian.grace('event'),12)
+ s.wildlife.time=176;events.tick();assert.equal(s.events.index,1)
+ assert.equal(load().s.guardian.trail,'goal6')
+})

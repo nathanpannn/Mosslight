@@ -124,6 +124,11 @@ export function makeHud(canvas,g){
     zone(X-17,Y-17,34,34,()=>g.select(i===6?-1:i))
    }else if(len>8)diamond(X,Y,4.4,i===6?white:unlocked(i)?mint:gold,focus)
   }
+  if(big&&g.village?.estate)for(const [q,letter] of [[g.village.estate.gate,'H'],[g.village.guardian.guide()?.target||g.village.events.target(),'★']]){
+   if(!q)continue
+   const X=ox+q.x*f,Y=oy+q.z*f
+   circle(X,Y,10,moss,white,1.7);label(letter,X,Y,13,white,'bold','center')
+  }
   p.save();p.translate(ox+g.p.x*f,oy+g.p.z*f)
   p.rotate(g.aim)
   p.beginPath();p.moveTo(0,0);p.arc(0,0,big?43:32,-2.22,-.92);p.closePath();p.fillStyle='#fffeed88';p.fill()
@@ -150,7 +155,7 @@ export function makeHud(canvas,g){
  }
  function map(){
   let compact=W<885,ww=compact?624:886,hh=compact?768:570
-  sheet(ww,hh,'Map of the Vale','Choose 7 for the trail to Woodland Village. Press U there for a tutorial.')
+  sheet(ww,hh,'Map of the Vale','7  Woodland Village     H  Homestead     ★  Current trail or event')
   const r=compact?158:199
   chart(compact?312:247,compact?285:325,r,true)
   const X=compact?34:486,Y=compact?454:120,a=compact?36:47,w=ww-X-34
@@ -252,10 +257,10 @@ export function makeHud(canvas,g){
  }
  function quest(x,y){
   const j=g.journal
-  if(!g.farm?.pin&&(!j?.enabled||(!j.current&&!j.override&&!g.valley?.step())))return
-  const {title,tip}=j.guidance()
+  if(!g.farm?.pin&&(!j?.enabled||(!j.current&&!j.override&&!g.valley?.step()&&!g.village?.s.guardian?.trail)))return
+  const {title,tip,tracked}=j.guidance()
   p.font='600 15px '+sans
-  const story=g.valley?.step()&&!g.inside&&!g.farm.pin&&!j.override
+  const story=tracked||g.valley?.step()&&!g.inside&&!g.farm.pin&&!j.override
   const w=Math.max(261,p.measureText(tip).width+36,story?title.length*10+70:0)
   page(x,y,w,66,16,j.flash>0?'#eb963f':'#705632')
   key(story?'U':'K',x+13,y+20,24)
@@ -486,9 +491,9 @@ export function makeHud(canvas,g){
   const v=g.valley,q=v.near(),flight=v.flight,storm=flight==='storm',mid=W/2
   const dest=storm?v.rings[v.ring]:v.goal()
   page(22,21,414,98,17)
-  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):v.zone==='dwelling'?g.village.dwelling.name():areas[v.zone],41,47,24,moss,'bold','left',serif)
+  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):v.zone==='dwelling'?g.village.dwelling.name():v.zone==='expedition'?g.village.journeys.title():areas[v.zone],41,47,24,moss,'bold','left',serif)
   label(flight?'WASD   Fly     ·     Space   Rise     ·     Shift   Dive':(v.zone==='deep'?'WASD   Swim':'WASD   Walk')+'    ·    E   Interact    ·    Tab   Leave',41,78,16,ink)
-  const guide=v.zone==='dwelling'?'U   Decorate    ·    Walk out over the doormat':v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
+  const guide=v.zone==='expedition'?g.village.journeys.hint():v.zone==='dwelling'?'U   Decorate    ·    Walk out over the doormat':v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
   label(guide,41,101,15,rust)
   if(!flight)bookButton(W-214,24)
   if(dest&&(!flight||storm)){

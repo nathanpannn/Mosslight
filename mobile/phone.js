@@ -236,7 +236,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   text(stories.querySelector('span'),inRoom?'Room':v.zone==='village'?'Village':dragon?'Cloud Orchard':'Stories')
   stories.setAttribute('aria-label',inRoom?'Decorate cottage':v.zone==='village'?'Village plan':dragon?'Visit Cloud Orchard':'The Living Valley')
   quest.disabled=!!(v.flight||f.placing)
-  text(place,inRoom?g.village.dwelling.name():areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
+  text(place,inRoom?g.village.dwelling.name():v.zone==='expedition'?g.village.journeys.title():areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
   const seeking=g.inside&&['seek','won'].includes(t.state)
   const hints=g.journal.enabled||g.journal.override
   const guide=g.journal.guidance()
@@ -247,10 +247,10 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
    detail=seekHint(g)
   }else if(!hints){title='Quests';detail=''}
   else if(g.inside)detail=(g.home.level?'Upstairs':'Ground floor')+' · '+g.home.visited.size+' / '+g.home.rooms.length+' rooms'
-  else if(g.journal.current?.[0]==='move'&&!g.journal.override)detail=g.options.footprints?'Drag the stick along the tracks':'Drag the stick to walk'
+  else if(!guide.tracked&&g.journal.current?.[0]==='move'&&!g.journal.override)detail=g.options.footprints?'Drag the stick along the tracks':'Drag the stick to walk'
   const near=v.near(),ring=v.flight==='storm'&&v.rings[v.ring]
   if(v.zone){
-   title=near?.name||v.goal()?.name||areas[v.zone]
+   title=v.zone==='expedition'?g.village.journeys.hint():near?.name||v.goal()?.name||areas[v.zone]
    detail=inRoom?'Tap Room to decorate · Exit to return':near?.key.startsWith('enterHome:')?'Walk through the front door or tap Enter':near?'Tap Visit to interact':v.zone==='village'?(g.village.guide.tip()?'Village → Tutorial · '+g.village.guide.tip():'Tap Village to build or invite friends'):'Use the stick to explore · Exit to return'
   }else if(v.flight){
    title=dragon?'Riding Haku':'Ring '+(v.ring+1)+' / 5'

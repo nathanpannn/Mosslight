@@ -18,7 +18,7 @@ const valid=s=>!!s&&whole(s.round,1e9)&&whole(s.index,7)&&whole(s.stage,3)&&whol
 export const events={key:'events',fresh,valid,create(t,s){
  const {g,v}=t
  const paths=cycle.map(([title,x,z],i)=>[0,1,2].map(j=>spot(t,x+6*j,z-6*j,(i===7?'events:lights':'events:touch'),title)))
- const round=()=>Math.floor(t.s.wildlife.time/150)+s.shift
+ const round=()=>Math.floor(t.s.wildlife.time/150)+s.shift-(s.stage<3&&t.guardian?.grace('event')?1:0)
  const target=()=>paths[s.index][s.stage]
  const outside=()=>target()&&closest(g,[target()],3.9)
  const aurora=()=>s.index===7&&g.options.season===2
@@ -44,15 +44,15 @@ export const events={key:'events',fresh,valid,create(t,s){
   }else t.notice='Follow the lights to the next stop.'
   t.save();return true
  }
- function page({btn,row,card,visit,primary},op){
+ function page({btn,row,card,visit,primary,button},op){
   tick()
   if(op==='next'&&s.stage===3){s.shift++;tick();t.save()}
   if(op==='go'&&target()&&visit(target()))return
   if(op==='act')finish()
   const [name,,, ,action,loot]=cycle[s.index],done=s.stage===3
   const hint=s.index===1?'Two '+offer()+' for two coins.':s.index===7?'The stag visits in every season. In winter the aurora calls pale wildlife across the valley.':s.index===5?'The rain will ripen all your planted berries.':'Follow the lights. Each stop gives you one '+loot+'.'
-  return card(name,done?'Complete. You can call the next event early.':hint+' Changes in '+Math.ceil(150-t.s.wildlife.time%150)+'s of play.',
-   row(done?primary('next','Next event'):outside()&&!v.zone?primary('act',action):primary('go','Find event')))+
+  return card(name,done?'Complete. You can call the next event early.':hint+' Next · '+cycle[(s.index+1)%8][0]+' in '+(t.guardian.grace('event')||Math.ceil(150-t.s.wildlife.time%150))+'s.',
+   row(done?primary('next','Next event'):outside()&&!v.zone?primary('act',action):button('guardian:pin:event','Walk')+primary('go','Find event')))+
    card('Valley calendar · '+s.count+' complete',cycle.map(([n],i)=>((s.seen>>i)&1?'✓ ':'○ ')+n).join('  ·  ')+'. Every event returns. No progress is lost for missing one.')
  }
  function art(scene){

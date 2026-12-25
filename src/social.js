@@ -17,7 +17,7 @@ const valid=s=>!!s&&(s.shared===-1||whole(s.shared,1e9))&&whole(s.visits)&&listO
 export const social={key:'social',fresh,valid,create(t,s){
  const {g,v}=t
  const sites=meetings.map(([name,x,z],i)=>spot(t,x,z,'social:meet',name,2.55))
- const round=()=>Math.floor(t.s.wildlife.time/100)
+ const round=()=>Math.floor(t.s.wildlife.time/100)-(t.guardian?.grace('friends')?1:0)
  let current=null,last=-1
  function tick(){
   const now=round(),i=g.rain>.22?5:g.mode===2?4:now%4
@@ -55,14 +55,14 @@ export const social={key:'social',fresh,valid,create(t,s){
   t.notice=names+' left you a keepsake and '+(s.bonds[pair]===5?'three coins.':'a coin.')
   g.cheer=1.4;t.skills?.earn(i===0?'fishing':'exploration',5);t.save();return true
  }
- function page({row,card,primary,btn,visit},op){
+ function page({row,card,primary,btn,visit,button},op){
   tick()
   if(!current)return card('Meet the neighbours','Finish a story for Chihiro, No-Face, Haku or Sophie. They will invite you out to fish, shop or share a meal.')
   if(op==='go'&&visit(current.at))return
   if(op==='join')join()
   const {names,i,pair}=current,ready=s.shared!==round()
-  return card(meetings[i][0]+' with '+names,'Together '+s.bonds[pair]+' / 5 · '+s.visits+' outings. '+(ready?'Visit the gathering to take part.':'You joined this gathering. Another invitation arrives soon.'),
-   row(outside()&&!v.zone?primary('join',meetings[i][3],!ready):primary('go','Join friends')))+
+  return card(meetings[i][0]+' with '+names,'Together '+s.bonds[pair]+' / 5 · '+s.visits+' outings. Next · '+meetings[g.rain>.22?5:g.mode===2?4:(round()+1)%4][0]+' in '+(t.guardian.grace('friends')||Math.ceil(100-t.s.wildlife.time%100))+'s. '+(ready?'Visit the gathering to take part.':'You joined this gathering. Another invitation arrives soon.'),
+   row(outside()&&!v.zone?primary('join',meetings[i][3],!ready):button('guardian:pin:friends','Walk')+primary('go','Join friends')))+
    card('Around the valley','Plans change every 100 seconds of play. Look for the campfire after dark or a shared canopy in the rain. Close friends leave extra coins.')+
    s.bonds.map((n,j)=>n?card([...new Set([people[Math.floor(j/4)].name,people[j%4].name])].join(' & '),'♥'.repeat(n)):'').join('')
  }

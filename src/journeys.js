@@ -66,5 +66,7 @@ export const journeys={key:'journeys',fresh,valid,create(t,s){
     row(!inside()||j!==i?btn('start:'+j,'Travel'):'',s.decor===j?'Lantern lit':s.gems[j]>=3?btn('craft:'+j,'Make lantern · 3'):'')
    )).join('')
  }
- return {id:'journeys',label:'Regions',enter,move,near,goal,collect,page}
+ const title=()=>regions[s.area].title
+ const hint=()=>s.steps[s.area]===3?'Complete · Open Regions to replay':(s.steps[s.area]+1)+' / 3 · '+regions[s.area].act
+ return {title,hint,id:'journeys',label:'Regions',enter,move,near,goal,collect,page}
 }}

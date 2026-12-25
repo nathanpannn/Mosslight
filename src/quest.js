@@ -128,6 +128,8 @@ export function makeJournal(g,store,party){
    else if(k){tip=g.home.exit?'E   Step outside':'Find the front door';target={x:0,z:11.55,level:0}}
    return {title,tip,target}
   }
+  const tracked=g.village?.guardian?.guide()
+  if(tracked)return tracked
   if(!g.farm?.pin&&!j.override&&g.valley?.step()){
    const target=g.valley.goal()
    if(target)return {title:g.valley.step()[1],tip:'E   '+target.name+'   ·   U   Stories',target}

@@ -45,10 +45,10 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   t.notice='Collected '+Object.entries(reward).map(([key,n])=>n+' '+key).join('')+'.'
   t.save();return true
  }
- function page({card,btn,row,primary,close},op,a,b){
+ function page({card,btn,row,button,primary,close},op,a,b){
   if(!home()){
    if(op==='enter'&&enter()){close();return}
-   return card('A place of your own','A trail east of the Woodland Village entrance leads to your farm. Build on twelve lots and furnish your cabin.',primary('enter','Visit homestead'))
+   return card('A place of your own','A trail east of the Woodland Village entrance leads to your farm. Build on twelve lots and furnish your cabin.',row(button('guardian:pin:home','Walk to gate'),primary('enter','Visit homestead')))
   }
   if(op==='exit'){close();v.leave();return}
   if(op==='door'&&t.dwelling.enter(-2)){close();return}

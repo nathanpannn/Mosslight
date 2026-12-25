@@ -42,7 +42,7 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
   }else return false
   t.save();return true
  }
- function page({card,row,btn,primary,visit},op,arg){
+ function page({card,row,btn,button,primary,visit},op,arg){
   const i=Number(arg),q=sites[i]
   if(op==='go'&&q&&visit(q)){
    if(i===3){g.aim=Math.atan2(river(36)-g.p.x,g.p.z-36)-.33;g.pitch=.37;g.zoom=5.6}
@@ -54,7 +54,7 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
   return intro+habitats.map(([name,,,hint],k)=>{
    const n=s.nests[k],wait=Math.max(0,Math.ceil(n.next-s.time)),local=detail&&k===i
    return card(name+'   ·   '+(active(k)?'Active':'Resting'),hint+' '+(n.trust===3?'Rare visitor unlocked.':n.station?'Trust '+n.trust+' / 3':n.seen?'Observed.':''),
-    row(local?(!n.seen?btn('look:'+k,'Observe',!active(k)):!n.station?primary('build:'+k,'Build feeder · 2 wood',g.farm.wood<2):n.trust<3?primary('feed:'+k,wait?'Return in '+wait+'s':'Leave 1 fruit',wait||!v.count('fruit')):''):'',btn('go:'+k,'Visit habitat')))
+    row(local?(!n.seen?btn('look:'+k,'Observe',!active(k)):!n.station?primary('build:'+k,'Build feeder · 2 wood',g.farm.wood<2):n.trust<3?primary('feed:'+k,wait?'Return in '+wait+'s':'Leave 1 fruit',wait||!v.count('fruit')):''):'',button('guardian:pin:wild'+k,'Walk'),btn('go:'+k,'Visit habitat')))
   }).filter((_,k)=>!detail||k===i).join('')+(detail?btn('all','All habitats'):'')
  }
  return {id:'wildlife',label:'Wildlife',sites,outside,act,page,active,count,rare,art:scene=>wildArt(scene,t,s,sites,active,rare),
