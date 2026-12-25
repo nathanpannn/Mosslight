@@ -54,6 +54,12 @@ Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Sp
 
 When updating on mobile, reopen [the same game link](https://nathanpannn.github.io/Mosslight/) in the same browser and profile on the same phone. Reload to get the new version. The game reads your saved progress automatically. Keep the site's stored data. Switching browsers or opening a separate downloaded file can start a separate save. Progress stays on the device.
 
+### Automatic backups
+
+Open **Settings → Saves** to check the last save time, retry, or preview a backup before restoring it. Two local snapshots rotate on a save after three minutes. Import and restore keep a separate undo copy. A warning means you should export your live session before closing the game. Export a file regularly, since clearing site data removes local backups too.
+
+Related changes within one action are recorded together before updating the individual records. An interrupted write can finish on the next launch. A stale window warns instead of overwriting a newer save. Play in one window at a time.
+
 ## Acorn Shop and Barber
 
 Choose **How to buy accessories** in the Acorn Shop for a three-step tutorial. On mobile, open **Items → Shop**. Try the Sir Whiskers moustache for free, buy it for 4 spirit seeds if you like it, then choose **Try in Barber → Save look**. The lesson never spends seeds.

@@ -89,7 +89,8 @@ export function makeSettings(g,store,apply,hdr){
   elem('#note-quality').textContent={high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
  }
  function persist(){
-  elem('.saved').textContent=save()?'Changes saved':'For this session'
+  const ok=save()
+  elem('.saved').textContent=store?.flush?(store.flush()?'Changes saved':'Check Saves'):ok?'Changes saved':'For this session'
  }
  function change(k,v){
   if(k==='hints'){if(v!==g.journal.enabled)g.journal.toggle()}
@@ -100,12 +101,13 @@ export function makeSettings(g,store,apply,hdr){
    if(k==='volume'&&v&&g.mute){g.mute=false;g.save()}
   }
  }
- function open(){
+ function open(saves=false){
   if(panel.open)return
   g.keys.clear();g.panel='settings'
   if(document.pointerLockElement)document.exitPointerLock()
+  if(saves===true)tab=groups.findIndex(([name])=>name==='Saves')
   select(tab);sync()
-  elem('.saved').textContent='Changes save automatically'
+  elem('.saved').textContent=store?.warning?'Check Saves':'Changes save automatically'
   panel.showModal();elem('nav button[aria-pressed=true]').focus({preventScroll:true})
  }
  function close(){
@@ -132,5 +134,19 @@ export function makeSettings(g,store,apply,hdr){
   g.message(options.quality==='high'?'High quality':'Performance mode')
  }
  function weather(){options.weather=g.weather;save()}
+ if(store?.attach){
+  const warning=document.createElement('button')
+  warning.id='save-warning';warning.hidden=true;warning.setAttribute('role','alert')
+  warning.onclick=()=>{if(!g.panel)open(true)}
+  document.body.append(warning)
+  g.autosave=store
+  store.attach(g,()=>{
+   warning.hidden=!store.warning
+   warning.textContent=store.warning?'Save issue · Open Saves':''
+   if(g.album&&store.warning)g.album.persisted=false
+   if(panel.open&&!elem('.save-panel').hidden&&!elem('.save-choices').hidden)resetSave(true)
+  })
+  window.addEventListener('pagehide',()=>{if(store.pending&&!g.loadingSave)store.flush()})
+ }
  return g.settings={open,close,quality,weather,panel}
 }

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {protect} from '../src/autosave.js'
 import assert from 'node:assert/strict'
 import {makePlay} from '../src/play.js'
 import {makeFarm} from '../src/farm.js'
@@ -26,6 +27,54 @@ function boot(store){
  makeAlbum(g,store)
  return g
 }
+test('A stopped cottage purchase reloads with both the payment and plot or neither',()=>{
+ for(let stop=1;stop<=5;stop++){
+  const raw=storage(),first=protect(raw),g=boot(first)
+  first.attach(g);g.village.enter();assert.ok(first.flush())
+  const initial=g.farm.wood,write=raw.setItem
+  let calls=0
+  raw.setItem=(k,v)=>{if(++calls>=stop)throw Error('power lost');write(k,v)}
+  assert.ok(g.village.build(16,'home'))
+  const paid=g.farm.wood
+  assert.ok(paid<initial);first.flush()
+  raw.setItem=write
+  const again=boot(protect(raw))
+  assert.equal(again.farm.wood,again.village.s.plots[16]?paid:initial)
+  assert.equal(!!again.village.s.plots[16],stop>1)
+ }
+})
+test('Automatic backups rotate, validate, survive imports and respect tab revisions',async()=>{
+ let at=500000
+ const raw=storage(),a=protect(raw,()=>at),g=boot(a)
+ a.attach(g)
+ const old=protect(raw)
+ for(let i=1;i<=3;i++){
+  g.seeds=i;g.save();await Promise.resolve()
+  assert.ok(!a.warning);at+=190000
+ }
+ assert.deepEqual(a.backups().map(x=>parseSave(x.text).progress.seeds),[3,2])
+ old.setItem('mosslight.save.v1','{}');assert.equal(old.flush(),false)
+ assert.match(old.warning,/Another window/)
+ installSave(a,a.backups()[1].text,exportSave(g))
+ const next=protect(raw)
+ assert.equal(boot(next).seeds,2)
+ assert.equal(parseSave(recovery(next)).progress.seeds,3)
+})
+test('Blocked or corrupt storage surfaces a warning, supports live export and recovery',()=>{
+ const raw=storage(),write=raw.setItem
+ const a=protect(raw),g=boot(a);a.attach(g)
+ g.seeds=42;raw.setItem=()=>{throw Error('quota')};g.save()
+ assert.ok(!a.flush()&&a.warning&&a.pending)
+ const data=exportSave(g)
+ assert.equal(parseSave(data).progress.seeds,42)
+ raw.setItem=write;assert.ok(a.flush()&&!a.warning)
+ raw.setItem('mosslight.save.v1','{')
+ const bad=protect(raw);assert.match(bad.warning,/Damaged/)
+ bad.setItem('mosslight.save.v1','{}');assert.ok(!bad.flush())
+ assert.equal(raw.getItem('mosslight.save.v1'),'{')
+ installSave(bad,data,sample());assert.equal(boot(protect(raw)).seeds,42)
+ assert.ok(protect(null).warning)
+})
 function sample(){
  const g=boot(storage())
  g.activated.add(1);g.seeds=37;g.trail.add(2)

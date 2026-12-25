@@ -5,6 +5,8 @@ export const saveMarkup=`
  <div class="save-choices">
   <h3>Your valley</h3>
   <div class="save-stats"></div>
+  <div class="save-health" role="status"></div>
+  <button type="button" class="save-retry" hidden>Retry save</button>
   <p>Take your progress, photo journal and settings to another device. Choose Export Save here, then Import Save on the other device.</p>
   <div class="save-buttons">
    <button type="button" class="save-out">${arrow(true)}Export Save</button>
@@ -12,6 +14,7 @@ export const saveMarkup=`
   </div>
   <input type="file" hidden accept=".json,application/json" aria-label="Choose a Mosslight save">
   <button type="button" class="save-undo" hidden>Restore previous save</button>
+  <div class="save-backups"></div>
  </div>
  <div class="save-confirm" hidden>
   <h3></h3><div class="save-stats"></div>
@@ -41,6 +44,16 @@ export function savePanel(section,g,store){
   if(visible){
    el('.save-choices .save-stats').textContent=stats(g.progress(),g.farm)+'  ·  '+(g.album?.count||0)+' photos'
    el('.save-undo').hidden=!recovery(store)
+   el('.save-health').textContent=store?.status||''
+   el('.save-retry').hidden=!store?.warning
+   const list=el('.save-backups')
+   list.replaceChildren()
+   for(const {at,text} of store?.backups?.()||[]){
+    const btn=document.createElement('button')
+    btn.type='button';btn.textContent='Review automatic backup · '+new Date(at).toLocaleString()
+    btn.onclick=()=>review(text,true)
+    list.append(btn)
+   }
   }
  }
  function review(text,restore=false){
@@ -52,6 +65,10 @@ export function savePanel(section,g,store){
   el('.save-apply').textContent=restore?'Restore & reload':'Import & reload'
   show('');section.parentElement.scrollTop=0
   el('.save-cancel').focus({preventScroll:true})
+ }
+ el('.save-retry').onclick=()=>{
+  g.save();store.retry();reset(true)
+  show(store.warning||'Your valley is saved.',!!store.warning)
  }
  el('.save-out').onclick=()=>{
   try{

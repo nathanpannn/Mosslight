@@ -6,7 +6,7 @@ import {albumKey,validAlbum} from './album.js'
 
 // Only these records travel between editions. Mobile adds its own prefix
 // through mobileStore. Never use a file's property names as storage keys.
-const records={
+export const records={
  progress:'mosslight.save.v1',garden:'mosslight.garden.v1',journal:'mosslight.journal.v1',
  valley:'mosslight.valley.v1',best:'mosslight.seek.seconds',options:'mosslight.options.v1',photos:albumKey
 }
@@ -64,8 +64,8 @@ export function parseSave(text){
  return validate(file)
 }
 // Capture the live state, even between autosaves or when device storage is full.
-export function exportSave(g){
- const text=JSON.stringify({format:'Mosslight',version:1,savedAt:Date.now(),
+export function exportSave(g,savedAt=Date.now()){
+ const text=JSON.stringify({format:'Mosslight',version:1,savedAt,
   progress:g.progress(),garden:g.farm.progress(),valley:g.valley.state,
   journal:{marks:[...g.journal.marks],enabled:g.journal.enabled},
   photos:g.album?.photos||{},best:g.home.game.best,options:{...g.options,weather:g.weather}})
@@ -79,6 +79,10 @@ export function recovery(store){
 export function installSave(store,text,backup){
  const file=parseSave(text)
  parseSave(backup)
+ if(store?.install){
+  try{return store.install(file,backup)}
+  catch{throw Error('Unable to import. Check available storage and close other copies of the game.')}
+ }
  const changes=[[previousKey,backup],...Object.entries(records).map(([field,key])=>[key,JSON.stringify(file[field])])]
  const undo=[]
  try{

@@ -26,7 +26,7 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
    check('Quest log and hide-and-seek',g.journal.marks.has('seek')&&g.home.game.best===32)
    check('Stories and companions',g.valley.steps[0]===2&&g.valley.steps[1]===1&&g.valley.company()==='follow')
    check('Retained options and new default',g.options.season===1&&g.options.volume===27&&g.options.music===45)
-   g.seeds++;g.save()
+   g.seeds++;g.save();await Promise.resolve()
    check('Next autosave',JSON.parse(localStorage.getItem('phone.mosslight.save.v1')).seeds===58)
    report.textContent='PASS · '+count+' mobile save upgrade checks'
   }catch(e){report.textContent='FAIL · mobile upgrade · '+e.message}

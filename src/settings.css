@@ -57,6 +57,10 @@
 #settings .saved{font-size:13px;color:var(--moss);text-align:center}
 #settings .done{margin-left:auto}
 #settings .saved{margin-left:auto}
+#save-warning{position:fixed;z-index:200;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:18px;background:#873e26;color:#fff8df;font:bold 14px system-ui;border:2px solid #facd8c;cursor:pointer}
+#settings .save-health{margin-top:8px;color:var(--moss);font-weight:750;font-size:14px}
+#settings :is(.save-retry,.save-backups button){margin:5px 0;padding:9px 13px;color:#315437;background:#e5edcc;border:1px solid #9dba85;border-radius:12px;min-height:43px;font-size:14px;cursor:pointer}
+#settings .save-backups{display:flex;flex-wrap:wrap;gap:6px}
 #settings .save-panel{padding:20px 0 12px}
 #settings .save-panel h3{font:700 26px/1.15 var(--title);color:var(--moss);margin:0 0 10px}
 #settings .save-stats{font-size:15px;color:var(--rust);font-weight:800;font-variant-numeric:tabular-nums}

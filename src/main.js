@@ -1,3 +1,4 @@
+import {protect} from './autosave.js'
 import * as T from 'three'
 import {makeTerrain,drawLand,shrineSolids,sleeperSolids,clamp} from './land.js'
 import {woods,fallenLeaves} from './woods.js'
@@ -66,6 +67,7 @@ export function boot(qa=false){
  const magicFx=magic(scene,terrain,items,halo),sound=audioSystem()
  let store=null
  if(!qa){try{store=window.localStorage}catch{}}
+ if(!qa)store=protect(store)
  const g=makePlay(terrain,items,solids,store,(name,data)=>{magicFx.notify(name,data);sound.trigger(name,data)})
  const damp=wetSurfaces(scene)
  const rain=makeRain(scene,terrain,tex)
