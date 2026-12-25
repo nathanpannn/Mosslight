@@ -1,4 +1,8 @@
 #valley{width:min(94vw,920px);max-height:92dvh}
+#valley .v-cast{--w:15%;position:relative;border-radius:14px;height:34px;background:linear-gradient(to right,#478b98 calc(50% - var(--w)),#ffc559 0 calc(50% + var(--w)),#478b98 0);margin:12px}
+#valley .v-cast.wide{--w:24%}
+#valley .v-cast b{position:absolute;top:4px;height:22px;width:12px;background:#fff8d8;border:2px solid #683a2e;border-radius:7px;animation:ml-cast 2.4s linear infinite;transform:translateX(-50%)}
+@keyframes ml-cast{from{left:0}to{left:100%}}
 #valley .v-stats,#valley .v-desk nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
 #valley .v-stats{justify-content:space-between;color:var(--moss);font-size:14px;font-weight:800}
 #valley .v-stats b{color:#995123;letter-spacing:2px}

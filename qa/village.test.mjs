@@ -14,6 +14,29 @@ function start(){
  const t=load();assert.ok(t.enter())
  return {...t,load}
 }
+test('Beds remember their season, purchase costs and buffs survive reloads',()=>{
+ const {s,g,v,farmstead:f,tick,load}=start()
+ assert.ok(f.plant(0)&&!f.plant(0)&&!f.pick(0))
+ g.options.season=2;tick(38);assert.ok(f.pick(0)&&!f.pick(0))
+ assert.equal(s.farmstead.harvest[1],2)
+ assert.ok(f.trade('sell',1)&&f.cook(2)&&!f.cook(2))
+ assert.equal(v.bag.coin,2)
+ assert.ok(f.trade('timber',0)&&!f.trade('craft',0)&&!f.trade('buy',5))
+ const re=load()
+ assert.ok(re.farmstead.active('grow'))
+ re.tick(91);assert.ok(!re.farmstead.active('grow'))
+ assert.ok(validVillage(re.s))
+})
+test('Fishing timing, one catch per cast, fillets, craft once and eat',()=>{
+ const {farmstead:f,s,v}=start()
+ f.castAt(100);assert.ok(!f.reel(101))
+ f.castAt(100);assert.ok(f.reel(1300)&&!f.reel(1300))
+ const slot=s.farmstead.caught.findIndex(Boolean)
+ assert.ok(f.trade('fillet',slot)&&!f.trade('fillet',slot)&&f.cook(1))
+ v.bag.coin=18
+ assert.ok(f.trade('craft',1)&&!f.trade('craft',1))
+ assert.equal(v.bag.coin,6)
+})
 test('Starter logs, refunds, survival of the ford and older village saves',()=>{
  const {g,v,load,change,build,s,blocked,score}=start()
  assert.equal(g.farm.wood,12)

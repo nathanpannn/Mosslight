@@ -1,3 +1,4 @@
+import {agriculture} from './agriculture.js'
 import {people} from './stories.js'
 import {distance} from './land.js'
 
@@ -15,7 +16,7 @@ export const plans={
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
-export const extensions=[]
+export const extensions=[agriculture]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})
@@ -131,7 +132,11 @@ export function makeVillage(g){
   return win
  }
  function tick(dt){
-  if(s.claimed)s.clock+=dt
+  if(s.claimed){
+   const last=s.clock
+   s.clock+=dt
+   if(Math.floor(last/10)!==Math.floor(s.clock/10))v.save()
+  }
   for(const e of town.extras)e.tick?.(dt)
  }
  Object.assign(town,{age,score,stars,save,enter,near,blocked,approach,build,change,tick,list,homes})

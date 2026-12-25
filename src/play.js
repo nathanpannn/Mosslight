@@ -308,6 +308,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   let top=g.glide?(g.valley?.done(5)?17:12):g.swim?5:boost?11.6:6.65
   if(g.swing)top*=.48
   if(g.slam)top*=.16
+  if(!g.glide&&g.village?.farmstead.active(g.swim?'swim':'stride'))top*=g.swim?1.6:1.25
   let friction=1-Math.exp(-(g.grounded?18:g.glide?4:7.3)*dt)
   v.x=mix(v.x,ux*top,friction);v.z=mix(v.z,uz*top,friction)
   const lastX=p.x,lastZ=p.z,lastY=p.y

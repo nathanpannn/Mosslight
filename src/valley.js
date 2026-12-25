@@ -259,7 +259,8 @@ export function makeValley(g,store){
    const speed=down('ShiftLeft')?7:4.8
    const dx=down('KeyD')-down('KeyA'),dz=down('KeyS')-down('KeyW'),m=Math.max(1,Math.hypot(dx,dz))
    g.aim=0
-   const nx=clamp(pos.x+dx/m*dt*speed,-r,r),nz=clamp(pos.z+dz/m*dt*speed,-d,d)
+   const stride=speed*(g.village?.farmstead.active('stride')?1.25:1)
+   const nx=clamp(pos.x+dx/m*dt*stride,-r,r),nz=clamp(pos.z+dz/m*dt*stride,-d,d)
    const prevX=pos.x,prevZ=pos.z
    if(!blocked(nx,pos.z))pos.x=nx
    if(!blocked(pos.x,nz))pos.z=nz
