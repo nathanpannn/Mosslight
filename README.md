@@ -133,6 +133,8 @@ The original shortcuts are still available. F or left click strikes, R regrows n
 
 ## Settings
 
+For the richest lighting, select **High** with **Live reflections** on. Look across the village brook at sunset to see the cottages in the water. The two water levels share a reflection budget, so a visible nearby brook takes priority over the distant lake. High also adds subtle reflected colour between nearby surfaces. On slower devices, try Balanced or Performance.
+
 Press **Esc** or click **Settings**. Changes save automatically when your browser allows local storage. **Reset section** only restores the current group of preferences.
 
 - **Graphics** includes all four seasons, quality, live reflections and field of view. High uses full internal resolution within the device cap. Balanced scales each dimension to 84%. Performance scales to 67% and uses simpler lighting and reflections.

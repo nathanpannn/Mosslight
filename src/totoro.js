@@ -170,7 +170,9 @@ function materials(){
  if(shared)return shared
  function fur(body){
   const t=furTexture(body)
-  return new T.MeshStandardMaterial({map:t,color:0xffffff,vertexColors:true,roughness:.99,metalness:0,
+  // Let the actual brushed fibres catch the key light in the field and mirror.
+  // Reuse the same mip chain so distant fur does not shimmer.
+  return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.0065,color:0xffffff,vertexColors:true,roughness:.89,metalness:0,
    emissive:body?0x181616:0x111113})
  }
  shared={coat:fur(true),arm:fur(false),black:new T.MeshStandardMaterial({color:0x201b20,roughness:.85}),

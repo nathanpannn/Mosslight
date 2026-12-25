@@ -14,12 +14,12 @@ export function makeLens(renderer,camera,sky,noise){
   worldFromView:{value:camera.matrixWorld},unproject:{value:camera.projectionMatrixInverse},
   fromSun:{value:key.shadow.matrix},shadeField:{value:null},grain:{value:noise},
   solarDir:{value:solar},lightTint:{value:key.color},cloud:{value:0},phase:{value:0},mist:{value:0},
-  harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1}
+  harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1},bounce:{value:0}
  })
  const common=`uniform mat4 worldFromView,unproject,fromSun;
  uniform sampler2D shadeField,grain;
  uniform vec3 solarDir,lightTint;
- uniform float cloud,phase,mist,portrait,subject,harvest,dusk,outside;
+ uniform float cloud,phase,mist,portrait,subject,harvest,dusk,outside,bounce;
  varying vec2 uv0; uniform vec2 pixel,planes;uniform vec3 sun; uniform sampler2D frame,glow,depth;
  float zAt(vec2 p){float z=texture2D(depth,p).r;return planes.x*planes.y/(planes.y+z*(planes.x-planes.y));}
  vec3 sampleLight(vec2 p){
@@ -77,15 +77,28 @@ export function makeLens(renderer,camera,sky,noise){
   if(z<69.){
     vec2 scale=vec2(pixel.x/pixel.y,1.)*.5/max(.01,unproject[1][1])/max(1.7,z);
     vec2 a=vec2(1.,0.);
+    vec3 nearby=vec3(0.);
+    float weightSum=.001;
     for(int i=0;i<6;i++){
      float r=.055+.015*float(i*i);
      vec2 d=a*scale*r;
      float l=visibility(d,z,r),m=visibility(-d,z,r);
      float s=abs(2.*z-zAt(uv0+d)-zAt(uv0-d));
      ao+=(l+m)*smoothstep(.01,r*.85,s);
+     // Short-range diffuse colour bleed from nearby lit surfaces. Reject
+     // depth jumps, bright sky and image borders before accumulating light.
+     if(bounce>.0&&i>=2&&z<32.){
+       vec2 tap=uv0+d;
+       float gap=abs(zAt(tap)-z);
+       float weight=(1.-smoothstep(r,3.*r,gap))*step(.015,min(min(tap.x,tap.y),min(1.-tap.x,1.-tap.y)));
+       nearby+=min(texture2D(frame,tap).rgb,vec3(2.5))*weight;
+       weightSum+=weight;
+     }
      a=mat2(.36236,.93204,-.93204,.36236)*a;
     }
     c*=mix(vec3(1.),vec3(.54,.59,.67),min(1.,ao*.225)*(1.-smoothstep(25.,69.,z)));
+    float shade=1.-smoothstep(.06,.64,dot(c,vec3(.2126,.7152,.0722)));
+    c+=bounce*nearby/max(2.,weightSum)*sqrt(max(c,vec3(0.)))*(.13+.18*min(ao,1.))*shade*(1.-smoothstep(17.,32.,z));
   }
   float shaft=texture2D(glow,uv0).a;
   vec3 light=texture2D(glow,uv0).rgb*4.;
@@ -182,6 +195,7 @@ export function makeLens(renderer,camera,sky,noise){
   const {sun:key,solar}=lighting
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
   u.cloud.value=g.inside?1:g.cloud
+  u.bounce.value=g.options.quality==='high'?1:0
   u.outside.value=g.inside?0:1;u.dusk.value=g.mode===2?1:g.mode===1?.65:0
   u.harvest.value=!g.inside&&!g.options.season&&g.mode!==2?1.-.72*g.cloud:0
   u.mist.value=g.inside?.59:[.91,1.12,.49][g.mode]*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time

@@ -49,3 +49,28 @@ export function paintedRelief(map,wood){
  const field=Float32Array.from({length:n*n},(_,i)=>Math.max(0,(data[4*i]-(wood?190:204))/(wood?65:51)))
  return relief(n,field,{name:wood?'Cedar grain':'Stone and plaster',strength:wood?.73:.55,polish:wood?.34:.23})
 }
+
+// A periodically wrapped four-metre patch of gravel. RG encode the slope,
+// blue is stone colour, alpha is coverage including a narrow contact rim.
+export function gravel(){
+ const n=256,bytes=new Uint8Array(4*n*n)
+ let state=18423
+ const rand=()=>((state=Math.imul(1664525,state)+1013904223|0)>>>0)/4294967296
+ for(let i=0;i<bytes.length;i+=4){bytes[i]=128;bytes[i+1]=128}
+ for(let j=0;j<680;j++){
+  const cx=rand()*n,cz=rand()*n,a=rand()*6.283,s=Math.sin(a),c=Math.cos(a)
+  const r=1.3+4.3*rand()**3,t=r*(.54+.45*rand()),tone=rand()*.63+.35
+  for(let z=Math.floor(cz-r-1);z<=cz+r+1;z++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){
+   const u=((x-cx)*c-(z-cz)*s)/r,v=((x-cx)*s+(z-cz)*c)/t
+   const h=u*u+v*v+.13*u*v-.19*u*u*v
+   if(h>=1.23)continue
+   const k=4*((x&255)+(z&255)*n)
+   const edge=Math.max(0,Math.min(1,(h-.47)*1.72))
+   bytes[k]=128+Math.round((u*c+v*s)*69)
+   bytes[k+1]=128+Math.round((v*c-u*s)*69)
+   bytes[k+2]=Math.round(255*tone*(1-.73*edge))
+   bytes[k+3]=Math.round(255*Math.min(1,(1.23-h)*3))
+  }
+ }
+ return tiled(bytes,n,'Trail gravel · relief and coverage',1)
+}

@@ -237,7 +237,7 @@ function interior(zone){
  roomDetails(world,zone)
  return world
 }
-export function valleyArt(scene,g,hero,halo,party){
+export function valleyArt(scene,g,hero,halo,party,grains){
  const v=g.valley,s=v.state,worlds={},t=g.terrain
  const player=hero.root.getObjectByName('Fur and face')
  const hat=assembly()
@@ -303,7 +303,7 @@ export function valleyArt(scene,g,hero,halo,party){
   wild()
   const time=g.time
   if(!village){
-   village=villageWorld(g,halo)
+   village=villageWorld(g,halo,grains)
    scene.add(village.world)
   }
   village.world.visible=distance(g.p,village.world.position)<147

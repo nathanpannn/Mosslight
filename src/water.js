@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {bridges,river,PI,TAU,V,rng} from './land.js'
 import {makeReflection} from './reflection.js'
+import {villageOrigin} from './villageMap.js'
 import {caustics,waterLight} from './waterLight.js'
 
 // Stream, lake and cascade share the same palette, wind noise and waterline.
@@ -49,7 +50,7 @@ const lakeShader=shared+caustics+`
    float plume=(1.-smoothstep(.0,5.2,abs(reflected.x-35.47)))*shadow;
    water=mix(water,foam,plume*(.16+.29*n.g)*(1.-mirrorOn));
    float wake=distance(player.xz,p);
-   float nearWake=(1.-smoothstep(.78,2.9,wake))*(1.-smoothstep(.5,1.91,abs(player.y)));
+   float nearWake=(1.-smoothstep(.78,2.9,wake))*(1.-smoothstep(.5,1.91,abs(player.y-world.y)));
    float ring=fract(wake*.915-tick*.85+.05*n.b)-.45;
    float sunVisible=1.;
    if(mirrorOn>.5){
@@ -121,7 +122,7 @@ const fallsShader=shared+`
 export function makeWater(scene,terrain,tex){
   const rng01=rng(9762),rnd=(a,b)=>a+(b-a)*rng01(),pick=a=>a[Math.floor(rng01()*a.length)];
   const solids=[],rails=[], u={tick:{value:0},field:{value:tex},player:{value:new V()},night:{value:0},solar:{value:new V()}};
-  let lake,renderMirror;
+  let lake,renderMirror,brook,upper,reflectBrook;
   Object.assign(u,waterLight(scene))
   u.mirrorMap={value:null};u.mirrorOn={value:0};
   u.mirrorVP={value:new T.Matrix4()};u.mirrorPixel={value:new T.Vector2()};
@@ -135,6 +136,22 @@ export function makeWater(scene,terrain,tex){
     const mesh=new T.Mesh(g,m);mesh.name=name;scene.add(mesh);return mesh
   }
   {
+    if(terrain.woodland){
+      // A narrow channel one plateau above the lake. Use the actual bank
+      // profile to place the breaking crests, including the stone ford.
+      const y=villageOrigin.y-.124,p=[],uv=[],idx=[]
+      for(let j=0;j<=12;j++)for(let i=0;i<=108;i++){
+        const x=villageOrigin.x-27+i*.5,z=villageOrigin.z+7+(j-6)*.3125
+        const k=p.length/3
+        p.push(x,y,z)
+        uv.push(Math.min(1.1,(y-terrain.height(x,z))*2.53),1.-Math.min(1,Math.abs(i-54)*.26))
+        if(i&&j)idx.push(k-110,k-1,k,k-110,k,k-109)
+      }
+      upper={...u,planeY:{value:y},mirrorOn:{value:0},mirrorMap:{value:null},
+        mirrorVP:{value:new T.Matrix4()},mirrorPixel:{value:new T.Vector2()}}
+      brook=surface(p,uv,idx,lakeShader,true,'Woodland brook')
+      brook.material.uniforms=upper
+    }
     // Coincident horizontal grid with the land mesh, including its diagonals.
     const p=[],uv=[],id=[],stride=94;
     for(let j=-36;j<=174;j++)for(let i=0;i<stride;i++){
@@ -409,7 +426,14 @@ export function makeWater(scene,terrain,tex){
   }
   function reflect(renderer,world,camera,enabled,high=false){
     u.mirrorOn.value=0;
+    if(upper)upper.mirrorOn.value=0
     if(!enabled||typeof window==='undefined'||!renderer?.isWebGLRenderer||!camera?.isPerspectiveCamera)return;
+    // Share the reflection budget. Only render the nearer visible surface.
+    if(brook&&Math.abs(camera.position.z-villageOrigin.z-7)<30&&Math.abs(camera.position.x-villageOrigin.x)<42){
+      reflectBrook??=makeReflection(brook,upper)
+      reflectBrook(renderer,world,camera,high)
+      if(upper.mirrorOn.value)return
+    }
     if(!renderMirror)renderMirror=makeReflection(lake,u);
     renderMirror(renderer,world,camera,high);
   }

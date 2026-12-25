@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {landscape,villageFloor} from './villageMap.js'
+import {landscape,villageFloor,villageLane,villageOrigin} from './villageMap.js'
 import {longShadows} from './distance.js'
-import {groundRelief} from './relief.js'
+import {groundRelief,gravel} from './relief.js'
 import {caustics,waterLight} from './waterLight.js'
 export const PI=Math.PI, TAU=2*PI, V=T.Vector3, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),mix=(a,b,t)=>a+(b-a)*t
 export function ease(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
@@ -168,15 +168,31 @@ export function drawLand(scene,t,tex){
   zones.push(t.path(x,z),ease(.2,2.75,t.shore(x,z)),ease(.47,1.27,t.slope(x,z)))
  }
  geom.setAttribute('zone',new T.Float32BufferAttribute(zones,3))
+ // Bake the lantern pools onto terrain vertices so even the performance
+ // preset has warm falloff on the path without ten extra dynamic lights.
+ const lightPool=new Float32Array(p.count)
+ for(const side of [-1,1])for(const z of [62,72,82,92,villageOrigin.z-18.7]){
+  const x=villageLane(z)+side*(z>96?2.82:2.618)
+  for(let b=Math.floor(z)-4;b<=z+4;b++)for(let a=Math.floor(x)-4;a<=x+4;a++){
+   const r=(a-x)**2+(b-z)**2
+   const index=(b+extent)*n+a+extent
+   lightPool[index]+=Math.max(0,1-r/18)**3/(1+r*.17)
+  }
+ }
+ geom.setAttribute('lantern',new T.BufferAttribute(lightPool,1))
  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals()
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.98,...groundRelief(noise)})
+ const gravelMap=gravel()
  const player=new V(0,0,48)
  const waterUniforms=waterLight(scene)
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,scene.userData.horizon,waterUniforms)
+  s.uniforms.gravelMap={value:gravelMap}
+  s.fragmentShader='uniform sampler2D gravelMap;\n'+s.fragmentShader
   s.uniforms.landSeason=scene.userData.calendar||{value:0}
   s.uniforms.autumn=scene.userData.autumn||{value:0};s.uniforms.player={value:player};s.uniforms.grains={value:tex}
-  s.vertexShader='attribute vec3 zone;varying vec3 landPos,fields;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlandPos=position;fields=zone;')
+  s.vertexShader='attribute vec3 zone;attribute float lantern;varying float lamplight;varying vec3 landPos,fields;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlandPos=position;fields=zone;lamplight=lantern;')
+  s.fragmentShader='varying float lamplight;\n'+s.fragmentShader
   s.fragmentShader=caustics+longShadows+'uniform float autumn,landSeason;uniform vec3 player;uniform sampler2D grains;varying vec3 landPos,fields;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 d=landPos.xz-player.xz;
    float contact=1.-smoothstep(0.,1.3+abs(player.y-landPos.y)*.3,length(d));
@@ -215,18 +231,26 @@ export function drawLand(scene,t,tex){
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.47,.088)*(.72+.48*large.r),fields.y*(1.-road)*(1.-fields.z)*.6);
    }
    diffuseColor.rgb*=vec3(1.+.032*bands+.062*(flecks-.5))*(1.-.64*contact/(1.+abs(player.y-landPos.y)));
+   vec4 aggregate=texture2D(gravelMap,landPos.xz*.243+soil.rg*.022);
+   float loose=aggregate.a*max(road,fields.z*.62)*(1.-smoothstep(6.,22.,length(landPos-player)));
+   loose*=smoothstep(.23,.61,grit.r+.19*soil.g)*(landSeason==2.?.47:.81);
+   vec3 grainColour=mix(diffuseColor.rgb,vec3(.51,.409,.321),.45);
+   diffuseColor.rgb=mix(diffuseColor.rgb,grainColour*(.21+1.39*aggregate.b),loose);
   `).replace('#include <normal_fragment_maps>',`
    vec3 smoothGround=normal;
    #include <normal_fragment_maps>
    float reliefDetail=(1.-smoothstep(13.,39.,length(landPos-player)))*(.44+.34*road+.25*fields.z);
    if(landSeason==2.)reliefDetail*=.45;
    normal=normalize(mix(smoothGround,normal,reliefDetail));
+   vec2 slope=(aggregate.rg-.502)*loose;
+   normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,.0,slope.y));
   `).replace('#include <opaque_fragment>',`
    if(landPos.y<0. && landPos.x>0. && landPos.x<93. && landPos.z> -36. && landPos.z<174.){
     vec2 waterWave=texture2D(grains,landPos.xz*.026+waterTime*vec2(-.003,.008)).rg-.5;
     float refracted=focusLight(landPos.xz,-landPos.y,waterWave);
     outgoingLight+=vec3(.63,1.07,.85)*refracted*min(1.,.12+length(reflectedLight.directDiffuse)*3.);
    }
+   outgoingLight+=lamplight*vec3(.88,.386,.091)*(.76+.47*grit.r)*sqrt(max(diffuseColor.rgb,vec3(0.)))*(1.-smoothstep(.02,.85,waterPower));
    #include <opaque_fragment>
   `)
  }

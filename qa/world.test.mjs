@@ -14,6 +14,21 @@ import {scenery,magic} from '../src/magic.js'
 // progress and obstacle state. Only the harvesting test animates scene objects.
 const scene=new Scene(),terrain=makeTerrain(),step=1/90
 const places=makePlaces(scene,terrain),water=makeWater(scene,terrain,new Texture())
+test('The village brook has its own reflection height and shares daylight with the lake',()=>{
+ const brook=scene.getObjectByName('Woodland brook'),lake=scene.getObjectByName('Jade water')
+ const u=brook.material.uniforms,v=lake.material.uniforms
+ const {position,uv}=brook.geometry.attributes
+ assert.ok(u.planeY.value>9&&u.planeY.value<terrain.floor(-13,125))
+ for(let i=0;i<position.count;i++)assert.ok(Math.abs(position.getY(i)-u.planeY.value)<.00001)
+ assert.ok(uv.getX(6*109+28)>0&&uv.getX(28)<0)
+ assert.equal(u.tick,v.tick)
+ assert.equal(u.solar,v.solar)
+ assert.notEqual(u.mirrorVP,v.mirrorVP)
+ u.mirrorOn.value=v.mirrorOn.value=1
+ water.reflect(null,scene,null,false)
+ assert.equal(u.mirrorOn.value,0)
+ assert.equal(v.mirrorOn.value,0)
+})
 const foliage=makeFoliage(scene,terrain)
 const solids=places.solids.concat(water.solids,shrineSolids,sleeperSolids,makeHollow(scene,terrain).solids)
 const items=scenery(scene,terrain,foliage.trees,solids)

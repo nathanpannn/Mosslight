@@ -2,23 +2,23 @@ import * as T from 'three'
 
 // Conservative 6 m patches of the *indexed* surface. The lake geometry's
 // original vertex grid also spans dry land, so its bounding box is too broad.
-function waterPatches(geometry) {
+function waterPatches(geometry,y) {
   const pos=geometry.attributes.position, patches=new Map();
   for(const i of geometry.index.array){
     const x=6*Math.floor(pos.getX(i)/6),z=6*Math.floor(pos.getZ(i)/6);
     const key=x*512+z;
     if(!patches.has(key)){
       // Each vertex belongs to cells reaching one metre on either side.
-      patches.set(key,new T.Box3(new T.Vector3(x-1,0,z-1),new T.Vector3(x+6,0,z+6)));
+      patches.set(key,new T.Box3(new T.Vector3(x-1,y,z-1),new T.Vector3(x+6,y,z+6)));
     }
   }
   return [...patches.values()];
 }
 
-// One plane at world Y=0 serves both the lake and the entire meandering creek.
+// Separate horizontal planes for the valley lake and the elevated village brook.
 // The camera and HDR target are only created on the first high-quality draw.
 export function makeReflection(lake,u,pool=false) {
-  const patches=pool?null:waterPatches(lake.geometry);
+  const patches=pool?null:waterPatches(lake.geometry,u.planeY?.value??0);
   const mirror=new T.PerspectiveCamera(),size=new T.Vector2(),normal=new T.Vector3(0,1,0);
   const look=new T.Vector3(),worldToClip=new T.Matrix4(),frustum=new T.Frustum();
   const plane=new T.Plane(),clip=new T.Vector4(),corner=new T.Vector4();
@@ -40,7 +40,7 @@ export function makeReflection(lake,u,pool=false) {
     visible: for(const box of patches){
       if(!frustum.intersectsBox(box))continue;
       for(let i=0;i<4;i++){
-        corner.set(i&1?box.min.x:box.max.x,0,i&2?box.min.z:box.max.z,1).applyMatrix4(vp);
+        corner.set(i&1?box.min.x:box.max.x,box.min.y,i&2?box.min.z:box.max.z,1).applyMatrix4(vp);
         if(corner.w<.01){
           left=bottom=0;right=top=1;break visible;
         }
@@ -67,7 +67,7 @@ export function makeReflection(lake,u,pool=false) {
   function prepare(renderer,camera,high) {
     camera.updateWorldMatrix(true,false);
     mirror.position.setFromMatrixPosition(camera.matrixWorld);
-    const y=pool?u.planeY.value:0;
+    const y=u.planeY?.value??0;
     if(mirror.position.y<y+.045)return false;
     mirror.position.y=2*y-mirror.position.y;
     mirror.up.setFromMatrixColumn(camera.matrixWorld,1).reflect(normal);

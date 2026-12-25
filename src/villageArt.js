@@ -4,9 +4,22 @@ import {figure} from './visitors.js'
 import {rng,distance} from './land.js'
 import {villageOrigin,villageLane} from './villageMap.js'
 import {lots} from './lots.js'
+import {joinery} from './finishes.js'
 const {sin,cos,PI}=Math
 export const wood=0x884126,grain=0xdf9b50,cream=0xffe4a0,ink=0x402e31,fern=0x4b893e,gold=0xffc545
 export const colours=[0xc84932,0x27888a,0xe29b30,0x83527f]
+const amber=new T.Color(2.12,1.05,.21)
+function lantern(a,x,y,z,r){
+ a.ball(amber,x,y,z,r,r*1.48,r)
+ for(const side of [-1,1]){
+  a.cylinder(ink,x,y+side*r*1.39,z,r*.59,r*.23,r*.59)
+  a.cylinder(gold,x,y+side*r*1.16,z,r*.685,r*.102,r*.685)
+ }
+ for(let i=0;i<6;i++){
+  const u=i*PI/3,dx=cos(u)*r,dz=sin(u)*r
+  for(const side of [-1,1])rod(a,wood,[x+dx,y,z+dz],[x+dx*.64,y+side*r*1.14,z+dz*.64],r*.042)
+ }
+}
 export function rod(a,c,from,to,r=.1,end=r){
  const p=new T.Vector3(...from),q=new T.Vector3(...to),dir=q.clone().sub(p)
  const geo=new T.CylinderGeometry(end,r,dir.length(),8)
@@ -26,7 +39,31 @@ function project(p){
   for(const side of [-1,1]){
    box(wood,side*1.94,1.52,1.67,.18,2.72,.19)
    box(wood,side*1.28,1.56,1.69,1.05,1.3,.096)
-   box(0xffbc55,side*1.28,1.56,1.76,.85,1.1,.073)
+   box(amber,side*1.28,1.56,1.76,.85,1.1,.073)
+   box(wood,side*1.28,.881,1.78,1.19,.103,.31)
+   box(wood,side*1.28,2.24,1.78,1.19,.103,.31)
+   // The lane can be approached from any side. Give the rear and both
+   // gable returns their own recessed frames, shutters and stone footings.
+   box(wood,side*1.94,1.52,-1.67,.18,2.72,.19)
+   box(wood,side*2.086,1.51,0,.11,1.31,1.4)
+   box(amber,side*2.15,1.53,0,.033,1.09,1.21)
+   box(ink,side*2.18,1.52,0,.052,.071,1.27)
+   for(const bar of [-1,1]){
+    box(ink,side*2.18,1.52,bar*.207,.06,1.11,.055)
+    box(wood,side*2.144,1.52,bar*.935,.085,1.17,.376)
+    for(let j=-2;j<=2;j++)box(c,side*2.198,1.52+j*.203,bar*.935,.052,.172,.324,0,0,-side*.18)
+   }
+   box(grain,side*2.145,.856,0,.31,.109,1.662)
+   box(wood,side*.924,1.53,-1.704,1.29,1.45,.092)
+   box(amber,side*.924,1.53,-1.764,1.09,1.25,.035)
+   box(ink,side*.924,1.53,-1.79,1.16,.07,.061)
+   box(ink,side*.924,1.53,-1.79,.061,1.26,.061)
+   box(grain,side*.924,.817,-1.763,1.46,.091,.273)
+   for(let j=-3;j<=3;j++){
+    const stone=[0x715f50,0x968469,0x84725e][(j+3)%3]
+    box(stone,j*.627,.234,side*1.814,.604,.41,.113)
+    box(stone,side*2.21,.234,j*.509,.112,.41,.482)
+   }
    box(ink,side*1.28,1.56,1.81,.065,1.09,.066);box(ink,side*1.28,1.57,1.81,.93,.074,.066)
    if(r>=2){
     box(wood,side*1.28,.99,1.88,1.17,.33,.38)
@@ -36,11 +73,28 @@ function project(p){
   for(let j=0;j<12;j++)box(wood,0,2.77+j*.149,0,4.22-j*.337,.164,3.39)
   for(const side of [-1,1]){
    box(c,side*1.26,3.464,0,3.26,.291,4.154,0,0,-side*.642)
-   for(let i=-5;i<=5;i++)box(r===3?gold:ink,side*1.29,3.56,.384*i,3.31,.122,.056,0,0,-side*.642)
+   const roof=new T.Color(c)
+   for(let j=0;j<8;j++){
+    const d=(j-3.5)*.403
+    const x=side*(1.26+d*.801+.105),y=3.464-d*.599+.141
+    for(let i=-4;i<=4;i++){
+     const tint=.79+.25*(.5+.5*sin(j*14.83+i*73.1))
+     box(roof.clone().multiplyScalar(tint),x,y,.46*i,.432,.089,.448,0,0,-side*.579)
+    }
+   }
+   for(const z of [-2.086,2.086])box(r===3?gold:ink,side*1.356,3.586,z,3.47,.202,.129,0,0,-side*.642)
    box(wood,side*2.56,2.494,0,.168,.284,4.25)
   }
   box(ink,0,4.495,0,.349,.24,4.41)
   box(c,0,1.262,1.722,1.035,1.875,.135)
+  box(wood,0,2.259,1.774,1.218,.148,.27)
+  for(const side of [-1,1]){
+   box(wood,side*.545,1.271,1.749,.076,1.91,.184)
+   box(ink,-.397,1.277+.636*side,1.818,.221,.071,.057)
+  }
+  cylinder(ink,0,1.788,1.836,.206,.074,.206,PI/2)
+  cylinder(amber,0,1.788,1.881,.156,.025,.156,PI/2)
+  for(const angle of [0,PI/2])box(wood,0,1.788,1.904,.039,.335,.047,0,0,angle)
   for(let j=-2;j<=2;j++)box(wood,j*.191,1.282,1.793,.02,1.86,.02)
   bud(a,gold,.34,1.19,1.86,.083)
   box(grain,0,.189,1.99,1.345,.31,.659)
@@ -50,7 +104,7 @@ function project(p){
    cylinder(gold,0,3.274,1.8,.325,.115,.325,PI/2)
    for(const k of [-1,1])box(ink,0,3.28,1.899,.06,.704,.055,0,0,k*.78)
   }
-  if(p.guest>=0)for(const side of [-1,1])ball(gold,side*.687,2.13,1.91,.136,.222,.136)
+  if(p.guest>=0)for(const side of [-1,1])lantern(a,side*.687,2.13,1.91,.136)
  }else if(p.kind==='bridge'){
   for(let j=-6;j<=6;j++)box(j%2?grain:wood,0,.084+.132*cos(j*.26),j*.346,3,.18,.33)
   for(let k of [-1,1]){
@@ -99,7 +153,7 @@ function project(p){
   if(p.kind==='lamp')for(let k of [-1,1]){
    cylinder(wood,k*1.94,1.25,0,.095,2.59,.095)
    box(wood,k*1.94,2.465,0,1.456,.111,.128)
-   for(let j=0;j<r;j++)ball(j===1?c:cream,k*1.94-.48+j*.48,2.107,.094,.229,.34,.229)
+   for(let j=0;j<r;j++)lantern(a,k*1.94-.48+j*.48,2.107,.094,.209)
   }
   for(let j=0;j<r*5;j++)petals(a,(j%2?1:-1)*1.68,j*.43-3,.135,c)
  }
@@ -130,19 +184,25 @@ function heart(){
 
 // All village meshes live in the field scene so approaching from any direction
 // uses the same sunlight, weather, camera, terrain and reflections as the valley.
-export function villageWorld(g,halo){
+export function villageWorld(g,halo,grains){
  const t=g.village,{s,v}=t,world=new T.Group(),rand=rng(551)
  world.name='Woodland Village';world.position.copy(villageOrigin)
  const add=(o,x=0,y=0,z=0)=>{world.add(o);o.position.set(x,y,z);return o}
- const banks=assembly()
+ const solid=joinery(grains),veil=joinery(grains,true),banks=assembly(solid)
  for(const sign of [-1,1]){
   banks.cylinder(wood,sign*3.35,2.75,-18.7,.203,5.6,.203)
   banks.cylinder(grain,sign*3.35,.4,-18.7,.353,.77,.353)
-  banks.ball(cream,sign*2.82,4.1,-18.7,.36,.48,.36)
+  lantern(banks,sign*2.82,4.1,-18.7,.33)
+  for(const y of [.782,3.86,4.815,5.469])banks.cylinder(ink,sign*3.35,y,-18.7,.243,.112,.243)
+  rod(banks,wood,[sign*3.35,3.65,-18.7],[sign*2.18,4.94,-18.7],.119)
   banks.cylinder(wood,sign*2.82,4.54,-18.7,.13,.57,.13)
  }
  banks.box(wood,0,4.97,-18.7,8.31,.3,.52)
  banks.box(0x336750,0,5.28,-18.7,8.62,.33,1.19)
+ for(let j=-14;j<=14;j++){
+  const h=5.431+.22*(j/14)**4
+  banks.cylinder(0x294d4b,j*.302,h,-18.7,.146,.679,.146,PI*.5)
+ }
  banks.box(grain,0,4.34,-18.7,4.92,1.12,.26)
  const canvas=document.createElement('canvas')
  canvas.width=768;canvas.height=156
@@ -162,7 +222,9 @@ export function villageWorld(g,halo){
    const x=villageLane(z)+side*2.94,u=x-villageOrigin.x,w=z-villageOrigin.z,y=g.terrain.floor(x,z)-villageOrigin.y
    banks.cylinder(wood,u,y+1.38,w,.09,2.76,.09)
    banks.box(wood,u,y+2.73,w,.97,.101,.16)
-   banks.ball(0xffbb53,u-side*.322,y+2.31,w,.201,.328,.201)
+   lantern(banks,u-side*.322,y+2.31,w,.201)
+   banks.cylinder(ink,u,y+.29,w,.157,.6,.157)
+   banks.cylinder(grain,u,y+.576,w,.168,.065,.168)
   }
  }
  for(let j=0;j<136;j++){
@@ -170,7 +232,14 @@ export function villageWorld(g,halo){
   if(Math.abs(x)<1.45||Math.abs(x-7*Math.round(x/7))<1.41)continue
   for(const k of [-1,1])bud(banks,j%3?0x778671:0xaeb48a,x,-.213,7+k*1.63,.694,.38,.448)
  }
- for(let j=-18;j<=18;j++)banks.box(0xe4bf7b,0,.002,j,2.54,.075,.985,0,.032*sin(j))
+ for(let j=-18;j<=18;j++){
+  const beam=j>=5&&j<=9
+  for(let i=-1;i<=1;i++){
+   const x=.842*i
+   banks.box(beam?0xa96f41:(i+j)%3?0xdab476:0xe6c289,x,.002,j,.832,.075,.977,0,.008*sin(j+i))
+   if(beam||j%3===0)for(const k of [-1,1])banks.cylinder(ink,x+k*.308,.042,j-.372,.024,.012,.024)
+  }
+ }
  for(const l of lots)if(!l.green&&!l.stream){
   for(const sign of [-1,1]){
    banks.cylinder(wood,l.x+sign*2.48,.206,l.z+2.32,.074,.51,.074)
@@ -178,11 +247,6 @@ export function villageWorld(g,halo){
   }
  }
  add(banks.done())
- const water=new T.Mesh(new T.PlaneGeometry(54,3.6),new T.MeshStandardMaterial({color:0x3cabba,roughness:.21}))
- water.rotation.x=-PI*.5;add(water,0,-.124,7)
- const riffle=assembly()
- for(let i=0;i<156;i++)riffle.box(i%3?0xa6e4de:0x6dd6d9,rand()*50-25,0,rand()*2.86-1.43,.12+rand()*.64,.027,.037)
- const ripples=add(riffle.done(),0,-.099,7)
  const oak=add(heart(),0,0,-9)
  const glow=add(new T.Sprite(new T.SpriteMaterial({map:halo,color:0xffab3a,blending:T.AdditiveBlending,depthWrite:false})))
  const cache=new Map(),plots=[],guests=new Map()
@@ -192,8 +256,6 @@ export function villageWorld(g,halo){
  const layers=t.layers.map(factory=>factory({world,add,halo,t,g,oak}))
  // The roof, tree and upper balcony share one wood material with the scenery.
  // Substitute a see-through material on just the obstructing meshes.
- const solid=oak.material,veil=solid.clone()
- veil.transparent=true;veil.opacity=.032;veil.depthWrite=false
  const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
  function refresh(){
   for(const [i,p]of s.plots.entries()){
@@ -216,13 +278,13 @@ export function villageWorld(g,halo){
  }
  let version=-1
  function update(dt,camera){
+  solid.userData.update(g);veil.userData.update(g)
   if(version!==t.revision){refresh();version=t.revision}
   const n=g.time,scale=.31+t.age()*.207
   oak.scale.setScalar(scale)
   glow.position.set(0,3.1*scale,-9+1.36*scale)
   glow.scale.setScalar((2.31+.17*sin(n*2))*scale)
   lights.position.y=.68*sin(n*.63);lights.rotation.y=n*.022
-  ripples.position.x=.79*sin(n*.77)
   const x=g.p.x-villageOrigin.x,z=g.p.z-villageOrigin.z
   const dx=camera.position.x-g.p.x,dz=camera.position.z-g.p.z,len=dx*dx+dz*dz
   function covers(u,w,r,h){

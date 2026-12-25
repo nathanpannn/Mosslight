@@ -1,4 +1,5 @@
-import {inClearing} from './villageMap.js'
+import {inClearing,villageOrigin} from './villageMap.js'
+import {reliefNormal} from './finishes.js'
 import * as T from 'three';
 
 const TAU = Math.PI * 2, { sin, cos, sqrt, max, min } = Math;
@@ -227,6 +228,11 @@ function materials(autumn,calendar={value:1}){
            vec3 pigmentLight=sqrt(max(diffuseColor.rgb,vec3(0.)))*transmission;
            outgoingLight+=directionalLights[0].color*pigmentLight*thin*
              (.022*wrap+forwardLobe*(.039+.101*wrap));
+           // Wax on rolled grass tips and leaf edges gives a narrow, coloured
+           // reflection where the light skims the canopy.
+           float glancing=pow(max(0.,1.-abs(dot(normal,eyeVector))),3.);
+           float sheen=pow(max(0.,dot(normal,normalize(through+eyeVector+vec3(.0001)))),18.);
+           outgoingLight+=thin*(.014+.046*glancing)*sheen*directionalLights[0].color;
           #endif
           #include <opaque_fragment>
         `);
@@ -309,7 +315,7 @@ function materials(autumn,calendar={value:1}){
           `);
           const prefix='varying vec4 brush;\n';
           s.vertexShader=prefix+s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nbrush=vec4(position,uv.y);');
-          s.fragmentShader='uniform sampler2D leafGrain;\n'+prefix+s.fragmentShader.replace('#include <color_fragment>',`
+          s.fragmentShader=reliefNormal+'uniform sampler2D leafGrain;\n'+prefix+s.fragmentShader.replace('#include <color_fragment>',`
             #include <color_fragment>
             vec2 planeA=vec2(brush.x+.58*brush.z,brush.y+.28*brush.z);
             vec2 planeB=vec2(brush.z-.62*brush.x,brush.y-.43*brush.x);
@@ -322,7 +328,17 @@ function materials(autumn,calendar={value:1}){
               float grooves=.5+.5*cos(grain+sin(grain*.54+brush.y*.73)*1.72);
               splotch+=.052-.21*grooves*grooves*grooves;
             }
-            diffuseColor.rgb*=1.+splotch*vec3(1.13,.94,.73);
+            float nearDetail=1.-smoothstep(9.,34.,vViewPosition.z);
+            float chip=texture2D(leafGrain,planeB*vec2(.91,.7)+paint*.014).r;
+            float bark=1.-smoothstep(.05,.41,brush.w);
+            float moss=bark*(1.-smoothstep(.11,1.28,brush.y))*smoothstep(.35,.64,.69*paint+.31*chip);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.103,.158,.036)*(.59+chip),moss*.79);
+            splotch+=nearDetail*(chip-.43)*.43;
+            diffuseColor.rgb*=max(vec3(.28),1.+splotch*vec3(1.13,.94,.73));
+            float ridged=nearDetail*splotch*mix(.016,.04,bark);
+          `).replace('#include <normal_fragment_maps>',`
+            #include <normal_fragment_maps>
+            normal=reliefNormal(vViewPosition,normal,ridged);
           `);
         }
       }
@@ -477,7 +493,7 @@ function crown(batch,rand,detail,kind,x,y,z,rx,ry,rz,shade=1,flex=1) {
     const dy=sin(Math.PI*(j/lm-.5)),u=sqrt(max(0,1-dy*dy)),a=TAU*k/am+phase+j*.23;
     const dx=cos(a),dz=sin(a),radius=shape(a,dy)*u;
     const px=x+dx*rx*radius,py=y+(dy+.21*u*sin(3*a+phase)+.087*u*sin(7*a-1.51))*ry,pz=z+dz*rz*radius;
-    const size=min(rx,rz)*(isBush?.48+rand()*.31:detail?.21+rand()*.24:.42+rand()*.26);
+    const size=min(rx,rz)*(isBush?.48+rand()*.31:detail?.32+rand()*.30:.42+rand()*.26);
     const light=tint(pigment(.52+dy*.44+(rand()-.5)*.256),shade*(.88+rand()*.34));
     const rise=.47*dy+(rand()-.55)*.94;
     leafSpray(batch,px,py,pz,a+(rand()-.5)*1.26,size,rise,light,bend,(rand()-.5)*1.49);
@@ -782,7 +798,25 @@ function meadowTiles(scene,t,m) {
     const n=22;
     for(let id=0;id<n*n;id++){
       const x=x0+((id%n)+r())*tileSize/n,z=z0+(Math.floor(id/n)+r())*tileSize/n;
-      if(inClearing(x,z)||x*x+z*z>159*159||t.wet(x,z)||Math.hypot(x+10,z+112)<6.8)continue;
+      if(inClearing(x,z)){
+        // Keep the central walk, ford, bridge sockets, plots and festival
+        // corners clear. Use the meadow batches for the unmown verges.
+        const u=x-villageOrigin.x,w=z-villageOrigin.z;
+        const dx=Math.abs(u-7*Math.round(u/7)),dz=Math.abs(w-7*Math.round(w/7));
+        if(Math.abs(u)<1.73||Math.abs(w-7)<1.81||Math.abs(u)>23.4&&Math.abs(w)>16.4)continue;
+        const bank=Math.abs(w-7)<2.68&&dx>1.82;
+        if(!bank&&dx<2.76&&dz<2.46)continue;
+        const patch=noise(x*.43,z*.43),tall=bank||patch>.58;
+        const scale=(bank?.86:tall?.56:.29)*(.71+edge()*.56);
+        const y=t.height(x,z);
+        add(0,x,y-.011,z,edge()*TAU,scale,c.setRGB(.78,.94,.72));
+        if(tall&&edge()<.27){
+          const colour=flowerColors[(Math.floor(patch*13)+Math.floor(edge()*3))%flowerColors.length];
+          add(bank?2:1,x,y-.015,z,edge()*TAU,.46+edge()*.35,colour);
+        }
+        continue;
+      }
+      if(x*x+z*z>159*159||t.wet(x,z)||Math.hypot(x+10,z+112)<6.8)continue;
       const trail=t.path(x,z);
       if(trail>.04&&trail<.41&&edge()<.62&&(!t.shore||t.shore(x,z)>1.4)&&(!t.deck||t.deck(x,z)<-99)){
         const colour=c.setRGB(.95+edge()*.31,.81+edge()*.23,.61);

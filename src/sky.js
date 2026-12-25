@@ -98,7 +98,20 @@ export function makeSky(scene,tex){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals()
   const rock=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
   rock.onBeforeCompile=s=>{
-   s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`
+   s.uniforms.ridgeNoise={value:tex}
+   s.uniforms.coldSeason=scene.userData.calendar||{value:1}
+   s.vertexShader='varying vec3 highland;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhighland=position;')
+   s.fragmentShader='varying vec3 highland; uniform sampler2D ridgeNoise;uniform float coldSeason;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec2 ridgeUV=(highland.xz+vec2(.27,.38)*highland.y)*.003;
+    vec3 crest=texture2D(ridgeNoise,ridgeUV).rgb;
+    float ledge=texture2D(ridgeNoise,ridgeUV*3.1+crest.rg*.012).r;
+    float gorge=smoothstep(.2,.69,crest.r*.66+ledge*.34);
+    diffuseColor.rgb*=mix(vec3(.51,.62,.75),vec3(1.22,1.16,1.12),gorge);
+    float snowLine=coldSeason==2.?34.:71.;
+    float snow=smoothstep(snowLine,snowLine+9.,highland.y+crest.g*13.-gorge*26.+ledge*8.);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.84,.91)*(.68+.48*ledge),snow);
+   `).replace('#include <fog_fragment>',`
     float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.6);
     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
    `)

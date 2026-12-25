@@ -97,7 +97,10 @@ export function boot(qa=false){
      vec3 coatLight=mat3(viewMatrix)*sunVector;
      float edge=pow(grazing,3.1);
      float back=pow(max(0.,dot(-normalize(vViewPosition),coatLight)),3.);
-     outgoingLight+=sunTint*edge*(.096+.61*facing*facing+.33*back);
+     float fiber=clamp(texture2D(map,vMapUv).g*2.8,0.,1.);
+     float sheen=pow(max(0.,dot(normal,normalize(coatLight+normalize(vViewPosition)+vec3(.0001)))),6.);
+     outgoingLight+=sunTint*(edge*(.071+.54*facing*facing+.27*back)*(.79+.41*fiber)
+       +sheen*fiber*sqrt(max(diffuseColor.rgb,vec3(.0)))*.206);
      outgoingLight+=sunTint*sqrt(max(diffuseColor.rgb,vec3(.0)))*vec3(1.,.76,.49)*back*grazing*.28;
      #include <opaque_fragment>`)
    }
@@ -117,7 +120,7 @@ export function boot(qa=false){
   g.farm.save()
  }
  makeValleyUI(g)
- const guests=valleyArt(scene,g,hero,halo,party)
+ const guests=valleyArt(scene,g,hero,halo,party,tex)
  const satchel=makeSatchel(g,hero,presence)
  const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
  const ui=makeHud(hud,g),lens=makeLens(renderer,camera,sky,tex)
