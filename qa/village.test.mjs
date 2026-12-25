@@ -4,6 +4,22 @@ import {makeValley} from '../src/valley.js'
 import {makeVillage,validVillage,lots} from '../src/village.js'
 import {stories} from '../src/stories.js'
 import {Vector3} from 'three'
+test('Residents visit built projects across the ford and return on clear lanes',()=>{
+ const {v,build,change,tick,neighbours,s,blocked}=start()
+ v.state.steps[0]=stories[0].length
+ assert.ok(build(0,'home')&&change(0,'invite',0)&&build(34,'garden'))
+ assert.equal(neighbours.at(0).label,'Cottage A1')
+ let crossed=false
+ for(let k=0;k<240;k++){
+  const p=neighbours.at(0)
+  assert.ok(!blocked(p.x,p.z))
+  if(p.z>6&&p.z<8){assert.ok(Math.abs(p.x)<1.31);crossed=true}
+  if(k===99)assert.match(neighbours.today(),/Wild garden G5/)
+  tick(.5)
+ }
+ assert.ok(crossed);assert.equal(neighbours.at(0).label,'Cottage A1')
+ assert.equal(s.clock,120)
+})
 function start(){
  const records=new Map()
  const store={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)}

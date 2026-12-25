@@ -34,6 +34,7 @@ export function villageMenu(g,{render,heading,close,action}){
   show(from<0?'Your village':'Choose a new plot', (from<0?t.guide.banner(ctx):'')+'<p>'+(from>=0?'Select an empty plot of the same type.':!t.list().length?
    'Start with a cottage. Pick a green + to build, or a blue square for a bridge.':
    'Pick a plot to build, improve or move it. The central lane and stone ford stay open.')+'</p>'+map(from)+
+   (from<0&&t.homes().length?card('Village day '+(t.neighbours.day()+1),t.neighbours.today(),row(btn('friends','See requests'))):'')+
    '<p>Need timber? Chop trees in the valley and collect the logs. Wood is shared with your farm.</p>')
  }
  function plot(i){

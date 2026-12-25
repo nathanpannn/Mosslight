@@ -1,4 +1,5 @@
 import {people,resources} from './stories.js'
+import {villageDay} from './routines.js'
 const wishes=[
  [['Welcome the bathers','herb'],['Prepare warm towels','cloth'],['Serve a cold traveller','tea']],
  [['Set the table for two','fruit'],['Weave a cushion','thread'],['Stock the little pantry','fish']],
@@ -22,7 +23,19 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
  const bond=i=>level(i)===10
  const birthday=i=>day()%6===i
  const task=i=>wishes[i][(day()+i)%3]
- const info=i=>people[i].routine[(g.mode+day())%3]
+ const at=villageDay(t)
+ const info=i=>{
+  const route=at(i)
+  return route?route.label+' · '+(route.moving?'On the village lanes':people[i].routine[(g.mode+day())%3]):'Away from the village'
+ }
+ function today(){
+  const residents=people.filter(p=>home(p.i)>=0)
+  if(!residents.length)return 'Invite a friend to a cottage. Residents visit village projects and walk home each evening.'
+  const tasks=residents.filter(p=>data[p.i].helped!==day()).length
+  const birthdayFriend=residents.find(p=>birthday(p.i))
+  return (birthdayFriend?birthdayFriend.name+'’s birthday · ':'')+(tasks?tasks+' open request'+(tasks===1?'':'s'):'All requests filled')+
+   ' · '+residents.map(p=>p.name+' — '+at(p.i).label).join(' · ')
+ }
  function help(i,kind){
   if(!people[i]||home(i)<0||!v.done(i))return false
   const d=data[i],before=level(i),key=kind==='gift'?'given':kind==='task'?'helped':'party'
@@ -46,7 +59,7 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
   if(op!=='friends'&&op!=='friend')return false
   const i=Number(a)
   if(op==='friends'){
-   show('Neighbours','<p>Village day '+(day()+1)+' · '+people[day()%6].name+'’s birthday · '+Math.ceil(dayLength-s.clock%dayLength)+'s until tomorrow. Time moves while you play.</p>'+
+   show('Neighbours',card('Today in the village',today())+'<p>Day '+(day()+1)+' · '+Math.ceil(dayLength-s.clock%dayLength)+'s until tomorrow. Time moves while you play.</p>'+
     people.map(({i,name})=>card(name+' · '+level(i)+'/10'+(birthday(i)?' ✦':''),
      home(i)>=0?info(i):!v.done(i)?'Complete this story to invite them.':'Choose a cottage on the plan to invite them.',
      row(btn('friend:'+i,'Spend time',home(i)<0),home(i)>=0?btn('go:'+home(i),'Visit cottage'):'',bond(i)?keepsakes[i]:''))).join(''),'friends')
@@ -57,6 +70,7 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
   const p=people[i],d=data[i],[request,item]=task(i)
   const offer=(key,type,used)=>btn('friend:'+i+':'+type,used?'Done today':(type==='gift'?'Give ':'Bring ')+resources[key]+' ('+v.count(key)+')',used||!v.count(key))
   show(p.name+' · '+level(i)+'/10','<p>'+('♥'.repeat(level(i))+'♡'.repeat(10-level(i)))+' · '+info(i)+'</p>'+
+   card('A day together','Today’s walk · '+at(i).visit+'. Help with a project to light the porch lanterns for the day.')+
    (birthday(i)?card('A birthday picnic','Sit together under the Heart Tree.',row(primary('friend:'+i+':celebrate',d.party===day()?'Celebrated':'Share cake',d.party===day()))):'')+
    card('Favourite gift',resources[p.gift]+' · 2 friendship points',row(offer(p.gift,'gift',d.given===day())))+
    card(request,'Today’s request · 1 friendship point and 3 coins',row(offer(item,'task',d.helped===day())))+
@@ -64,5 +78,5 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
     row(btn('friends','All friends'),btn('plot:'+home(i),'Manage cottage'))),'friends')
   return true
  }
- return {level,bond,day,task,help,info,targets,menu,points:()=>data.reduce((n,d)=>n+Math.floor(d.xp/4),0)}
+ return {level,bond,day,task,help,info,today,at,targets,menu,points:()=>data.reduce((n,d)=>n+Math.floor(d.xp/4),0)}
 }}

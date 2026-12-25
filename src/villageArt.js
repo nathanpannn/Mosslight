@@ -254,6 +254,13 @@ export function villageWorld(g,halo,grains){
  particles.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from({length:360*3},(_,i)=>i%3===1?rand()*11:rand()*52-26),3))
  const lights=add(new T.Points(particles,new T.PointsMaterial({map:halo,color:0xffff96,transparent:true,size:.26,blending:T.AdditiveBlending,depthWrite:false})))
  const layers=t.layers.map(factory=>factory({world,add,halo,t,g,oak}))
+ const welcome=assembly(solid),lightsByDoor=new Map()
+ for(const sign of [-1,1]){
+  lantern(welcome,sign*1.92,2.14,2.03,.21)
+  welcome.cylinder(ink,sign*1.92,2.58,2.03,.025,.38,.025)
+  for(let k=0;k<5;k++)petals(welcome,sign*(.92+k*.19),1.94,.97+.06*cos(k),k%2?0xffae49:0xf15463,.12)
+ }
+ const porch=welcome.done()
  // The roof, tree and upper balcony share one wood material with the scenery.
  // Substitute a see-through material on just the obstructing meshes.
  const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
@@ -268,11 +275,14 @@ export function villageWorld(g,halo,grains){
    const o=plots[i]=add(cache.get(key).clone(),lots[i].x,0,lots[i].z);o.name=key
   }
   for(const o of guests.values())o.visible=false
+  for(const o of lightsByDoor.values())o.visible=false
   t.residents=[]
   for(const [i,p]of s.plots.entries())if(p&&p.guest>=0){
    const id=p.guest
    if(!guests.has(id))guests.set(id,add(figure(id)))
    const o=guests.get(id);o.visible=true
+   if(!lightsByDoor.has(id))lightsByDoor.set(id,add(porch.clone()))
+   lightsByDoor.get(id).position.set(lots[i].x,0,lots[i].z)
    t.residents.push({i,id,root:o,position:o.position})
   }
  }
@@ -300,9 +310,12 @@ export function villageWorld(g,halo,grains){
    o.material=tall&&covers(l.x,l.z,3.06,4.95)?veil:solid
   }
   for(const r of t.residents){
-   const h=lots[r.i],routine=(g.mode+t.neighbours.day()+r.id)%3,k=r.id+n*[.62,.32,.9][routine]
-   r.position.set(h.x+sin(k)*[1.99,.38,1.5][routine],.037+.057*Math.abs(sin(n*6+r.id)),h.z+2.68)
-   r.root.rotation.y=distance(r.position,v.pos)<3?Math.atan2(v.pos.x-r.position.x,v.pos.z-r.position.z):cos(k)*1.38
+   const trip=t.neighbours.at(r.id)
+   r.position.set(trip.x,.037+(trip.moving?.076:.013)*Math.abs(sin(n*(trip.moving?7:2)+r.id)),trip.z)
+   const facing=trip.moving?trip.yaw:distance(r.position,v.pos)<3?Math.atan2(v.pos.x-trip.x,v.pos.z-trip.z):cos(n*.45+r.id)*.63
+   const gap=facing-r.root.rotation.y
+   r.root.rotation.y+=Math.atan2(sin(gap),cos(gap))*(1-Math.exp(-dt*9))
+   lightsByDoor.get(r.id).visible=s.neighbours[r.id].helped===t.neighbours.day()
   }
   for(const layer of layers)layer(dt,camera)
  }
