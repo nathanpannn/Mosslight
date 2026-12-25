@@ -34,6 +34,7 @@ export function makeValleyUI(g){
   clearInterval(timer);d.close();g.panel='';g.keys.clear();seq=[];act=null
  }
  function open(k='book',sub='plan'){
+  if(k.startsWith('wild:'))return g.village.forest.observe(+k.slice(5))
   if(document.pointerLockElement)document.exitPointerLock()
   g.keys.clear();g.panel='valley';g.greeting=null
   if(!d.open)d.showModal()

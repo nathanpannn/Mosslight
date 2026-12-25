@@ -92,7 +92,7 @@ export function makeValley(g,store){
    const score=d-(q===priority?1.2:0)-(q===v.arrived&&g.time<v.arriveUntil?4:0)
    if(score<rank){rank=score;win=q}
   }
-  return win
+  return win||g.village?.forest.near()
  }
  function count(k){return k==='wood'?g.farm.wood:k==='fruit'?g.farm.fruit.reduce((a,b)=>a+b,0):bag[k]}
  const missing=cost=>Object.keys(cost||{}).find(k=>count(k)<cost[k])
@@ -222,6 +222,7 @@ export function makeValley(g,store){
   }
  }
  function blocked(x,z){
+  if(g.village?.forest.room())return Math.hypot(x,z)>6.94
   if(v.zone==='village')return g.village.blocked(x,z)
   const hit=(u,w,rx,rz)=>Math.abs(x-u)<rx&&Math.abs(z-w)<rz
   if(v.zone==='castle'){
@@ -325,7 +326,7 @@ export function makeValley(g,store){
    q.x=dest.x;q.z=dest.z;q.y=dest.y
   }
  }
- Object.assign(v,{sync,blocked,buildings,peopleKeys,zones,unlocked,company,setCompany,step,done,ready,track,goal,near,visit,go,enter,leave,land,fly,move,tick,save,friends,count,missing,pay,gift,complete})
+ Object.assign(v,{safe,sync,blocked,buildings,peopleKeys,zones,unlocked,company,setCompany,step,done,ready,track,goal,near,visit,go,enter,leave,land,fly,move,tick,save,friends,count,missing,pay,gift,complete})
  tick(0)
  return v
 }

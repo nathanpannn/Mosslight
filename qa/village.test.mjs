@@ -51,6 +51,26 @@ test('Friendships require a resident and cannot repeat a gift or a birthday on r
  assert.ok(re.neighbours.bond(0)&&!re.neighbours.help(0,'gift'))
  assert.equal(g.valley.bag.tea,21)
 })
+test('Conditions, four sightings, daily samples, sky travel and safe exits',()=>{
+ const {g,v,forest:f,s,tick}=start()
+ assert.ok(!f.visible(0)&&!f.visible(1)&&!f.visible(3)&&!f.visible(5))
+ g.cloud=.7;g.mode=2;g.options.season=3;g.wet=.4
+ assert.ok(!f.observe(0))
+ for(const i of [0,1,2,3]){
+  assert.ok(f.visible(i)&&v.go(f.sites[i])&&f.observe(i))
+  const coins=v.bag.coin
+  assert.ok(f.observe(i));assert.equal(v.bag.coin,coins)
+ }
+ assert.ok(f.visible(5)&&v.go(f.sites[5])&&f.observe(5))
+ assert.equal(v.zone,'isle');assert.ok(v.blocked(7,0))
+ v.pos.set(3,0,-2)
+ assert.ok(f.observe(7)&&v.leave())
+ assert.ok(v.go(f.sites[4])&&f.observe(4))
+ v.pos.set(-3,0,-2);assert.ok(f.observe(6)&&f.observe(6))
+ assert.equal(s.forest.quartz,1)
+ tick(120);f.observe(6);assert.equal(s.forest.quartz,2)
+ assert.ok(validVillage(s));assert.equal(s.forest.seen,255)
+})
 test('Starter logs, refunds, survival of the ford and older village saves',()=>{
  const {g,v,load,change,build,s,blocked,score}=start()
  assert.equal(g.farm.wood,12)

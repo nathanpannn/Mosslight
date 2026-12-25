@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fieldLife,hideaway} from './forestArt.js'
 import {villageWorld} from './villageArt.js'
 import {assembly} from './magic.js'
 import {figure,wings,dragon} from './visitors.js'
@@ -293,8 +294,10 @@ export function valleyArt(scene,g,hero,halo,party){
  addVisitors(scene,'')
  const guests=v.peopleKeys.map((_,i)=>place(scene,figure(i,i===3),-10+Math.sin(i*1.047)*6,58,-105+Math.cos(i*1.047)*3))
  const obj=new T.Object3D()
+ const wild=fieldLife(g,scene,halo)
  let started=0,festivalNo=-1
  function update(){
+  wild()
   const time=g.time
   for(const q of Object.values(v.points)){
    if(q.area||!q.root)continue
@@ -353,12 +356,12 @@ export function valleyArt(scene,g,hero,halo,party){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='village'){
-   const place=worlds.village??=villageWorld(g,halo)
+  if(zone==='village'||g.village.forest.room()){
+   const place=worlds[zone]??=zone==='village'?villageWorld(g,halo):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(1);hero.root.position.copy(v.pos)
-   hero.root.position.y=Math.abs(v.pos.z-7)<1.68&&Math.abs(v.pos.x)>2?.29:.04
+   hero.root.position.y=zone==='village'&&Math.abs(v.pos.z-7)<1.68&&Math.abs(v.pos.x)>2?.29:.04
    hero.root.rotation.y=g.heading;g.vy=0;hero.update(dt,g);wear()
    place.update(dt,camera);party.local(dt,camera,true);return
   }
