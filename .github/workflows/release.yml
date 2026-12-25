@@ -1,0 +1,69 @@
+name: Publish Mosslight
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'qa/captures/**'
+  workflow_dispatch:
+
+# Let a publication finish. During a burst of pushes the newest pending build wins.
+concurrency:
+  group: mosslight-releases
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Preserve the checked-in line endings on Windows
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Choose the next alpha from the existing tags
+        id: plan
+        run: node release/plan.mjs
+      - name: Install locked dependencies
+        if: steps.plan.outputs.version
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run desktop, mobile and release tests
+        if: steps.plan.outputs.version
+        run: npm test
+      - name: Build both offline games
+        if: steps.plan.outputs.version
+        run: npm run build
+      - name: Compile the Windows app with the pinned WebView2 SDK
+        if: steps.plan.outputs.version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          $env:NUGET_PACKAGES = Join-Path $env:RUNNER_TEMP 'sdk'
+          $package = Join-Path $env:RUNNER_TEMP 'webview2.nupkg'
+          $sdk = '1.0.4370.26'
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$sdk/microsoft.web.webview2.$sdk.nupkg" -OutFile $package -MaximumRetryCount 3
+          if ((Get-FileHash $package).Hash -ne '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4') {
+            throw 'Unexpected WebView2 SDK checksum'
+          }
+          [IO.Compression.ZipFile]::ExtractToDirectory($package, "$env:NUGET_PACKAGES/microsoft.web.webview2/$sdk")
+          .\desktop\build.cmd $env:VERSION
+          if ($LASTEXITCODE) { throw 'Windows build failed' }
+          $app = Get-Item "desktop/out/Mosslight-v$env:VERSION-alpha-win-x64.exe"
+          if ($app.VersionInfo.ProductVersion -ne "$env:VERSION-alpha") { throw 'Wrong Windows version' }
+      - name: Verify bundles, upload a draft and publish all three files together
+        if: steps.plan.outputs.version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node release/publish.mjs

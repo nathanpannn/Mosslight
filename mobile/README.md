@@ -1,6 +1,6 @@
 # Mosslight on a phone
 
-[Play in your browser](https://nathanpannn.github.io/Mosslight/) · [Download the offline HTML](https://github.com/nathanpannn/Mosslight/releases/download/v0.2.0-alpha/Mosslight-Mobile.html)
+[Play in your browser](https://nathanpannn.github.io/Mosslight/) · [Get Mosslight-Mobile.html from the newest release](https://github.com/nathanpannn/Mosslight/releases)
 
 Use a WebGL 2 browser. If opening a downloaded file shows a document preview, use the play link. The game works in portrait and landscape. The first tap enables sound.
 

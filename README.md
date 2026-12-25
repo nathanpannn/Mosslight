@@ -1,6 +1,8 @@
 # Mosslight · The Living Valley
 
-[Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Get v0.2.0-alpha](https://github.com/nathanpannn/Mosslight/releases/tag/v0.2.0-alpha) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
+[Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Download the newest alpha](https://github.com/nathanpannn/Mosslight/releases) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
+
+The newest release has three downloads. Choose the **win-x64.exe** app for Windows, **Mosslight.html** for desktop browsers or **Mosslight-Mobile.html** for touch controls. Reopen the play link for the current online game. Downloaded copies stay at their original version.
 
 On a phone, tap **Stories** to visit a new friend or **Items** for the inventory, crafting, farm plots, barber and Acorn Shop. Drag the paw stick to walk and swipe the scenery to look around. Open **Settings → Graphics → Ultra** for adaptive resolution. Progress stays in the current browser or app profile.
 
@@ -140,3 +142,11 @@ The models were built procedurally using the supplied character, house and lands
 Use Node.js 22 or newer. Run `npm ci`, then `npm test` and `npm run build`. For a local WebGL review, run `node build.mjs --qa` followed by `node qa/server.mjs`. Open `http://127.0.0.1:47027/` for the test route or `http://127.0.0.1:47027/play` for the release. The test route refreshes the named files under `qa/captures`. Use `node qa/server.mjs --garden` for a separate set in `qa/garden`. Run `node qa/server.mjs --woodland` and open `http://127.0.0.1:47030/` to refresh the placement and interface review in `qa/woodland`. Use `node qa/server.mjs --valley` on port 47031 for the story and companion review under `qa/valley`. Use `node qa/server.mjs --shop` on port 47032 for the full route including shop and wardrobe checks under `qa/shop`. Stop the test server after the review.
 
 [Gallery](Gallery.html) · [Review notes](QA.md) · [Automated tests](qa/test-results.txt) · [Mobile build and playtests](mobile/README.md#build-and-review)
+
+## Automatic releases
+
+[Publish Mosslight](https://github.com/nathanpannn/Mosslight/actions/workflows/release.yml) runs on pushes to `main` except changes limited to Markdown or review captures. It tests the game, rebuilds the two offline pages and packages the desktop page inside the Windows app. All three files must pass upload checks before the alpha becomes public. Only the newest pending build runs after a burst of pushes. Use **Run workflow** on `main` to retry a failed build. An already released commit is skipped.
+
+The first version in a series comes from [desktop/version.txt](desktop/version.txt). The workflow increments the patch number from existing alpha tags. To start a new series, raise the number in that file and optionally add release notes in `release/0.4.0.md` for a version such as 0.4.0.
+
+GitHub Pages still serves `docs/index.html` from `main`. Include both generated HTML files when pushing gameplay changes so the play link and checked-in desktop game stay in sync with the downloads.

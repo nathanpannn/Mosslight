@@ -15,10 +15,15 @@ if /i not "%VSCMD_ARG_TGT_ARCH%"=="x64" (
   goto fail
 )
 if not exist out mkdir out
+set /p "GAME_VERSION="<version.txt
+if not "%~1"=="" set "GAME_VERSION=%~1"
+>out\version.h echo #define VERSION_NUMBERS %GAME_VERSION:.=,%,0
+>>out\version.h echo #define VERSION_TEXT "%GAME_VERSION%-alpha"
+>>out\version.h echo #define NOTICES_TITLE "Mosslight %GAME_VERSION%-alpha  -  WebView2 SDK notices"
 rc.exe /nologo /I "%SDK%" /fo out\Mosslight.res Mosslight.rc || goto fail
 cl.exe /nologo /W4 /O2 /MT /EHsc /std:c++17 /utf-8 /DUNICODE /D_UNICODE ^
   /I "%SDK%\build\native\include" main.cpp /Foout\main.obj ^
-  /Feout\Mosslight-v0.2.0-alpha-win-x64.exe out\Mosslight.res ^
+  /Feout\Mosslight-v%GAME_VERSION%-alpha-win-x64.exe out\Mosslight.res ^
   "%SDK%\build\native\x64\WebView2LoaderStatic.lib" ^
   /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF /DYNAMICBASE /NXCOMPAT ^
   user32.lib gdi32.lib shlwapi.lib ole32.lib oleaut32.lib shell32.lib advapi32.lib version.lib || goto fail
