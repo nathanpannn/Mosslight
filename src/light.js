@@ -26,7 +26,7 @@ export function makeLens(renderer,camera,sky,noise){
   vec3 c=texture2D(frame,p).rgb;
   float energy=max(c.r,max(c.g,c.b));
   // Soft knee preserves glowing lantern edges without veiling white paint.
-  return min(c,vec3(6.))*smoothstep(.81,1.74,energy)*(1.+.72*smoothstep(1.72,3.9,energy));
+  return min(c,vec3(6.))*smoothstep(.94,1.97,energy)*(1.+.67*smoothstep(1.72,3.9,energy));
  }`
  const vertexShader='varying vec2 uv0; void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}'
  function pass(shader){return new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,fragmentShader:common+shader})}
@@ -67,8 +67,7 @@ export function makeLens(renderer,camera,sky,noise){
   gl_FragColor=vec4(l/16.,scatter());
  }`)
  const finish=pass(`
- float visibility(vec2 d,float z,float r){
-   float h=z-zAt(uv0+d);
+ float visibility(float h,float z,float r){
    return clamp((h-.0038*z)/r,0.,1.)*(1.-smoothstep(r,r*3.5,h));
  }
  void main(){
@@ -82,23 +81,28 @@ export function makeLens(renderer,camera,sky,noise){
     for(int i=0;i<6;i++){
      float r=.055+.015*float(i*i);
      vec2 d=a*scale*r;
-     float l=visibility(d,z,r),m=visibility(-d,z,r);
-     float s=abs(2.*z-zAt(uv0+d)-zAt(uv0-d));
+     float leftGap=z-zAt(uv0+d),rightGap=z-zAt(uv0-d);
+     float l=visibility(leftGap,z,r),m=visibility(rightGap,z,r);
+     float s=abs(leftGap+rightGap);
      ao+=(l+m)*smoothstep(.01,r*.85,s);
      // Short-range diffuse colour bleed from nearby lit surfaces. Reject
      // depth jumps, bright sky and image borders before accumulating light.
      if(bounce>.0&&i>=2&&z<32.){
-       vec2 tap=uv0+d;
-       float gap=abs(zAt(tap)-z);
+       for(int side=0;side<2;side++){
+       vec2 tap=side==0?uv0+d:uv0-d;
+       float gap=abs(side==0?leftGap:rightGap);
        float weight=(1.-smoothstep(r,3.*r,gap))*step(.015,min(min(tap.x,tap.y),min(1.-tap.x,1.-tap.y)));
-       nearby+=min(texture2D(frame,tap).rgb,vec3(2.5))*weight;
+       // A coplanar surface receiving the same light contributes very little.
+       weight*=.14+.86*smoothstep(.04,.86,s/r);
+       nearby+=clamp(texture2D(frame,tap).rgb-c*.64,vec3(0.),vec3(1.9))*weight;
        weightSum+=weight;
+       }
      }
      a=mat2(.36236,.93204,-.93204,.36236)*a;
     }
-    c*=mix(vec3(1.),vec3(.54,.59,.67),min(1.,ao*.225)*(1.-smoothstep(25.,69.,z)));
+    c*=mix(vec3(1.),vec3(.47,.53,.62),min(1.,ao*.238)*(1.-smoothstep(25.,69.,z)));
     float shade=1.-smoothstep(.06,.64,dot(c,vec3(.2126,.7152,.0722)));
-    c+=bounce*nearby/max(2.,weightSum)*sqrt(max(c,vec3(0.)))*(.13+.18*min(ao,1.))*shade*(1.-smoothstep(17.,32.,z));
+    c+=bounce*nearby/max(3.,weightSum)*sqrt(max(c,vec3(0.)))*(.17+.25*min(ao,1.))*shade*(1.-smoothstep(17.,32.,z));
   }
   float shaft=texture2D(glow,uv0).a;
   vec3 light=texture2D(glow,uv0).rgb*4.;
@@ -125,7 +129,7 @@ export function makeLens(renderer,camera,sky,noise){
     }
     c=sum/total;
   }
-  c+=light*(.0054+.0012*dusk);
+  c+=light*(.0041+.0015*dusk);
   float travel=smoothstep(2.,26.,z);
   vec3 mistTint=mix(lightTint,vec3(.46,.68,.86),cloud*.57*outside);
   float scatterAmount=1.-exp(-shaft*mix(.31,1.16,travel));
@@ -150,7 +154,7 @@ export function makeLens(renderer,camera,sky,noise){
     c+=vis*vec3(.12,.06,.034)*(1.-smoothstep(.023,.035,length(ghost)));
   }
   // Let warm near light fall away to a cooler, height-dependent veil.
-  if(harvest>.01 && z<490.){
+  if(outside>.5 && z>19. && z<490.){
     vec3 ray=mat3(worldFromView)*(unproject*vec4(uv0*2.-1.,1.,1.)).xyz;
     vec3 world=worldFromView[3].xyz+ray*z;
     float nearGround=1.-smoothstep(6.,31.,world.y);
@@ -158,9 +162,10 @@ export function makeLens(renderer,camera,sky,noise){
     float mistLine=nearGround*smoothstep(28.,126.,z)*smoothstep(.28,.81,drift)*mix(.4,.11,smoothstep(20.,72.,worldFromView[3].y));
     float sunrise=pow(max(0.,dot(normalize(ray),solarDir)),8.);
     vec3 veil=mix(vec3(.24,.49,.61),vec3(1.21,.786,.44),sunrise);
-    c=mix(c,veil,harvest*mistLine);
-    c*=1.+harvest*.084;
-    c+=vec3(.002,.009,.018)*harvest*(1.-smoothstep(.0,.34,c.g));
+    float daylight=clamp(mist+.22-.65*dusk,0.,1.);
+    c=mix(c,veil,mistLine*(.43+.43*harvest+.18*cloud)*daylight);
+    c*=1.+harvest*.035*smoothstep(19.,38.,z);
+    c+=vec3(.002,.009,.018)*harvest*smoothstep(19.,38.,z)*(1.-smoothstep(.0,.34,c.g));
   }
   // Looking down from the high pass, wisps settle in the ravines and
   // thin out between sunlit ridges. Trace only the distant part of the ray.
@@ -186,7 +191,10 @@ export function makeLens(renderer,camera,sky,noise){
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   float lum=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
-  gl_FragColor.rgb=mix(vec3(lum),gl_FragColor.rgb,1.08);
+  gl_FragColor.rgb=mix(vec3(lum),gl_FragColor.rgb,1.035);
+  float warm=smoothstep(.32,.86,lum)*(1.-.65*dusk)*(1.-cloud);
+  gl_FragColor.rgb*=mix(vec3(.952,.994,1.058),vec3(1.),smoothstep(.02,.32,lum));
+  gl_FragColor.rgb*=1.+warm*vec3(.022,.005,-.032);
   gl_FragColor.rgb+=vec3(.001,.004,.009)*(1.-lum);
   #include <colorspace_fragment>
  }`)

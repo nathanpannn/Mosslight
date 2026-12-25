@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {bridges,river,PI,TAU,V,rng} from './land.js'
+import {reliefNormal} from './finishes.js'
 import {makeReflection} from './reflection.js'
 import {villageOrigin} from './villageMap.js'
 import {caustics,waterLight} from './waterLight.js'
@@ -72,19 +73,20 @@ const lakeShader=shared+caustics+`
      vec3 light=.52*texture2D(mirrorMap,uv).rgb+
        .24*(texture2D(mirrorMap,uv-tap).rgb+texture2D(mirrorMap,uv+tap).rgb);
      float lum=dot(light,vec3(.2126,.7152,.0722));
-     float visibility=(.394+.456*fresnel+.092*(1.-smoothstep(.08,.53,lum)))*border;
+     float visibility=(.414+.483*fresnel+.074*(1.-smoothstep(.08,.53,lum)))*border;
      water=mix(water,light*vec3(.866,.968,.989),visibility);
      sunVisible=.23+.77*smoothstep(.47,1.38,lum);
    }
    vec2 bend=texture2D(field,p*.026+tick*vec2(-.003,.008)).rg-.5;
    float focus=focusLight(p,depth,bend)*(1.-fresnel)*(1.-.89*flow.y);
-   water+=vec3(.27,.55,.43)*focus*(1.-.74*shadow)*detail;
+   water+=vec3(.21,.42,.33)*focus*(1.-.74*shadow)*detail;
    float glint=pow(max(0.,dot(reflect(-viewDir,normal),solar)),96.);
    float spark=smoothstep(.77,.96,(m.b+n.g)*.5)*smoothstep(.43,.68,n.r);
-   water+=foam*((.63*glint+2.33*glint*glint)*sunVisible+spark*1.49*detail);
+   float sunPath=waterPower*sunVisible*(1.-.83*flow.y);
+   water+=foam*((.53*glint+2.07*glint*glint)*sunPath+spark*(.12+.76*sunPath)*detail);
    // Fine broken highlights and two rippling foam bands at the sand line.
    float shimmer=band(scan+.094*n.b-.697,.051)*smoothstep(.46,.82,n.g);
-   water+=foam*shimmer*.49*detail;
+   water+=foam*shimmer*(.065+.21*sunPath)*detail;
    float crest=depth+.11*gradient.y+.067*sin(tick*1.76+p.x);
    float shore=band(crest-.09,.124)+.6*band(crest-.316,.052)*n.g;
    float splash=length((p-vec2(35.6,-20.7))*vec2(.54,1.));
@@ -92,7 +94,7 @@ const lakeShader=shared+caustics+`
    shore+=smoothstep(.0,.4,n.g)*ripples*(1.-smoothstep(2.,5.,splash));
    shore+=(1.-smoothstep(1.,3.3,splash))*(.26+n.g*.7);
    shore+=band(ring,.097)*nearWake;
-   water=mix(water,foam,clamp(shore*.86,.0,1.));
+   water=mix(water,foam,clamp(shore*(.57+.22*n.r),.0,1.));
    // Short bridge shadows are embedded into the water for stability at distance.
    water*=1.-(.31-.103*mirrorOn)*flow.y;
    float haze=smoothstep(43.,209.,distance(cameraPosition,world));
@@ -172,7 +174,38 @@ export function makeWater(scene,terrain,tex){
   const bud=new T.IcosahedronGeometry(),post=new T.CylinderGeometry(1,1,1,8);
   const pad=new T.CylinderGeometry(1,1,.035,13,1,false,.17,TAU-.33);
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});
-  const batch={p:[],n:[],c:[],i:[]};
+  const batch={p:[],n:[],c:[],i:[],finish:[]};
+  const cedar=material.clone()
+  cedar.onBeforeCompile=s=>{
+    s.uniforms.cedarField={value:tex}
+    const header='varying vec3 timberP;varying float hardware;\n'
+    s.vertexShader=header+'attribute float fitting;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      timberP=position;hardware=fitting;
+    `)
+    s.fragmentShader=header+reliefNormal+'uniform sampler2D cedarField;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      // Knots displace the long fibres on each board. Filter rings at grazing angles.
+      vec2 board=timberP.xz+vec2(.14,.22)*timberP.y;
+      vec3 growth=texture2D(cedarField,board*vec2(.29,.047)).rgb;
+      float warp=board.x+.082*growth.r+.012*growth.g;
+      vec3 pores=texture2D(cedarField,vec2(warp*.86,board.y*.048)).rgb;
+      vec2 cell=vec2(board.x*2.25,board.y*.48);
+      vec2 centre=texture2D(cedarField,(floor(cell)*37.+.5)/512.,-12.).gb;
+      vec2 q=fract(cell)-.22-.56*centre;
+      float knot=smoothstep(.35,.64,centre.y)*(1.-smoothstep(.017,.23,length(q*vec2(1.,2.2))));
+      float rings=warp*87.+6.2*knot+3.4*pores.r;
+      float line=sin(rings)*(1.-smoothstep(1.,3.,fwidth(rings)));
+      float split=smoothstep(.67,.83,pores.g)*smoothstep(.43,.69,growth.r);
+      float wood=.77+.39*growth.r+.12*line+.2*(pores.b-.5)-.41*split-.48*knot*knot;
+      diffuseColor.rgb*=mix(vec3(.91,.94,.99)*max(.26,wood),vec3(.81+.35*growth.g),hardware);
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      roughnessFactor*=mix(.82+.17*pores.r,.39+.28*growth.g,hardware);
+      metalnessFactor=.72*hardware;
+      normal=reliefNormal(vViewPosition,normal,mix(.009*wood,.001*growth.g,hardware));
+    `)
+  }
   const matrix=new T.Matrix4(),rot=new T.Quaternion(),angle=new T.Euler(),normal=new T.Matrix3();
   const col=new T.Color(),v=new V(),w=new V(),scale=new V();
   function piece(g,c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
@@ -182,6 +215,7 @@ export function makeWater(scene,terrain,tex){
     for(let i=0;i<p.count;i++){
       v.fromBufferAttribute(p,i).applyMatrix4(matrix);
       w.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();
+      batch.finish.push(c===0x674738||c===0xd3a660?1:0);
       batch.p.push(v.x,v.y,v.z);batch.n.push(w.x,w.y,w.z);
       const s=.91+.15*w.y;batch.c.push(col.r*s,col.g*s,col.b*s)
     }
@@ -191,7 +225,10 @@ export function makeWater(scene,terrain,tex){
   function flush(name){
     const g=new T.BufferGeometry();
     for(const [key,array] of [['position',batch.p],['normal',batch.n],['color',batch.c]])g.setAttribute(key,new T.Float32BufferAttribute(array,3));
-    g.setIndex(batch.i);const mesh=new T.Mesh(g,material);mesh.name=name;
+    const deck=name==='Cambered cedar bridge'
+    if(deck)g.setAttribute('fitting',new T.Float32BufferAttribute(batch.finish,1))
+    batch.finish=[]
+    g.setIndex(batch.i);const mesh=new T.Mesh(g,deck?cedar:material);mesh.name=name;
     mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
     batch.p=[];batch.c=[];batch.n=[];batch.i=[];
   }
@@ -407,21 +444,27 @@ export function makeWater(scene,terrain,tex){
       }`}));
   drops.name='Pearl spray';g.boundingSphere=new T.Sphere(new V(35.55,4,-22),10);scene.add(drops);
 
-  let current=-1;
+  let current=-1,lastTime=0,sunStrength=1
+  const swatches=['deep','shallow','foam','sky'].map(k=>u[k].value)
+  const targets=swatches.map(()=>new T.Color())
   const palettes=[
-    [0x008598,0x38dfb8,0xedfffa,0x79d5f3,-.405,.345,-1],
+    [0x096a7e,0x4cb9a5,0xedfffa,0x79d5f3,-.405,.345,-1],
     [0x205c8d,0x56bcae,0xffedd5,0xf8b99e,-.55,.167,-1],
     [0x062657,0x0b7796,0x83ccef,0x3d679a,.52,.39,-1]
   ];
   function update(time,playerPos,mode=0,solar,cloud=0){
+    const blend=current<0?1:1-Math.exp(-4*Math.max(0,time-lastTime))
+    lastTime=time
     if(mode!==current){
       const [a,b,c,d,x,y,z]=palettes[mode];
-      u.deep.value.set(a);u.shallow.value.set(b);u.foam.value.set(c);u.sky.value.set(d);
+      targets[0].set(a);targets[1].set(b);targets[2].set(c);targets[3].set(d);
       u.solar.value.set(x,y,z).normalize();u.night.value=Number(mode===2);current=mode;
     }
     if(solar)u.solar.value.copy(solar).normalize();
     u.waterSun.value.copy(u.solar.value);u.waterTime.value=time;
-    u.waterPower.value=[1,.52,.015][mode]*(1-.9*cloud);
+    for(let i=0;i<4;i++)swatches[i].lerp(targets[i],blend)
+    sunStrength+=([1,.52,.015][mode]-sunStrength)*blend
+    u.waterPower.value=sunStrength*(1-.9*cloud);
     u.tick.value=time;u.player.value.copy(playerPos);
   }
   function reflect(renderer,world,camera,enabled,high=false){

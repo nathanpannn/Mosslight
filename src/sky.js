@@ -20,10 +20,10 @@ export function haloTexture(){
 }
 const skies=[
  {name:'Morning',top:0x147cc0,rim:0xb5eef3,fog:0x89c4d9,cloud:0xfffcdf,sun:0xffebbc,ambient:0xb9e6ff,earth:0xffd7c5,power:4.27,fill:1.25},
- {name:'Apricot dusk',top:0x777bc7,rim:0xffc69a,fog:0xf0bec0,cloud:0xffb98b,sun:0xffab73,ambient:0xffd6c6,earth:0xe49bba,power:3.16,fill:1.27},
+ {name:'Apricot dusk',top:0x777bc7,rim:0xffc69a,fog:0xf0bec0,cloud:0xffb98b,sun:0xffab73,ambient:0xc7d6ff,earth:0xe49bba,power:3.16,fill:1.27},
  {name:'Firefly night',top:0x101d54,rim:0x306997,fog:0x497095,cloud:0x4874a0,sun:0x9db8ff,ambient:0x8eb9ff,earth:0xb5a1cf,power:1.29,fill:1.02}
 ]
-const harvest={name:'Harvest light',top:0x407da6,rim:0xffdfa9,fog:0x94b6c6,cloud:0xffecd3,sun:0xffdd9e,ambient:0xb3cfff,earth:0xffb993,power:5.63,fill:1.06}
+const harvest={name:'Harvest light',top:0x407da6,rim:0xffdfa9,fog:0x94b6c6,cloud:0xffecd3,sun:0xffdd9e,ambient:0xb1d2ff,earth:0xebbb9c,power:4.95,fill:1.13}
 export function makeSky(scene,tex){
  const autumn=scene.userData.autumn||{value:0}
  const dawn=new V(-.58,.326,-1).normalize()
@@ -56,12 +56,12 @@ export function makeSky(scene,tex){
      vec3 overcast=mix(mix(topC,rimC,.47)*.61,cloudC*(1.22+1.49*pow(s,17.)-.49*storm),scatter);
      overcast+=sunC*(1.-storm)*(1.-night)*pow(s,6.)*(1.-thick)*scatter*.81;
      sky=mix(sky,overcast,thick*.58);
-     cover=max(cover,thick);
+     cover+=(1.-cover)*.53*thick;
    }
    float dist=distance(d,solar);
    sky=mix(sky,sky*vec3(1.16,.84,.57),autumn*(1.-night)*pow(s,4.)*(1.-storm));
-   sky+=(1.-storm*.96)*sunC*(pow(s,9.)*.092+pow(s,42.)*.41+pow(s,400.)*1.48)*(1.-night*.73);
-   sky+=(1.-storm)*mix(sunC*vec3(16.,15.,12.),vec3(3.),night)*(1.-smoothstep(.026,.031,dist));
+   sky+=(1.-storm*.96)*(1.-.64*cover)*sunC*(pow(s,9.)*.092+pow(s,42.)*.41+pow(s,400.)*1.48)*(1.-night*.73);
+   sky+=(1.-storm)*(1.-cover)*(1.-cover)*mix(sunC*vec3(13.,12.,10.),vec3(3.),night)*(1.-smoothstep(.026,.031,dist));
    vec2 star=d.xz/(h+.32)*370.;
    float point=step(.986,fract(sin(dot(floor(star),vec2(32.23,52.03)))*2435.43))*(1.-smoothstep(.02,.31,length(fract(star)-.5)));
    sky+=vec3(point*night*(1.-storm)*1.87*(1.-cover));
@@ -106,13 +106,16 @@ export function makeSky(scene,tex){
     vec2 ridgeUV=(highland.xz+vec2(.27,.38)*highland.y)*.003;
     vec3 crest=texture2D(ridgeNoise,ridgeUV).rgb;
     float ledge=texture2D(ridgeNoise,ridgeUV*3.1+crest.rg*.012).r;
-    float gorge=smoothstep(.2,.69,crest.r*.66+ledge*.34);
+    vec2 fracture=vec2(dot(highland.xz,vec2(.73,.41))+.13*highland.y,highland.y);
+    vec3 strata=texture2D(ridgeNoise,fracture*vec2(.006,.022)+.023*crest.rr).rgb;
+    float gorge=smoothstep(.2,.71,crest.r*.52+ledge*.32+strata.r*.16);
+    diffuseColor.rgb*=.78+.36*strata.r+.09*strata.g;
     diffuseColor.rgb*=mix(vec3(.51,.62,.75),vec3(1.22,1.16,1.12),gorge);
     float snowLine=coldSeason==2.?34.:71.;
     float snow=smoothstep(snowLine,snowLine+9.,highland.y+crest.g*13.-gorge*26.+ledge*8.);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.84,.91)*(.68+.48*ledge),snow);
    `).replace('#include <fog_fragment>',`
-    float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.6);
+    float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(.72,.38,smoothstep(19.,117.,highland.y)));
     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
    `)
   }
@@ -128,9 +131,19 @@ export function makeSky(scene,tex){
  const snowDay={...skies[0],top:0x477bad,rim:0xe6efff,fog:0xc2daef,cloud:0xfffaff,sun:0xffe2c6,ambient:0xc2dcff,earth:0xa1b2c9,power:3.27,fill:1.58}
  const blossomDay={...skies[0],top:0x3199cd,rim:0xffebdf,fog:0xb9d5df,cloud:0xfff4e7,sun:0xffe1c8,earth:0xffcbbd,power:4.3}
  const steel=new T.Color(0x48667f),pearl=new T.Color(0xadc6d4),silver=new T.Color(0xd1e6ec)
+ // Interpolate linear sky radiance, irradiance and direction together, including
+ // when a second time preset is selected halfway through a transition.
+ const channels=[u.topC.value,u.rimC.value,u.sunC.value,u.cloudC.value,scene.fog.color,sun.color,fill.color,fill.groundColor,u.solar.value]
+ const previous=channels.map(c=>c.clone())
+ let last=0,until=-1,lift=.265,density=0
  function update(t,pos,camera,m,storm=0){
+  const first=mode<0,blend=first?1:1-Math.exp(-4*Math.max(0,t-last));last=t
   const calendar=scene.userData.calendar?.value??(autumn.value?0:1)
-  if(m!==mode||storm!==u.storm.value||month!==calendar){
+  const changed=m!==mode||month!==calendar
+  if(changed&&!first)until=t+2
+  if(changed||storm!==u.storm.value||t<=until){
+   const direct=sun.intensity,ambient=fill.intensity,edge=rim.intensity,dark=u.night.value
+   for(let i=0;i<channels.length;i++)previous[i].copy(channels[i])
    mode=m;season=autumn.value;month=calendar
    const sky=m===0?[harvest,skies[0],snowDay,blossomDay][month]:skies[m]
    u.topC.value.set(sky.top);u.rimC.value.set(sky.rim);u.sunC.value.set(sky.sun);u.cloudC.value.set(sky.cloud)
@@ -142,15 +155,22 @@ export function makeSky(scene,tex){
    u.topC.value.lerp(steel,tint*storm);u.rimC.value.lerp(pearl,.84*tint*storm)
    u.sunC.value.lerp(silver,.76*tint*storm);u.cloudC.value.lerp(pearl,.92*tint*storm)
    scene.fog.color.lerp(pearl,.68*tint*storm);scene.fog.density+=.0072*storm
-   sun.color.lerp(silver,storm*.84);sun.intensity*=1.08-.73*storm
+   sun.color.lerp(silver,storm*.84);sun.intensity*=1.03-.75*storm
    fill.color.lerp(pearl,.65*storm);fill.groundColor.lerp(steel,.64*storm)
-   fill.intensity*=.92+.36*storm;rim.intensity*=1-.56*storm
+   fill.intensity*=.96+.33*storm;rim.intensity*=1-.56*storm
+   const amount=t<=until?blend:1
+   for(let i=0;i<channels.length;i++)channels[i].lerp(previous[i],1-amount)
+   u.solar.value.normalize()
+   sun.intensity=mix(direct,sun.intensity,amount);fill.intensity=mix(ambient,fill.intensity,amount)
+   rim.intensity=mix(edge,rim.intensity,amount);u.night.value=mix(dark,u.night.value,amount)
   }
-  scene.fog.density=(mode===2?.0073:season?.00405:month===2?.0063:.00465)*(1.-.39*ease(18,75,camera.position.y))+.0072*storm
+  density=mix(density,mode===2?.0073:season?.00405:month===2?.0063:.00465,blend)
+  scene.fog.density=density*(1.-.39*ease(18,75,camera.position.y))+.0072*storm
   u.clock.value=t;dome.position.copy(camera.position)
   // Quantize the tracked region in the light's basis so shadows stay still
   // on the terrain while the camera moves through the valley.
-  const ray=u.solar.value.clone();ray.y+=season&&mode!==2?.074:mode===1?.20:.265;ray.normalize()
+  lift=mix(lift,season&&mode!==2?.074:mode===1?.20:.265,blend)
+  const ray=u.solar.value.clone();ray.y+=lift;ray.normalize()
   const east=new V().crossVectors(new V(0,1,0),ray).normalize()
   const up=new V().crossVectors(ray,east),texel=72/sun.shadow.mapSize.x
   sun.target.position.copy(pos)
@@ -159,7 +179,7 @@ export function makeSky(scene,tex){
    sun.target.position.addScaledVector(axis,Math.round(v/texel)*texel-v)
   }
   sun.position.copy(sun.target.position).addScaledVector(ray,105)
-  sun.shadow.radius=(mode===1?2.05:1.62)+.83*storm
+  sun.shadow.radius=mix(sun.shadow.radius,(mode===1?2.36:1.94)+.97*storm,blend)
   for(const {bird,a,r,y}of birds){
    let spin=a+t*.087;bird.position.set(Math.sin(spin)*r,y+Math.sin(t+a)*.72,-40+Math.cos(spin)*r*.76)
    bird.scale.set(.57,.38+.93*Math.sin(a+t*4.3),.87);bird.rotation.y=spin+PI/2;bird.rotation.z=.16*Math.sin(a+t*.42)

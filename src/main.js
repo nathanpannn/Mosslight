@@ -4,6 +4,7 @@ import {makeTerrain,drawLand,shrineSolids,sleeperSolids,clamp} from './land.js'
 import {woods,fallenLeaves} from './woods.js'
 import {horizon} from './distance.js'
 import {makeSky,noiseTex,haloTexture} from './sky.js'
+import {groundLife} from './groundLife.js'
 import {makeFoliage} from './foliage.js'
 import {makeTotoro} from './totoro.js'
 import {makePlaces} from './places.js'
@@ -69,6 +70,7 @@ export function boot(qa=false){
  if(!qa){try{store=window.localStorage}catch{}}
  if(!qa)store=protect(store)
  const g=makePlay(terrain,items,solids,store,(name,data)=>{magicFx.notify(name,data);sound.trigger(name,data)})
+ const understory=groundLife(scene,terrain,foliage.trees)
  const damp=wetSurfaces(scene)
  const rain=makeRain(scene,terrain,tex)
  const pool={mirrorVP:{value:new T.Matrix4()},mirrorMap:{value:null},mirrorPixel:{value:new T.Vector2()},mirrorOn:{value:0},planeY:{value:0}}
@@ -174,7 +176,7 @@ export function boot(qa=false){
   season.value=Number(calendar.value===0)
   leaves.visible=!!season.value
   air.update(g,dt)
-  life.update(dt,g);holiday.update(g)
+  life.update(dt,g);holiday.update(g);understory(g)
   damp(g);rain.update(dt,g,camera)
   sky.update(t,g.p,camera,g.mode,g.cloud);water.update(t,g.p,g.mode,sky.solar,g.cloud);places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p)
   garden.update();lootArt.update();pointer.update()

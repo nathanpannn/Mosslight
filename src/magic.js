@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V,PI,TAU,clamp,mix,rng,noise,ease,beacons,lifts,distance,sites} from './land.js'
+import {paintedRelief} from './relief.js'
 import {haloTexture} from './sky.js'
 
 const colors={berry:[0xd73b43,0x95d957,0x318155],rock:[0x71868b,0xa5b4ae,0x788a72],crystal:[0x2195c6,0x36d2e3,0x91fbff],wood:[0x91582d,0xb3773e,0xdeae68],tree:[0x819d36,0x8ac441,0xb17d3e]}
@@ -84,8 +85,8 @@ function finish(type){
  const tex=new T.DataTexture(new Uint8Array(pixels.buffer),side,side)
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true;tex.anisotropy=4
  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
- const material=new T.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,
-  bumpScale:timber?.009:.021,roughness:timber?.75:.94})
+ const material=new T.MeshStandardMaterial({vertexColors:true,map:tex,...paintedRelief(tex,timber),
+  roughness:timber?.87:.96})
  finishes.set(type,material)
  return material
 }

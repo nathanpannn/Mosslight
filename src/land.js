@@ -199,7 +199,10 @@ export function drawLand(scene,t,tex){
    float flecks=fract(52.982*fract(dot(floor(landPos.xz*17.),vec2(.06711,.00584))));
    vec3 soil=texture2D(grains,landPos.xz*.056).rgb;
    vec3 grit=texture2D(grains,landPos.xz*.144+soil.rg*.004).rgb;
-   float bands=sin(landPos.x*3.13+landPos.z*2.34)*sin(landPos.x*.93-landPos.z*3.3);
+   // Break up the terrain tiles with rotated sediment and vertical cliff strata.
+   vec2 sedimentUV=mat2(.8,.6,-.6,.8)*landPos.xz*.042+soil.rr*.051;
+   vec3 sediment=texture2D(grains,sedimentUV+vec2(.007,.12)*landPos.y*fields.z).rgb;
+   float bands=sediment.r*2.-1.;
    float pigment=(soil.r-.54)*.5+(grit.g-.5)*.14+(soil.b-.5)*.09;
    float pebbles=smoothstep(.717,.9,grit.b);
    vec3 large=texture2D(grains,landPos.xz*.0068+soil.rg*.011).rgb;
@@ -209,10 +212,15 @@ export function drawLand(scene,t,tex){
    vec3 shale=mix(vec3(.065,.09,.122),vec3(.32,.285,.236),smoothstep(.21,.71,soil.r));
    vec3 hill=mix(straw,shale,fields.z);
    float road=smoothstep(.05,.94,fields.x+.24*(soil.g-.5)+.14*(grit.b-.5));
-   float rut=.5+.5*cos(fields.x*12.+grit.g*.84);
+   float rut=.5+.5*cos(fields.x*12.+grit.g*.84+bands*1.3);
    vec3 dirt=mix(vec3(.31,.147,.058),vec3(.52,.311,.14),.62*soil.r+.33*rut);
    diffuseColor.rgb=mix(diffuseColor.rgb,mix(hill,dirt,road),autumn*fields.y);
    diffuseColor.rgb*=vec3(.94+pigment*1.35+.21*pebbles)*(1.-.23*smoothstep(.55,.76,large.r));
+   float crag=fields.z*smoothstep(.22,.78,sediment.r+.18*soil.b);
+   vec3 mineral=mix(vec3(.49,.58,.66),vec3(1.27,1.18,1.09),sediment.r+.15*grit.r);
+   diffuseColor.rgb*=mix(vec3(1.),mineral,fields.z);
+   float lichens=crag*smoothstep(.41,.77,large.r+.22*grit.r);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.158,.226,.085)*(.54+soil.g),lichens*.51);
    float edge=smoothstep(150.,167.,length(landPos.xz));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.062,.119,.078)*(.52+soil.r),edge);
    float fading=smoothstep(31.,43.,length(landPos-player));
@@ -230,8 +238,8 @@ export function drawLand(scene,t,tex){
    }else if(landSeason==3.){
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.47,.088)*(.72+.48*large.r),fields.y*(1.-road)*(1.-fields.z)*.6);
    }
-   diffuseColor.rgb*=vec3(1.+.032*bands+.062*(flecks-.5))*(1.-.64*contact/(1.+abs(player.y-landPos.y)));
-   vec4 aggregate=texture2D(gravelMap,landPos.xz*.243+soil.rg*.022);
+   diffuseColor.rgb*=vec3(1.+.16*bands+.046*(flecks-.5)-.11*road*(1.-rut))*(1.-.64*contact/(1.+abs(player.y-landPos.y)));
+   vec4 aggregate=texture2D(gravelMap,landPos.xz*.243+soil.rg*.022+sediment.rr*.079);
    float loose=aggregate.a*max(road,fields.z*.62)*(1.-smoothstep(6.,22.,length(landPos-player)));
    loose*=smoothstep(.23,.61,grit.r+.19*soil.g)*(landSeason==2.?.47:.81);
    vec3 grainColour=mix(diffuseColor.rgb,vec3(.51,.409,.321),.45);
@@ -242,6 +250,7 @@ export function drawLand(scene,t,tex){
    float reliefDetail=(1.-smoothstep(13.,39.,length(landPos-player)))*(.44+.34*road+.25*fields.z);
    if(landSeason==2.)reliefDetail*=.45;
    normal=normalize(mix(smoothGround,normal,reliefDetail));
+   roughnessFactor*=1.-.15*crag-.12*road*sediment.r;
    vec2 slope=(aggregate.rg-.502)*loose;
    normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,.0,slope.y));
   `).replace('#include <opaque_fragment>',`

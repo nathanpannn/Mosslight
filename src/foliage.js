@@ -246,11 +246,11 @@ function materials(autumn,calendar={value:1}){
               if(uv.y>.5)wild=mix(vec3(.82,.074,.015),vec3(1.18,.95,.58),smoothstep(.02,.8,instanceColor.g))*color.rgb;
               vColor.rgb=mix(vColor.rgb,wild,autumn*.82);
             `:`
-              float patchTone=.5+.28*sin(instanceMatrix[3].x*.86+instanceMatrix[3].z*.54)+.22*cos(instanceMatrix[3].z*2.13);
+              float patchTone=clamp(.63*(instanceColor.r-.56)+.32*abs(instanceMatrix[0].x),.0,1.);
               float v=clamp(color.g*1.12,0.,1.);
               vec3 straw=mix(vec3(.08,.026,.005),vec3(1.04,.467,.038),smoothstep(.10,.66,v));
               straw=mix(straw,vec3(1.62,1.14,.426),smoothstep(.58,1.,v));
-              straw*=.62+.38*patchTone+.20*instanceColor.r;
+              straw*=.69+.41*patchTone+.10*instanceColor.r;
               vColor.rgb=mix(vColor.rgb,straw,autumn);
             `}
             if(calendar==2.){
@@ -839,9 +839,10 @@ function meadowTiles(scene,t,m) {
       const y=t.height(x,z),shore=t.shore?t.shore(x,z):3;
       if(shore<.68||Math.abs(z-30)<2.41&&x>22&&x<39||Math.abs(z-92)<2.41&&x>30&&x<57)continue;
       const field=noise(x*.174,z*.174);
-      const size=(.62+field*.59+r()*.42)*(1-.73*trail)*min(1,shore*.6);
+      const shelter=noise(x*.074+field*.58,z*.081+field*.45)
+      const size=(.46+field*.61+r()*.44+shelter*.24)*(1-.73*trail)*min(1,shore*.6);
       const cool=noise(x*.056,z*.056),autumn=smooth((x-6)/62)*smooth(z/48);
-      green.setRGB(.59+1.05*cool+autumn*.46,.82+r()*.32-.17*autumn,1.11-.47*cool);
+      green.setRGB(.51+1.06*cool+autumn*.46+.14*field,.73+r()*.33+.19*shelter-.17*autumn,1.19-.47*cool-.15*field);
       const hero=Math.hypot(x,z-48);
       const clear=.51+.49*smooth((hero-.21)/1.26);
       add(0,x,y-.026,z,r()*TAU,size*clear,green);
