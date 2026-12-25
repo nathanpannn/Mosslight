@@ -22,4 +22,10 @@ export async function livingRoute({g,click,snap,check}){
   open();field('events');field('events:act');hit('back')
  }
  check('Firefly trail',t.s.events.count===1)
+ open();field('estate');field('estate:enter');await snap()
+ check('Private grounds',v.zone==='estate')
+ g.press('KeyU');field('estate:lot:0');field('estate:set:0:3');field('estate:use:0')
+ field('estate:plan');field('estate:door');await snap()
+ check('Personal cabin',v.zone==='dwelling'&&t.s.estate.harvest===1)
+ v.leave();await snap();v.leave();check('Home exit',!v.zone)
 }

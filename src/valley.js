@@ -82,6 +82,7 @@ export function makeValley(g,store){
   if(v.zone==='castle')return points.exit
  }
  function near(){
+  if(v.zone==='estate')return g.village.estate.near()
   if(v.zone==='dwelling')return g.village.dwelling.near()
   if(v.zone==='loft')return pos.z< -1.42?{key:'read',name:'Read the tree’s story',x:0,z:-3}:null
   if(v.zone==='village')return g.village.near()
@@ -232,6 +233,7 @@ export function makeValley(g,store){
   }
  }
  function blocked(x,z){
+  if(v.zone==='estate')return g.village.estate.blocked(x,z)
   if(v.zone==='dwelling')return g.village.dwelling.blocked(x,z)
   if(v.zone==='loft')return Math.hypot(x,z)>6.55||z< -3.47
   if(g.village?.forest.room())return Math.hypot(x,z)>6.94
@@ -269,7 +271,7 @@ export function makeValley(g,store){
  function move(dt,x,z,down){
   if(v.zone==='village'&&g.village.route.mapped)return false
   if(v.zone){
-   const town=v.zone==='village',wide=v.zone==='castle',r=town?25.7:wide?11.4:7.2,d=town?18.8:wide?8.9:6.5
+   const town=v.zone==='village',wide=v.zone==='castle',r=v.zone==='estate'?14.4:town?25.7:wide?11.4:7.2,d=v.zone==='estate'?13.9:town?18.8:wide?8.9:6.5
    const speed=down('ShiftLeft')?7:4.8
    const dx=down('KeyD')-down('KeyA'),dz=down('KeyS')-down('KeyW'),m=Math.max(1,Math.hypot(dx,dz))
    g.aim=0

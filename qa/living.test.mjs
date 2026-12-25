@@ -69,3 +69,15 @@ test('All eight events cycle, pay once, survive saves and bring the lost kit hom
  }
  assert.equal(g.farm.beds[0].age,32);assert.equal(load().s.events.seen,255)
 })
+
+test('Private home shares stock and saves improvements without changing any village cottage',()=>{
+ const {v,g,estate:e,dwelling:h,s,load}=start()
+ g.farm.wood=200;assert.ok(e.enter())
+ for(let i=0;i<10;i++)assert.ok(e.build(i,i+1))
+ assert.ok(e.use(2));assert.ok(!e.use(2))
+ assert.ok(h.enter(-2));assert.ok(h.style(1,2))
+ assert.ok(arrange(g.village,'craft',1,'sofa'))
+ assert.ok(h.leave());assert.equal(v.zone,'estate')
+ assert.equal(load().s.estate.room.layout[1].kind,'sofa')
+ assert.ok(s.plots.every(p=>!p))
+})

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {treetop} from './heart.js'
 import {fieldLife,hideaway} from './forestArt.js'
+import {estateArt,trailGate} from './estateArt.js'
 import {dwellingArt} from './dwellingArt.js'
 import {villageWorld} from './villageArt.js'
 import {assembly} from './magic.js'
@@ -239,6 +240,7 @@ function interior(zone){
  return world
 }
 export function valleyArt(scene,g,hero,halo,party,grains){
+ trailGate(scene,g.village.estate.gate)
  const v=g.valley,s=v.state,worlds={},t=g.terrain
  const player=hero.root.getObjectByName('Fur and face')
  const hat=assembly()
@@ -373,8 +375,8 @@ export function valleyArt(scene,g,hero,halo,party,grains){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='dwelling'||zone==='loft'||g.village.forest.room()){
-   const place=worlds[zone]??=zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
+  if(zone==='estate'||zone==='dwelling'||zone==='loft'||g.village.forest.room()){
+   const place=worlds[zone]??=zone==='estate'?estateArt(g):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(zone==='dwelling'?.76:1);hero.root.position.copy(v.pos)

@@ -13,10 +13,11 @@ export const roomOf=p=>p?.room||{style:[0,0,0]}
 export function makeDwelling(t){
  const {v,g,s}=t
  let index=-1
- const plot=()=>s.plots[index]
+ const plot=()=>index===-2?s.estate:s.plots[index]
  const room=()=>roomOf(plot())
- const name=()=>'Cottage '+(lots[index]?.label||'')
+ const name=()=>index===-2?'My homestead':'Cottage '+(lots[index]?.label||'')
  function enter(i){
+  if(i===-2&&v.zone==='estate'&&s.estate){index=i;if(!v.enter('dwelling'))return false;v.pos.set(0,0,3.35);return true}
   if(v.zone!=='village'||s.plots[i]?.kind!=='home'||!Number.isInteger(i))return false
   index=i
   if(!v.enter('dwelling')){index=-1;return false}
@@ -30,6 +31,10 @@ export function makeDwelling(t){
   return l&&s.plots[i]?.kind==='home'&&Math.abs(x-l.x)<.94&&z-l.z>=2.28&&z-l.z<=2.62?i:-1
  }
  function leave(){
+  if(v.zone==='dwelling'&&index===-2){
+   if(!v.enter('estate'))return false
+   index=-1;v.pos.set(0,0,-9);return true
+  }
   if(v.zone!=='dwelling'||!v.enter('village'))return false
   if(plot()?.kind==='home')t.approach(index)
   else v.pos.set(0,0,3.5)

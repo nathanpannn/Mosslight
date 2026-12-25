@@ -275,6 +275,7 @@ export function makeValleyUI(g){
    if(code==='Tab'||code==='Escape')v.leave()
    return true
   }
+  if(v.zone==='estate'&&code==='KeyU'){open('field:estate');return true}
   if(v.zone==='loft'&&code==='KeyU'){open('read');return true}
   if(code==='KeyU'&&!v.flight){open();return true}
   if(v.flight){

@@ -24,7 +24,7 @@ export function validStorage(s){
    !Object.hasOwn(furniture,kind)||!Number.isInteger(n)||n<0||n>9999)))return false
  let n=Object.values(stock||{}).reduce((a,b)=>a+b,0)
  for(const p of s.plots)if(p?.room?.layout)n+=p.room.layout.filter(Boolean).length
- return n<=9999
+ return n+(Array.isArray(s.estate?.room?.layout)?s.estate.room.layout.filter(Boolean).length:0)<=9999
 }
 function putAway(s,o){
  const stock=s.furniture??={}
@@ -59,7 +59,7 @@ export function arrange(t,op,i,value){
    if(!s.furniture?.[value])return false
    s.furniture[value]--
   }else{
-   const total=Object.values(s.furniture||{}).reduce((a,b)=>a+b,0)+t.list().reduce((n,p)=>n+(p.room?.layout?.filter(Boolean).length||0),0)
+   const total=Object.values(s.furniture||{}).reduce((a,b)=>a+b,0)+(s.estate?.room?.layout?.filter(Boolean).length||0)+t.list().reduce((n,p)=>n+(p.room?.layout?.filter(Boolean).length||0),0)
    if(total>=9999)return false
    if(op==='craft'){
     if(!v.pay({wood:item.wood}))return false
