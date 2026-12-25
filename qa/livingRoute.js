@@ -11,4 +11,10 @@ export async function livingRoute({g,click,snap,check}){
  check('Reach the deer',v.near()?.key==='field:wildlife:look:0')
  g.press('KeyE');field('wildlife:build:0');field('wildlife:feed:0')
  check('Feeder',t.s.wildlife.nests[0].trust===1&&width());hit('back')
+ const {stories}=await import('../src/stories.js')
+ for(const i of [0,2])v.steps[i]=stories[i].length
+ t.social.tick()
+ open();field('social');field('social:go');await snap()
+ open();field('social');field('social:join');check('Shared moment',t.s.social.visits===1);hit('back')
+ open();field('social');check('Outings page',width());hit('back')
 }

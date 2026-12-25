@@ -46,3 +46,13 @@ test('Sanctuary requires a visit, respects weather and saves each recovered habi
  assert.equal(w.count(),7);assert.equal(load().wildlife.count(),7);assert.equal(g.farm.wood,0)
  s.wildlife.nests[0].trust=4;assert.equal(validVillage(s),false)
 })
+
+test('Invitations wait for story completion, share rewards once and respond to rain',()=>{
+ const {v,s,g,load,social:o}=start()
+ o.tick();assert.equal(o.current,null)
+ v.steps[0]=stories[0].length;v.steps[2]=stories[2].length;o.tick()
+ assert.ok(v.go(o.current.at));assert.ok(o.join());assert.ok(!o.join())
+ assert.equal(load().s.social.visits,1)
+ g.rain=.8;s.wildlife.time+=101;o.tick();assert.equal(o.current.i,5)
+ assert.equal(o.join(),false)
+})

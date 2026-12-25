@@ -331,7 +331,7 @@ export function makeValley(g,store){
   last=period
   for(const [i,key]of peopleKeys.entries()){
    const q=points[key],home=q.home
-   if(i===4||q.area===v.zone&&distance(q,v.zone?pos:g.p)<4.2)continue
+   if(q.outing||i===4||q.area===v.zone&&distance(q,v.zone?pos:g.p)<4.2)continue
    let at=home
    if(i===0&&g.mode===1)at=points.mint.home
    if(i===2&&g.mode===1&&done(2))at=points.fish.home

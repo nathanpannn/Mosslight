@@ -36,10 +36,11 @@ export function villageDay(t){
   const sites=lots.filter(p=>names[s.plots[p.i]?.kind])
   const best=sites.filter(p=>s.plots[p.i].kind===preferences[i])
   const choices=best.length?best:sites
-  const site=choices[(d+i)%choices.length]
+  const host=lots.find(p=>s.plots[p.i]?.guest>=0&&s.plots[p.i]?.guest!==i)
+  const site=host&&(d+i)%3===2?host:choices[(d+i)%choices.length]
   const a=i*Math.PI/3
   const gathering={x:Math.round(3.2*Math.cos(a)),z:Math.round(-9+3.2*Math.sin(a)),label:'Heart Tree'}
-  const visit=site?{x:site.x,z:site.z+3,label:names[s.plots[site.i].kind]+' '+site.label}:gathering
+  const visit=site?{x:site.x,z:site.z+3,label:(names[s.plots[site.i].kind]||'Cottage')+' '+site.label}:gathering
   const road=routeBetween(t,home,visit)
   const result={key,home,visit:road.length?visit:home,road:road.length?road:[home]}
   cache.set(i,result);return result
