@@ -147,3 +147,15 @@ test('Alternate trails retain records and bought finishes across saves',()=>{
  assert.equal(r.route(4)[0].x,first)
  j.steps[4]=0;assert.notEqual(r.route(4)[0].x,first);assert.equal(r.rune(0),1)
 })
+
+test('Only successful trades count toward the merchant hat and rain counts newly ripe beds',()=>{
+ const {events:e,v,g,s,load}=start();g.wardrobe={owned:[]}
+ for(let j=0;j<4;j++){
+  s.wildlife.time=150*(1+8*j);e.tick();assert.ok(v.go(e.target()))
+  v.bag.coin=0;assert.ok(!e.finish());v.bag.coin=2;assert.ok(e.finish())
+ }
+ assert.deepEqual(g.wardrobe.owned,['topper']);assert.equal(s.events.trades,4)
+ g.farm.beds.push({crop:0,age:0},{crop:1,age:32},{crop:-1,age:0})
+ s.wildlife.time=150*29;e.tick();assert.ok(v.go(e.target()));assert.ok(e.finish())
+ assert.match(g.village.notice,/^1 berry bed/);assert.equal(load().s.events.trades,4)
+})
