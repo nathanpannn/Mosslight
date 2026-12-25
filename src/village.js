@@ -1,0 +1,144 @@
+import {people} from './stories.js'
+import {distance} from './land.js'
+
+// Seven columns, with a public green down the centre and a ford in the brook.
+// A plot's index stays constant across saves and changes of season.
+export const lots=Array.from({length:35},(_,i)=>({
+ i,x:(i%7-3)*7,z:(Math.floor(i/7)-2)*7,
+ label:String.fromCharCode(65+i%7)+(1+Math.floor(i/7)),stream:i>=21&&i<28,green:i%7===3
+}))
+export const plans={
+ home:['Cottage',5,'⌂'],garden:['Wild garden',2,'✿'],pond:['Lily pond',3,'≈'],
+ seat:['Picnic bench',2,'☕'],lamp:['Lantern walk',2,'☼'],path:['Stone path',1,'⋯'],
+ bridge:['Footbridge',4,'≋']
+}
+export const colors=['Rose','Lagoon','Honey','Plum']
+export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
+export const levels=[0,8,24,52,90]
+export const extensions=[]
+const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
+const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
+const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})
+export function validVillage(s){
+ if(!s||typeof s!=='object'||typeof s.claimed!=='boolean'||!whole(s.memory,999999)||
+  !Number.isFinite(s.clock)||s.clock<0||s.clock>1e10||!Array.isArray(s.plots)||s.plots.length!==35)return false
+ const assigned=new Set()
+ for(const [i,p] of s.plots.entries()){
+  if(p===null)continue
+  if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind)||
+   !whole(p.rank,3)||!p.rank||!whole(p.paint,3)||!Number.isInteger(p.guest)||p.guest< -1||p.guest>=people.length)return false
+  if(p.guest>=0){
+   if(p.kind!=='home'||assigned.has(p.guest))return false
+   assigned.add(p.guest)
+  }
+ }
+ return extensions.every(e=>s[e.key]===undefined||e.valid(s[e.key]))
+}
+export function makeVillage(g){
+ const v=g.valley
+ const s=v.state.village=validVillage(v.state.village)?v.state.village:fresh()
+ const town=g.village={g,v,s,revision:0,residents:[],extras:[],notice:'',pages:[],layers:[]}
+ const list=()=>s.plots.filter(Boolean)
+ const homes=()=>list().filter(p=>p.guest>=0)
+ const stars=()=>{
+  const all=list()
+  const goals=[all.length>=1,all.length>=4,new Set(all.map(p=>p.kind)).size>=4,
+   all.some(p=>p.rank===3)&&homes().length>0,all.length>=12&&homes().length>=3]
+  return goals.indexOf(false)===-1?5:goals.indexOf(false)
+ }
+ const score=()=>Math.max(s.memory,list().reduce((a,p)=>a+p.rank*2+(p.guest>=0?3:0),0)+
+  people.filter(p=>v.done(p.i)).length*2+(g.album?.count||0)+Math.min(6,g.farm.beds.length)+
+  town.extras.reduce((n,e)=>n+(e.points?.()||0),0))
+ const age=()=>levels.filter(n=>score()>=n).length-1
+ function save(){
+  s.memory=score();town.revision++;v.save()
+ }
+ function enter(){
+  if(g.inside||v.flight||g.farm.placing)return false
+  if(!v.enter('village'))return false
+  v.pos.set(0,0,3.5)
+  if(!s.claimed){
+   s.claimed=true
+   g.farm.wood=Math.min(99999,g.farm.wood+12);g.farm.change()
+   town.notice='Welcome! Your 12 starter logs are ready. Choose a plot below.'
+  }
+  save();return true
+ }
+ function blocked(x,z){
+  if(Math.abs(x)>25.7||Math.abs(z)>18.8)return true
+  if(z>5.58&&z<8.42){
+   const index=Math.round(x/7)+24
+   if(Math.abs(x-lots[index].x)>1.31||index!==24&&!s.plots[index])return true
+  }
+  if(Math.hypot(x,z+9)<1.85)return true
+  for(const e of town.extras)if(e.blocked?.(x,z))return true
+  for(const [i,p]of s.plots.entries()){
+   if(!p)continue
+   const a=Math.abs(x-lots[i].x),b=Math.abs(z-lots[i].z)
+   if(a>3.4||b>3.4)continue
+   if(p.kind==='home'&&a<2.68&&b<2.31||p.kind==='pond'&&Math.hypot(a,b)<2.52||
+    p.kind==='seat'&&a<1.95&&b<1.32||p.kind==='lamp'&&Math.abs(a-1.94)<.67&&b<.69)return true
+  }
+  return false
+ }
+ function approach(i){
+  const l=lots[i]
+  v.pos.set(l.x,0,l.z+(l.stream?2.64:3.07))
+  if(blocked(v.pos.x,v.pos.z))v.pos.set(0,0,3.5)
+  g.speed=0;g.heading=Math.PI
+ }
+ function build(i,kind){
+  if(!Object.hasOwn(plans,kind)||!fits(i,kind)||s.plots[i])return false
+  const cost=plans[kind][1]
+  if(!v.pay({wood:cost}))return false
+  s.plots[i]={kind,rank:1,paint:0,guest:-1}
+  approach(i);save();return true
+ }
+ function change(i,act,value){
+  const p=s.plots[i]
+  if(!p)return false
+  if(act==='paint')p.paint=(p.paint+1)%colors.length
+  else if(act==='upgrade'){
+   if(p.rank>=3||!v.pay({wood:p.rank*3}))return false
+   p.rank++
+  }else if(act==='invite'){
+   if(p.kind!=='home'||p.guest!==-1||!whole(value,5)||!v.done(value)||homes().some(q=>q.guest===value))return false
+   p.guest=value
+  }else if(act==='release')p.guest=-1
+  else if(act==='move'){
+   if(!fits(value,p.kind)||s.plots[value])return false
+   s.plots[value]=p;s.plots[i]=null;approach(value)
+  }else if(act==='clear'){
+   if(p.guest!==-1)return false
+   s.plots[i]=null
+   if(blocked(v.pos.x,v.pos.z))approach(i)
+   v.pay({}, {wood:Math.min(99999-g.farm.wood,plans[p.kind][1]+[0,0,3,9][p.rank])})
+  }else return false
+  save();return true
+ }
+ function near(){
+  const p=v.pos,targets=[{x:0,z:-9,name:'Heart Tree',key:'heart',r:4.7}]
+  for(const e of town.extras)if(e.targets)targets.push(...e.targets())
+  for(const [i,l] of lots.entries()){
+   const q=s.plots[i]
+   if(!l.green)targets.push({...l,key:'plot:'+i,name:q?plans[q.kind][0]:'Build · '+l.label,r:3.55})
+  }
+  let win,rank=Infinity
+  for(const q of targets){
+   const d=distance(q,p)
+   if(d<=(q.r||2.75)&&d+(q.key.startsWith('plot:')?2:0)<rank){win=q;rank=d+(q.key.startsWith('plot:')?2:0)}
+  }
+  return win
+ }
+ function tick(dt){
+  if(s.claimed)s.clock+=dt
+  for(const e of town.extras)e.tick?.(dt)
+ }
+ Object.assign(town,{age,score,stars,save,enter,near,blocked,approach,build,change,tick,list,homes})
+ for(const e of extensions){
+  s[e.key]??=e.fresh()
+  const feature=e.create(town,s[e.key])
+  town.extras.push(feature);town[e.key]=feature
+ }
+ return town
+}

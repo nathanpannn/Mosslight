@@ -1,3 +1,4 @@
+import {villageMenu} from './villageUI.js'
 import {areas,people,resources,stories,puzzles,work,finale} from './stories.js'
 import {realms} from './valley.js'
 const portraits=__GUESTS__
@@ -17,6 +18,7 @@ export function makeValleyUI(g){
  }
  let key,act,owner,repeat,timer,seq=[],start=0
  const heading=(small,title)=>'<header><div><small>'+small+'</small><h2 id="valley-title">'+title+'</h2></div>'+action('back','×','close')+'</header>'
+ const townMenu=villageMenu(g,{render,heading,close,action})
  const artAt=i=>'<span class="cameo" data-photo="'+i+'"></span>'
  const variant=i=>i===3&&v.steps[3]>=5?7:i===2&&v.done(2)?6:i===5&&v.steps[5]===5?8:i
  const hearts=i=>'<span class="hearts">'+'♥'.repeat(v.friends(i))+'♡'.repeat(5-v.friends(i))+'</span>'
@@ -31,11 +33,12 @@ export function makeValleyUI(g){
  function close(){
   clearInterval(timer);d.close();g.panel='';g.keys.clear();seq=[];act=null
  }
- function open(k='book'){
+ function open(k='book',sub='plan'){
   if(document.pointerLockElement)document.exitPointerLock()
   g.keys.clear();g.panel='valley';g.greeting=null
   if(!d.open)d.showModal()
   key=k;act=null;seq=[]
+  if(k==='town')return townMenu(sub)
   if(k==='book')return book()
   if(k==='companions')return friends()
   if(k==='pack')return pack()
@@ -51,7 +54,7 @@ export function makeValleyUI(g){
  function book(){
   const saved=people.filter(p=>v.done(p.i)).length
   let html=heading('The Forgotten Spirits   ·   '+saved+' of 6 stories complete','The Living Valley')+'<section>'
-  html+='<div class="row">'+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
+  html+='<div class="row">'+(!v.zone&&!g.inside?b('village','Visit Woodland Village'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
   if(v.ready())html+='<div class="row">'+b('peak',s.festival?'Relight the festival':finale[1],g.inside)+(s.festival?b('sky','Cloud Orchard',g.inside):'')+'</div>'
   html+='<div class="cards">'
@@ -165,6 +168,8 @@ export function makeValleyUI(g){
  function handle(id){
   const [name,val]=id.split('/'),i=Number(val)
   switch(name){
+   case 'village':close();if(g.village.enter())open('town');return
+   case 'town':return townMenu(val)
    case 'back':return close()
    case 'barber':case 'shop':close();return g.satchel.open(name)
    case 'book':case 'pack':case 'companions':return open(name)
@@ -222,6 +227,12 @@ export function makeValleyUI(g){
    return true
   }
   if(g.panel||g.farm.placing||g.home.game.state==='count')return false
+  if(v.zone==='village'){
+   if(code==='KeyU')open('town')
+   if(code==='KeyE'&&v.near())open('town',v.near().key)
+   if(code==='Tab'||code==='Escape')v.leave()
+   return true
+  }
   if(code==='KeyU'&&!v.flight){open();return true}
   if(v.flight){
    if(['KeyE','Escape','Tab'].includes(code))v.land(g.p.x,g.p.z)

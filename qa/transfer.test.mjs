@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makePlay} from '../src/play.js'
 import {makeFarm} from '../src/farm.js'
+import {makeVillage} from '../src/village.js'
 import {makeValley} from '../src/valley.js'
 import {makeJournal} from '../src/quest.js'
 import {connectHouse} from '../src/home.js'
@@ -20,6 +21,7 @@ function boot(store){
  makeFarm(g,store)
  makeJournal(g,store,{friends:[]})
  makeValley(g,store)
+ makeVillage(g)
  g.options=preferences(store).options;g.weather=g.options.weather
  makeAlbum(g,store)
  return g

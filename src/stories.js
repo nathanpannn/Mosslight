@@ -7,7 +7,7 @@ export const people=[
  ['Calcifer','A star that fell to earth','The moving castle','A weary flame needs help before the castle takes its next step.','Cooking, a lantern forge and a castle summons','wood','Toast breakfast','Run the engines','Watch for meteors'],
  ['Howl','The wizard’s broken heart','The moving castle','A door with three colours opens onto three parts of a missing memory.','Wings, a magical door and a secret meadow','star','Study the star charts','Inspect the door','Look for a way home']
 ].map(([name,title,home,blurb,prize,gift,...routine],i)=>({i,name,title,home,blurb,prize,gift,routine}))
-export const areas={castle:'The moving castle',bath:'Moonwater Baths',deep:'The drowned shrine',sky:'Cloud Orchard',rose:'Flower Valley',ice:'Glasswinter',sun:'Ember Cliffs',cottage:'The weaving cottage'}
+export const areas={village:'Woodland Village',castle:'The moving castle',bath:'Moonwater Baths',deep:'The drowned shrine',sky:'Cloud Orchard',rose:'Flower Valley',ice:'Glasswinter',sun:'Ember Cliffs',cottage:'The weaving cottage'}
 export const resources={wood:'Cedar wood',fruit:'Fruit',herb:'Mint',flower:'Wildflowers',tea:'Herbal tea',fish:'River fish',cloth:'Handwoven cloth',star:'Star pieces',meal:'Hot supper',thread:'Reeds',lamp:'Star lanterns',coin:'Spirit coins'}
 const b=bridges[1]
 export const sites={

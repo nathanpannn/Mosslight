@@ -9,6 +9,7 @@ export function makeValley(g,store){
  try{raw=JSON.parse(store?.getItem(id))}catch{}
  const bag=Object.fromEntries(Object.keys(resources).map(k=>[k,num(raw?.bag?.[k])]))
  const state={
+  village:raw?.village,
   steps:stories.map((s,i)=>num(raw?.steps?.[i],s.length)),bag,
   gifts:people.map((_,i)=>num(raw?.gifts?.[i],3)),festival:!!raw?.festival,
   active:Number.isInteger(raw?.active)?clamp(raw.active,-1,6):-1,
@@ -80,6 +81,7 @@ export function makeValley(g,store){
   if(v.zone==='castle')return points.exit
  }
  function near(){
+  if(v.zone==='village')return g.village.near()
   if(g.inside||v.flight||g.free||g.rest||g.farm.placing)return
   let win,rank=Infinity
   const p=v.zone?pos:g.p,priority=goal()
@@ -220,6 +222,7 @@ export function makeValley(g,store){
   }
  }
  function blocked(x,z){
+  if(v.zone==='village')return g.village.blocked(x,z)
   const hit=(u,w,rx,rz)=>Math.abs(x-u)<rx&&Math.abs(z-w)<rz
   if(v.zone==='castle'){
    if(Math.abs(Math.abs(x)-1.15)<.52&&z>8.72)return true
@@ -252,7 +255,7 @@ export function makeValley(g,store){
  }
  function move(dt,x,z,down){
   if(v.zone){
-   const wide=v.zone==='castle',r=wide?11.4:7.2,d=wide?8.9:6.5
+   const town=v.zone==='village',wide=v.zone==='castle',r=town?25.7:wide?11.4:7.2,d=town?18.8:wide?8.9:6.5
    const speed=down('ShiftLeft')?7:4.8
    const dx=down('KeyD')-down('KeyA'),dz=down('KeyS')-down('KeyW'),m=Math.max(1,Math.hypot(dx,dz))
    g.aim=0

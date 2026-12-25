@@ -1,4 +1,21 @@
 #valley{width:min(94vw,920px);max-height:92dvh}
+#valley .v-stats,#valley .v-desk nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+#valley .v-stats{justify-content:space-between;color:var(--moss);font-size:14px;font-weight:800}
+#valley .v-stats b{color:#995123;letter-spacing:2px}
+#valley .v-desk article{border-radius:15px;padding:12px 14px;background:#e4d19b52;margin:10px 0;min-width:0}
+#valley .v-desk h3{font-size:21px}
+#valley .v-desk nav button{padding:7px 11px;flex:1 0 auto}
+#valley .v-desk .v-note{background:#e1ebc1;border:1px solid #91a66a;color:#294726;border-radius:12px;padding:9px}
+#valley .v-map,#valley .v-recipes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#valley .v-recipes{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:10px}
+#valley .v-map button{min-width:0;padding:4px 0;background:#e0ebbe;border-color:#9dab70;min-height:45px}
+#valley .v-map .river{background:#c3e3e6;border-color:#7fa7ad}
+#valley .v-map .occupied{background:#f7d394;border-color:#ae6d3e}
+#valley .v-map .lived{background:#ffb798}
+#valley .v-map strong,#valley .v-recipes strong{display:block;font-size:20px;color:#365d4b;line-height:1.2}
+#valley .v-map small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#694028;letter-spacing:0}
+#valley .v-desk progress{display:block;width:100%;accent-color:#47825a;margin:10px auto}
+@media(max-width:520px){#valley .v-map{gap:3px}#valley .v-desk{padding:10px}#valley .v-desk nav button{font-size:14px}#valley .v-map small{font-size:10px}}
 #valley:not(:has(.cards)){width:min(94vw,660px)}
 #valley header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px}
 #valley h2,#valley h3{font:700 30px/1.15 var(--title);margin:3px 0;color:var(--moss);letter-spacing:-.025em}

@@ -137,6 +137,7 @@ export function makeParty(scene,g,halo){
     const h=g.heading,side=i?1:-1,lead=zone?g.valley.pos:g.p,rad=i?.25:.43
     const height=(x,z)=>zone?(zone==='deep'?.42+.19*Math.sin(g.time*3+i):.04):indoors?g.home.height(x,z,g.home.level):Math.max(-.12,t.floor(x,z))
     const allowed=(x,y,z)=>{
+     if(zone==='village')return !g.valley.blocked(x,z)
      if(zone)return Math.abs(x)<(zone==='castle'?11.45:7.31)&&Math.abs(z)<(zone==='castle'?8.88:6.51)&&!g.valley.blocked(x,z)
      if(indoors)return Math.abs(y-lead.y)<1.32&&g.home.canStand(x,z,g.home.level,rad)
      return Math.hypot(x,z)<154&&!g.touching({x,y,z},rad)

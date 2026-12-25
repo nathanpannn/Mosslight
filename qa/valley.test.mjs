@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {makeValley} from '../src/valley.js'
+import {makeVillage} from '../src/village.js'
 import {areas,stories,finale} from '../src/stories.js'
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}}
 function start(data=store()){
@@ -10,6 +11,7 @@ function start(data=store()){
   journal:{marks:new Set(),enabled:true},home:{game:{best:0,state:'ready'}},
   message(){},save(){},search(){},touching(){return false},terrain:{floor(){return 1}}}
  const v=makeValley(g,data)
+ makeVillage(g)
  return {v,g}
 }
 test('Companions require a win and remember visible, hidden and roaming choices',()=>{
@@ -88,7 +90,7 @@ test('The wardrobe, kitchen and loom have solid furniture',()=>{
 })
 for(const area of Object.keys(areas))test(areas[area]+' has a walkable route to each interaction',()=>{
  const {v}=start();v.state.decor=3;v.enter(area)
- const w=area==='castle'?11.4:7.2,h=area==='castle'?8.9:6.5
+ const w=area==='village'?25.7:area==='castle'?11.4:7.2,h=area==='village'?18.8:area==='castle'?8.9:6.5
  const queue=[[v.pos.x,v.pos.z]],seen=new Set(),found=new Set()
  assert.ok(!v.blocked(...queue[0]),'entry')
  for(let k=0;k<queue.length;k++){
@@ -99,6 +101,10 @@ for(const area of Object.keys(areas))test(areas[area]+' has a walkable route to 
   seen.add(cell);if(v.blocked(x,z))continue
   v.pos.set(x,0,z);found.add(v.near()?.key)
   queue.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])
+ }
+ if(area==='village'){
+  assert.ok(found.has('heart'))
+  for(let i=0;i<35;i++)if(i%7!==3)assert.ok(found.has('plot:'+i),'plot '+i)
  }
  for(const q of Object.values(v.points).filter(q=>q.area===area))assert.ok(found.has(q.key),q.key+' is unreachable')
 })

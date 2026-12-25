@@ -35,6 +35,7 @@ import {makeFarm} from './farm.js'
 import {makeGardenArt,plantWildBerries} from './gardenArt.js'
 import {makeTaskGlow} from './taskGlow.js'
 import {makeSatchel} from './satchel.js'
+import {makeVillage} from './village.js'
 import {makeValley} from './valley.js'
 import {makeValleyUI} from './valleyUI.js'
 import {valleyArt} from './valleyArt.js'
@@ -107,6 +108,7 @@ export function boot(qa=false){
  const party=makeParty(scene,g,halo),breeze=makeBreeze(scene,terrain)
  makeJournal(g,store,party)
  const valley=makeValley(g,store)
+ makeVillage(g)
  makeValleyUI(g)
  const guests=valleyArt(scene,g,hero,halo,party)
  const satchel=makeSatchel(g,hero,presence)

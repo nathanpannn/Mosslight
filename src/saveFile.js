@@ -1,3 +1,4 @@
+import {validVillage} from './village.js'
 import {styles,maxBeds,growTime} from './farm.js'
 import {stories,resources} from './stories.js'
 import {byId,racks} from './tailor.js'
@@ -45,6 +46,7 @@ function validate(file){
  requireValid(array(f.beds,maxBeds,b=>position(b)&&flags(b,'fenced','water')&&number(b.age,growTime)&&count(b.crop,2,-1)))
  requireValid(obj(j)&&bool(j.enabled)&&distinct(j.marks,128,k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(k)))
  requireValid(obj(v)&&fixed(v.steps,stories.length,(n,i)=>count(n,stories[i].length))&&fixed(v.gifts,stories.length,n=>count(n,3)))
+ if(v.village!==undefined)requireValid(validVillage(v.village))
  requireValid(obj(v.bag)&&Object.keys(resources).every(k=>count(v.bag[k],999999))&&['roam','hidden','follow'].includes(v.company))
  requireValid(flags(v,'festival','hat','sash','gold','light')&&count(v.active,6,-1)&&count(v.outfit,3)&&count(v.decor,3)&&count(v.choice,2))
  requireValid(count(v.festivalCount,999999)&&count(v.mint,8640000000000000)&&number(v.income,90))

@@ -1,0 +1,94 @@
+import {lots,plans,levels,colors,ages} from './village.js'
+import {people} from './stories.js'
+
+export function villageMenu(g,{render,heading,close,action}){
+ const t=g.village,{v,s}=t
+ const btn=(id,title,disabled=false,cls='')=>action('town/'+id,title,cls,disabled)
+ const primary=(id,label,off)=>btn(id,label,off,'main')
+ const row=(...items)=>'<div class="row">'+items.join('')+'</div>'
+ const card=(title,line,buttons='')=>'<article><h3>'+title+'</h3><p>'+line+'</p>'+buttons+'</article>'
+ const stats=()=>'<div class="v-stats"><b>'+('★'.repeat(t.stars())+'☆'.repeat(5-t.stars()))+'</b><span>'+g.farm.wood+' wood</span><span>'+v.bag.coin+' coins</span><span>'+t.score()+' growth</span></div>'
+ const ctx={g,t,v,s,btn,primary,row,card,show,run,close}
+ function show(title,content,focus='plan'){
+  const note=t.notice;t.notice=''
+  const nav=[['plan','Plan'],['heart','Heart Tree'],...t.pages]
+  render(heading('Woodland Village',title)+'<section class="v-desk">'+stats()+
+   '<nav>'+nav.map(([id,label])=>btn(id,label,false,id===focus?'selected':'')).join('')+'</nav>'+
+   (note?'<p class="v-note" role="status">'+note+'</p>':'')+content+
+   '<footer>'+primary('walk','Explore village')+btn('leave','Return to valley')+'</footer></section>','town/'+focus)
+  v.dialog.querySelector('section').scrollTop=0
+ }
+ function map(from=-1){
+  let html='<div class="v-map">'
+  for(const l of lots){
+   const p=s.plots[l.i],kind=p?.kind,water=l.stream
+   const act=l.green?'heart':from>=0?'move:'+from+':'+l.i:'plot:'+l.i
+   const icon=l.green?l.i===10?'♣':l.i===24?'≋':'·':p?plans[kind][2]:water?'≈':'+'
+   const text=l.green?'':p?plans[kind][0]:l.label
+   html+=btn(act,'<strong>'+icon+'</strong><small>'+text+'</small>',from>=0&&(l.green||p||water!==lots[from].stream),
+    (water?'river ':'')+(p?'occupied ':'')+(p?.guest>=0?'lived':''))
+  }
+  return html+'</div>'
+ }
+ function plan(from=-1){
+  show(from<0?'Your village':'Choose a new plot', '<p>'+(from>=0?'Select an empty plot of the same type.':!t.list().length?
+   'Start with a cottage. Pick a green + to build, or a blue square for a bridge.':
+   'Pick a plot to build, improve or move it. The central lane and stone ford stay open.')+'</p>'+map(from)+
+   '<p>Need timber? Chop trees in the valley and collect the logs. Wood is shared with your farm.</p>')
+ }
+ function plot(i){
+  const l=lots[i],p=s.plots[i],wood=g.farm.wood
+  if(!p){
+   const picks=Object.entries(plans).filter(([k])=>(k==='bridge')===l.stream)
+   show('Plot '+l.label,'<p>Building uses your timber. Dismantling returns it in full.</p><div class="v-recipes">'+picks.map(([k,[label,n,icon]])=>btn('build:'+i+':'+k,
+    '<strong>'+icon+'</strong>'+label+' · '+n+' wood',wood<n)).join('')+'</div>'+row(btn('go:'+i,'Visit plot'),btn('plan','Back to plan')))
+   return
+  }
+  const n=3*p.rank,level=p.rank===3?'Fully upgraded':n+' wood to upgrade'
+  let html=card(plans[p.kind][0]+' · '+l.label,'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
+   row(primary('upgrade:'+i,'Upgrade',p.rank===3||wood<n),btn('paint:'+i,'Recolour'),btn('go:'+i,'Visit'),btn('relocate:'+i,'Move'),btn('remove:'+i,'Dismantle',p.guest>=0)))
+  if(p.kind==='home'){
+   if(p.guest>=0)html+=card(people[p.guest].name+' lives here','You can invite them back any time.',row(btn('release:'+i,'Move out')))
+   else html+=card('Invite a resident','Finish a friend’s story to invite them. Each friend needs their own cottage.',
+    row(...people.map(q=>btn('invite:'+i+':'+q.i,q.name,!v.done(q.i)||t.homes().some(p=>p.guest===q.i)))))
+  }
+  show('Manage plot',html)
+ }
+ function heart(){
+  const rank=t.stars(),stage=t.age(),n=t.score()
+  const aims=['Build your first project','Fill four plots','Build four different kinds of project','Upgrade a plot to level 3 and invite a friend','Fill twelve plots and invite three residents','Your village has five stars!']
+  show('The Heart Tree',card(ages[stage],stage===4?'Your tree is in full bloom.':(levels[stage+1]-n)+' growth until '+ages[stage+1].toLowerCase()+
+    '<progress max="'+levels[stage+1]+'" value="'+n+'"></progress>')+
+    '<p>Grow the tree with new buildings, improvements, residents, farm beds, stories and seasonal photos. The tree remembers your best total even after you move or dismantle a project.</p>'+
+    card('Village rating',aims[rank],row(primary('tree','Visit the tree'),btn('plan','Village plan')))+t.extras.map(e=>e.heart?.(ctx)||'').join(''),'heart')
+ }
+ function run(id){
+  const [op,a,b,c]=id.split(':'),i=Number(a)
+  if(op==='walk'||op==='leave'||op==='go'||op==='tree'){
+   close()
+   if(op==='leave')v.leave()
+   if(op==='go')t.approach(i)
+   if(op==='tree')v.pos.set(0,0,-5.7)
+   return
+  }
+  if(op==='heart')return heart()
+  if(op==='plot')return plot(i)
+  if(op==='relocate')return plan(i)
+  if(op==='remove')return show('Dismantle '+lots[i].label+'?',card(plans[s.plots[i].kind][0],'All timber will be returned.',row(btn('plot:'+i,'Cancel'),primary('clear:'+i,'Dismantle'))))
+  if(op==='build'){
+   if(t.build(i,b)){close();return}
+   t.notice='You need more wood for that project.'
+  }
+  if(['invite','paint','upgrade','release','clear','move'].includes(op)){
+   if(!t.change(i,op,Number(b)))t.notice='That change is unavailable.'
+   else if(['upgrade','paint','move','invite'].includes(op)){
+    if(op!=='move')t.approach(i)
+    close();return
+   }
+   if(s.plots[i])return plot(i)
+  }
+  for(const e of t.extras)if(e.menu?.(ctx,op,a,b,c))return
+  plan()
+ }
+ return run
+}

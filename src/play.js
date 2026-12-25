@@ -272,7 +272,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  }
  function tick(dt){
   if(g.panel)return
-  g.time+=dt;evolve(g,dt);g.valley?.tick(dt)
+  g.time+=dt;evolve(g,dt);g.valley?.tick(dt);g.village?.tick(dt)
   if(!g.valley?.zone&&!g.valley?.flight){drops.tick(dt);g.farm?.tick(dt);g.journal?.tick(dt)}
   g.airPitch=mix(g.airPitch||0,g.launch>0||g.glide?.22:0,1-Math.exp(-3.75*dt))
   for(const key of ['toastTime','hit','grace','launch','buffer','cheer','groupPhoto'])g[key]=Math.max(0,g[key]-dt)

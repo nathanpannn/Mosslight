@@ -1,6 +1,7 @@
 // Test-only entry point. Served on /journey with an isolated save.
 // The production build never imports this module or the desktop review route.
 import {valleyRoute} from '../qa/valleyRoute.js'
+import {villageRoute} from '../qa/villageRoute.js'
 import {catalogue} from '../src/tailor.js'
 import {end} from '../src/building.js'
 import {V} from '../src/land.js'
@@ -81,6 +82,13 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
  function stageAt(x,z){g.valley.land(x,z);render()}
  const snap=async()=>{render();await frame()}
  const f=g.farm,v=g.valley
+ if(location.pathname==='/village'){
+  try{
+   await villageRoute({g,click,key,snap,check})
+   report.textContent='PASS · '+count+' village checks'
+  }catch(e){report.textContent='FAIL · '+e.message;console.error(e.stack)}
+  return
+ }
  if(location.pathname==='/album'){
   try{
    const assignments=[

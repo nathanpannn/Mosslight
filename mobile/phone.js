@@ -230,8 +230,8 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   $('#ml-guide').hidden=special
   stories.hidden=f.placing||v.flight==='storm'
   const dragon=v.flight==='dragon'
-  text(stories.querySelector('span'),dragon?'Cloud Orchard':'Stories')
-  stories.setAttribute('aria-label',dragon?'Visit Cloud Orchard':'The Living Valley')
+  text(stories.querySelector('span'),v.zone==='village'?'Village':dragon?'Cloud Orchard':'Stories')
+  stories.setAttribute('aria-label',v.zone==='village'?'Village plan':dragon?'Visit Cloud Orchard':'The Living Valley')
   quest.disabled=!!(v.flight||f.placing)
   text(place,areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
   const seeking=g.inside&&['seek','won'].includes(t.state)
@@ -248,7 +248,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   const near=v.near(),ring=v.flight==='storm'&&v.rings[v.ring]
   if(v.zone){
    title=near?.name||v.goal()?.name||areas[v.zone]
-   detail=near?'Tap Visit to interact':'Use the stick to explore · Exit to return'
+   detail=near?'Tap Visit to interact':v.zone==='village'?'Tap Village to build or invite friends':'Use the stick to explore · Exit to return'
   }else if(v.flight){
    title=dragon?'Riding Haku':'Ring '+(v.ring+1)+' / 5'
    detail=ring&&Math.abs(ring.y-g.p.y)>6?(ring.y>g.p.y?'Climb':'Descend')+' to the ring':'Hold Up or Down to change altitude'

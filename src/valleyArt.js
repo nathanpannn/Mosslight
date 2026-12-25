@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {villageWorld} from './villageArt.js'
 import {assembly} from './magic.js'
 import {figure,wings,dragon} from './visitors.js'
 import {bridges,distance,V} from './land.js'
@@ -352,6 +353,15 @@ export function valleyArt(scene,g,hero,halo,party){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
+  if(zone==='village'){
+   const place=worlds.village??=villageWorld(g,halo)
+   current=place.world
+   if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
+   hero.root.scale.setScalar(1);hero.root.position.copy(v.pos)
+   hero.root.position.y=Math.abs(v.pos.z-7)<1.68&&Math.abs(v.pos.x)>2?.29:.04
+   hero.root.rotation.y=g.heading;g.vy=0;hero.update(dt,g);wear()
+   place.update(dt,camera);party.local(dt,camera,true);return
+  }
   if(!worlds[zone]){
    const world=worlds[zone]=interior(zone)
    addVisitors(world,zone)
