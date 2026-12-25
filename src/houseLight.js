@@ -52,16 +52,19 @@ export function lightHouse(scene,house){
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.BufferAttribute(points,3))
  const air=new T.Points(dust,new T.PointsMaterial({map:halo,color:0xffedd0,size:.062,opacity:.57,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  scene.add(air)
- const dim=new T.Color(0x90b2de)
+ const dim=new T.Color(0x90b2de),warm=new T.Color(),cool=new T.Color()
  function update(g){
   contacts(g)
-  const w=g.cloud,m=g.mode
-  sun.color.set([0xffe2b5,0xffb367,0xb2c9ff][m])
-  sun.intensity=[4.63,3.05,.74][m]*(1-.82*w)
-  hemi.color.set([0xfff9ec,0xffdac1,0x98beff][m]);hemi.intensity=[1.38,1.23,.88][m]*(1-.16*w)
-  fill.intensity=[.45,.33,.22][m]
-  for(const win of views)win.color.set([0xffffff,0xffb887,0x4e73a1][m]).lerp(dim,w*(m===2?.08:.77))
-  for(const {light,power}of lamps)light.intensity=power*(.75+.14*m+.12*w)
+  const w=g.cloud,{day,dusk,night}=g.lightPhase
+  const tint=(dst,a,b,c)=>dst.setHex(a).multiplyScalar(day)
+   .add(warm.setHex(b).multiplyScalar(dusk)).add(cool.setHex(c).multiplyScalar(night))
+  tint(sun.color,0xffe2b5,0xffb367,0xb2c9ff)
+  sun.intensity=(4.22*day+3.05*dusk+.74*night)*(1-.82*w)
+  tint(hemi.color,0xfff9ec,0xffdac1,0x98beff)
+  hemi.intensity=(1.38*day+1.23*dusk+.88*night)*(1-.16*w)
+  fill.intensity=.45*day+.33*dusk+.22*night
+  for(const win of views)tint(win.color,0xfff6dc,0xffb887,0x4e73a1).lerp(dim,w*(.77-.69*night))
+  for(const {light,power}of lamps)light.intensity=power*(.75+.14*dusk+.28*night+.12*w)
   air.position.set(.41*Math.cos(g.time*.14),.17*Math.sin(g.time*.54),.29*Math.sin(g.time*.41))
  }
  return {solar,sun,update}

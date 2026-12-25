@@ -4,6 +4,21 @@ import {Scene,Vector3,PerspectiveCamera,Matrix4} from 'three'
 import {makeSky} from '../src/sky.js'
 import {groundLife} from '../src/groundLife.js'
 import {reserve} from '../src/villageMap.js'
+import {daylight} from '../src/daylight.js'
+
+test('Light weights stay continuous through interruption and converge across frame rates',()=>{
+ const g={options:{season:2},mode:2}
+ const phase=daylight(g,0)
+ assert.equal(g.twilight,1)
+ g.mode=0;g.options.season=3
+ daylight(g,.1)
+ const q=g.twilight
+ g.mode=1;daylight(g,0)
+ assert.equal(g.twilight,q)
+ for(let j=0;j<120;j++)daylight(g,1/60)
+ assert.ok(Math.abs(g.twilight-.66)<.001&&phase.spring>.999)
+ assert.ok(Math.abs(phase.day+phase.night+phase.dusk-1)<1e-6)
+})
 
 test('Sky changes start at the current radiance and converge after switching twice',()=>{
  const scene=new Scene(),camera=new PerspectiveCamera(),p=new Vector3()

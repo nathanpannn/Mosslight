@@ -37,7 +37,6 @@ export function makeSky(scene,tex){
    vec3 d=normalize(ray);float h=max(.0,d.y),s=max(0.,dot(d,solar));
    vec2 p=d.xz/(.12+h)*.148+vec2(.365+clock*.0019,.253);
    float n=texture2D(tex,p).r*.75+texture2D(tex,p*2.2+vec2(.27,.3)).r*.19+texture2D(tex,p*5.6).r*.06;
-   float shadow=texture2D(tex,p+vec2(.014,-.036)).r;
    vec3 sky=mix(rimC,topC,smoothstep(-.09,.36,h)*.73+.24*min(1.,h*2.2));
    float cover=0.;
    // Layer sunward edges over denser, cool cloud bases. The viewing angle
@@ -53,8 +52,10 @@ export function makeSky(scene,tex){
      float thick=smoothstep(.535,.61,a+.162*storm-.21*(t-.46)*(t-.46))*smoothstep(.01,.151,h);
      float depth=texture2D(tex,q+solar.xz*.018).r;
      float scatter=clamp((a-depth)*4.2+.59*t+.3,.0,1.);
-     vec3 overcast=mix(mix(topC,rimC,.47)*.61,cloudC*(1.22+1.49*pow(s,17.)-.49*storm),scatter);
-     overcast+=sunC*(1.-storm)*(1.-night)*pow(s,6.)*(1.-thick)*scatter*.81;
+     vec3 base=mix(topC,rimC,.51)*vec3(.57,.63,.71);
+     vec3 overcast=mix(base,cloudC*(1.15+1.23*pow(s,17.)-.43*storm),scatter);
+     float lining=(1.-storm)*(1.-night)*pow(s,6.)*(1.-thick)*scatter;
+     overcast+=sunC*lining*(.68+.51*t);
      sky=mix(sky,overcast,thick*.58);
      cover+=(1.-cover)*.53*thick;
    }
@@ -135,6 +136,7 @@ export function makeSky(scene,tex){
  const snowDay={...skies[0],top:0x477bad,rim:0xe6efff,fog:0xc2daef,cloud:0xfffaff,sun:0xffe2c6,ambient:0xc2dcff,earth:0xa1b2c9,power:3.27,fill:1.58}
  const blossomDay={...skies[0],top:0x3199cd,rim:0xffebdf,fog:0xb9d5df,cloud:0xfff4e7,sun:0xffe1c8,earth:0xffcbbd,power:4.3}
  const steel=new T.Color(0x48667f),pearl=new T.Color(0xadc6d4),silver=new T.Color(0xd1e6ec)
+ const ice=new T.Color(0xaccdfa),petal=new T.Color(0xffc8ba)
  // Interpolate linear sky radiance, irradiance and direction together, including
  // when a second time preset is selected halfway through a transition.
  const channels=[u.topC.value,u.rimC.value,u.sunC.value,u.cloudC.value,scene.fog.color,sun.color,fill.color,fill.groundColor,u.solar.value]
@@ -155,6 +157,12 @@ export function makeSky(scene,tex){
    scene.fog.color.set(sky.fog);scene.fog.density=m===2?.0073:.00465
    sun.color.set(sky.sun);sun.intensity=sky.power;fill.color.set(sky.ambient);fill.groundColor.set(sky.earth);fill.intensity=sky.fill;rim.intensity=m===2?.15:.37
    u.storm.value=storm
+   if(month===2){
+    fill.color.lerp(ice,.24);fill.groundColor.lerp(ice,m===2?.16:.27)
+    scene.fog.color.lerp(ice,m===2?.05:.115)
+   }else if(month===3&&m!==2){
+    u.rimC.value.lerp(petal,.105);fill.groundColor.lerp(petal,.19)
+   }
    let tint=m===2?.12:m===1?.48:1
    u.topC.value.lerp(steel,tint*storm);u.rimC.value.lerp(pearl,.84*tint*storm)
    u.sunC.value.lerp(silver,.76*tint*storm);u.cloudC.value.lerp(pearl,.92*tint*storm)

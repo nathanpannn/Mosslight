@@ -15,11 +15,11 @@ export function makeLens(renderer,camera,sky,noise){
   worldFromView:{value:camera.matrixWorld},unproject:{value:camera.projectionMatrixInverse},
   fromSun:{value:key.shadow.matrix},shadeField:{value:null},grain:{value:noise},
   solarDir:{value:solar},lightTint:{value:key.color},cloud:{value:0},phase:{value:0},mist:{value:0},
-  harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1},bounce:{value:0}
+  harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1},bounce:{value:0},seasonGrade:{value:new T.Vector3()}
  })
  const common=`uniform mat4 worldFromView,unproject,fromSun;
  uniform sampler2D shadeField,grain;
- uniform vec3 solarDir,lightTint;
+ uniform vec3 solarDir,lightTint,seasonGrade;
  uniform float cloud,phase,mist,portrait,subject,harvest,dusk,outside,bounce;
  varying vec2 uv0; uniform vec2 pixel,planes;uniform vec3 sun; uniform sampler2D frame,glow,depth;
  float zAt(vec2 p){float z=texture2D(depth,p).r;return planes.x*planes.y/(planes.y+z*(planes.x-planes.y));}
@@ -27,7 +27,7 @@ export function makeLens(renderer,camera,sky,noise){
   vec3 c=texture2D(frame,p).rgb;
   float energy=max(c.r,max(c.g,c.b));
   // Soft knee preserves glowing lantern edges without veiling white paint.
-  return min(c,vec3(6.))*smoothstep(.94,1.97,energy)*(1.+.67*smoothstep(1.72,3.9,energy));
+  return min(c,vec3(5.))*smoothstep(1.17,2.36,energy)*(1.+.53*smoothstep(1.85,3.9,energy));
  }`
  const vertexShader='varying vec2 uv0; void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}'
  function pass(shader){return new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,fragmentShader:common+shader})}
@@ -115,7 +115,7 @@ export function makeLens(renderer,camera,sky,noise){
   // A small aperture in play and a wider one in photo mode. Reject nearer
   // samples on the far side of the subject to keep the fur silhouette sharp.
   float coc=min(1.,abs(1.-subject/max(.3,z)));
-  float radiusPx=(.66+portrait*2.53)*smoothstep(.12,1.,coc);
+  float radiusPx=(.39+portrait*2.42)*smoothstep(.17,1.,coc);
   if(radiusPx>.5&&portrait>.001){
     vec3 sum=c;
     float total=1.;
@@ -130,7 +130,7 @@ export function makeLens(renderer,camera,sky,noise){
     }
     c=sum/total;
   }
-  c+=light*(.0041+.0015*dusk);
+  c+=light*(.0037+.0018*dusk);
   float travel=smoothstep(2.,26.,z);
   vec3 mistTint=mix(lightTint,vec3(.46,.68,.86),cloud*.57*outside);
   float scatterAmount=1.-exp(-shaft*mix(.31,1.16,travel));
@@ -188,14 +188,21 @@ export function makeLens(renderer,camera,sky,noise){
     c=mix(c,lightTint*vec3(.87,.95,1.16)*(.42+.74*mist),f*.93);
   }
   vec2 d=uv0-.5;
-  c*=1.03-.86*dot(d,d);
+  c*=1.018-.65*dot(d,d);
+  // Gentle luminance shoulder before ACES. Preserve hue on bright foliage,
+  // white fur and snow, and retain the lantern core at twilight.
+  float level=dot(c,vec3(.2126,.7152,.0722));
+  c*=1.-(.101+.047*seasonGrade.y)*smoothstep(.74,3.9,level)*(1.-.52*dusk);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   float lum=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
-  gl_FragColor.rgb=mix(vec3(lum),gl_FragColor.rgb,1.035);
+  gl_FragColor.rgb=mix(vec3(lum),gl_FragColor.rgb,1.018-.034*cloud);
   float warm=smoothstep(.32,.86,lum)*(1.-.65*dusk)*(1.-cloud);
-  gl_FragColor.rgb*=mix(vec3(.952,.994,1.058),vec3(1.),smoothstep(.02,.32,lum));
-  gl_FragColor.rgb*=1.+warm*vec3(.022,.005,-.032);
+  vec3 cool=vec3(.941,.991,1.074)+seasonGrade.y*vec3(-.021,.003,.023);
+  gl_FragColor.rgb*=mix(cool,vec3(1.),smoothstep(.025,.42,lum));
+  vec3 sunGrade=vec3(.035,.009,-.037)+seasonGrade.x*vec3(.013,.004,-.012)
+    +seasonGrade.z*vec3(.016,-.003,.035)+seasonGrade.y*vec3(-.019,-.009,.027);
+  gl_FragColor.rgb*=1.+warm*sunGrade;
   gl_FragColor.rgb+=vec3(.001,.004,.009)*(1.-lum);
   #include <colorspace_fragment>
  }`)
@@ -206,10 +213,13 @@ export function makeLens(renderer,camera,sky,noise){
   u.cloud.value=g.inside?1:g.cloud
   const profile=renderProfile(g)
   u.bounce.value=profile.bounce
-  u.outside.value=g.inside?0:1;u.dusk.value=g.mode===2?1:g.mode===1?.65:0
-  u.harvest.value=!g.inside&&!g.options.season&&g.mode!==2?1.-.72*g.cloud:0
-  u.mist.value=g.inside?.59:[.91,1.12,.49][g.mode]*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
-  u.portrait.value=g.free?(g.photoDepth?.69:.3):0;u.subject.value=g.photoDepth||(g.rest?20:g.arm)
+  const {day,dusk,night,autumn,winter,spring}=g.lightPhase
+  u.outside.value=g.inside?0:1;u.dusk.value=night+.65*dusk
+  u.seasonGrade.value.set(autumn,winter,spring).multiplyScalar(u.outside.value)
+  u.harvest.value=g.inside?0:autumn*(1.-night)*(1.-.72*g.cloud)
+  u.mist.value=g.inside?.59:(.91*day+1.12*dusk+.49*night)*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
+  const vista=T.MathUtils.smoothstep(camera.position.y,21,46)
+  u.portrait.value=g.free?(g.photoDepth?.57:.115)*(1-.94*vista):0;u.subject.value=g.photoDepth||(g.rest?20:g.arm)
   sun.copy(solar).multiplyScalar(400).add(camera.position).project(camera)
   const downsample=profile.glow||5
   view.setSize(w,h);glow.setSize(Math.ceil(w/downsample),Math.ceil(h/downsample));pixel.set(1/w,1/h)

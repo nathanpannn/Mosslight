@@ -1,6 +1,7 @@
 import {protect} from './autosave.js'
 import * as T from 'three'
 import {renderProfile} from './renderProfile.js'
+import {daylight} from './daylight.js'
 import {makeTerrain,drawLand,shrineSolids,sleeperSolids,clamp} from './land.js'
 import {woods,fallenLeaves} from './woods.js'
 import {horizon} from './distance.js'
@@ -137,6 +138,7 @@ export function boot(qa=false){
   if(k==='fov'){camera.fov=resizeFov(camera.aspect);camera.updateProjectionMatrix()}
   painted=''
  },!!lens)
+ daylight(g,0)
  const prints=makeGuidance(g,scene,indoors,foliage.lane)
  const resizeFov=aspect=>Math.min(83,g.options.fov+(g.inside?13:0))+clamp((1.25-aspect)*16,0,14)
  function resize(w=innerWidth,h=innerHeight){
@@ -152,6 +154,7 @@ export function boot(qa=false){
   // still gets an actual movement and animation update on every frame.
   const substeps=Math.max(1,Math.ceil(dt*90))
   if(dt>0)for(let i=0;i<substeps;i++)g.tick(dt/substeps)
+  daylight(g,dt)
   if(valley.zone&&valley.zone!=='village'){
    presence.value=1;guests.room(dt,camera);satchel.barber.update(g);sound.weather(g);return
   }

@@ -904,11 +904,12 @@ export function makePlaces(scene,terrain) {
     },0,i*PI/2);
   });
   finish();
-  let elapsed=0;
+  let elapsed=0,bulb=1.08;
   function update(dt,time,mode=0,cloud=0){
     elapsed=Number.isFinite(time)?time:elapsed+dt;
     // The painted lantern panes are already linear HDR emitters.
-    const radiance=[1.08,1.48,2.08][mode]+cloud*.32+Math.sin(elapsed*2.9)*.024;
+    bulb+=([1.08,1.48,2.08][mode]-bulb)*(1-Math.exp(-4*dt));
+    const radiance=bulb+cloud*.32+Math.sin(elapsed*2.9)*.024;
     mat.light.color.setRGB(radiance,radiance*.97,radiance*.96);
     for(const apply of animate)apply(elapsed);
   }
