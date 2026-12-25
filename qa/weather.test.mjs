@@ -24,6 +24,23 @@ function setup(){
  return {g,rain,drops,pool,at}
 }
 
+test('Runoff moves with built cottage plots and only appears near wet roofs',()=>{
+ const {g,rain,at}=setup()
+ g.rain=1;g.time=3
+ const water=rain.root.getObjectByName('Roof runoff')
+ at(73,31)
+ assert.ok(water.visible&&water.geometry.drawRange.count>0)
+ assert.ok(water.geometry.attributes.position.array.every(Number.isFinite))
+ at(-20,118)
+ assert.equal(water.visible,false)
+ g.village={s:{plots:{16:{kind:'home'}}}}
+ at(-20,118)
+ assert.ok(water.visible)
+ g.village.s.plots[16]=null
+ at(-20,118)
+ assert.equal(water.visible,false)
+ g.options={season:2};at(73,31);assert.equal(rain.root.visible,false)
+})
 test('automatic showers build, soak the ground and dry out across frame rates',()=>{
  const records=[]
  for(const hz of [30,90,120]){

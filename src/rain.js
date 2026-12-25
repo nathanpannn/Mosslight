@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {bridges,clamp,ease} from './land.js'
+import {lots} from './lots.js'
+import {villageOrigin} from './villageMap.js'
 
 // A rain lane is a repeating, wind-tilted column. Its clock and landing point
 // are shared by the falling streak, short splash crown and reflected ripples.
@@ -260,6 +262,57 @@ function puddles(root,terrain,uniforms){
  }
 }
 
+// Keep runoff in the same hidden reflection layer as the rain. One bounded
+// vertex buffer covers every nearby eave, even in a fully built village.
+function runoff(root,terrain,gleam){
+ const geo=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array(768*3),3)
+ geo.setAttribute('position',points.setUsage(T.DynamicDrawUsage))
+ const drops=new T.LineSegments(geo,new T.LineBasicMaterial({transparent:true,depthWrite:false}))
+ drops.name='Roof runoff';drops.frustumCulled=false;drops.renderOrder=5
+ root.add(drops)
+ const base=terrain.height(73,22)
+ return (g,amount)=>{
+  let n=0
+  function eave(x,y,z,length,side){
+   if(Math.hypot(g.p.x-x,g.p.z-z)>18)return
+   const count=Math.ceil(length*2.6)
+   for(let i=0;i<count&&n<points.count-4;i++){
+    const seed=Math.sin(i*63.79+x*4.2)*.5+.5
+    if(seed>amount)continue
+    const v=z+length*((i+.16+seed*.68)/count-.5)
+    const h=y-terrain.height(x,v),period=Math.sqrt(.204*h)+.27+seed*.36
+    if(!(h>0))continue
+    const t=(g.time+seed*3.9)%period,fall=4.9*t*t
+    const u=x+side*t*.128
+    if(fall<h){
+     points.setXYZ(n++,u,y-fall,v)
+     points.setXYZ(n++,u,y-Math.max(0,fall-.068-t*.23),v)
+    }else{
+     const age=t-Math.sqrt(.204*h)
+     if(age>.171)continue
+     for(const sign of [-1,1]){
+      points.setXYZ(n++,u,y-h+.02,v+sign*age*.49)
+      points.setXYZ(n++,u,y-h+.026+age*(1.53-8*age),v+sign*(age*.87+.017))
+     }
+    }
+   }
+  }
+  if(amount>.018){
+   for(const sign of [-1,1])eave(73+sign*3.84,base+4.05,25.48,3.95,sign)
+   const plots=g.village?.s?.plots
+   if(plots&&Math.abs(g.p.z-villageOrigin.z)<36)for(const {i,x,z} of lots){
+    if(plots[i]?.kind==='home')for(const sign of [-1,1])
+     eave(villageOrigin.x+x+sign*2.68,villageOrigin.y+2.46,villageOrigin.z+z,4.12,sign)
+   }
+  }
+  drops.visible=n>0;geo.setDrawRange(0,n)
+  if(n){
+   points.needsUpdate=true
+   drops.material.color.copy(gleam.value)
+   drops.material.opacity=.36+.34*amount
+  }
+ }
+}
 export function makeRain(scene,terrain,noiseTex){
  const root=new T.Group()
  root.name='Passing shower';root.visible=false;scene.add(root)
@@ -270,6 +323,7 @@ export function makeRain(scene,terrain,noiseTex){
   mirrorMap:{value:null},mirrorVP:{value:new T.Matrix4()},texel:{value:new T.Vector2()},
   mirrorOn:{value:0},planeY:{value:0}}
  const drops=rainVolume(root,u),cover=puddles(root,terrain,u)
+ const drips=runoff(root,terrain,u.gleam)
  const palettes=[[0xe5f7ff,0xbbd1db,0x73889b],[0xffe6d6,0xddb69e,0x827688],[0x9cbce3,0x577194,0x1b2d50]]
  const plane=g=>terrain.floor(g.p.x,g.p.z)
  function mirror(tex,vp,on){
@@ -290,6 +344,7 @@ export function makeRain(scene,terrain,noiseTex){
   const [drop,horizon,overhead]=palettes[g.mode]||palettes[0]
   u.gleam.value.setHex(drop);u.horizon.value.setHex(horizon);u.overhead.value.setHex(overhead)
   drops.visible=storm>.001
+  drips(g,Math.max(storm,.27*wet))
   cover(g.p)
  }
  return {root,update,mirror,plane}

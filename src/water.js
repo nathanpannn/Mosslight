@@ -24,6 +24,7 @@ const shared=`
  float band(float d, float w){return 1.-smoothstep(.0,w,abs(d));}
 `
 const lakeShader=shared+caustics+`
+ uniform float shower,inWater;
  uniform sampler2D mirrorMap;
  uniform mat4 mirrorVP;
  uniform vec2 mirrorPixel;
@@ -39,6 +40,25 @@ const lakeShader=shared+caustics+`
    float detail=1.-smoothstep(.045,.45,footprint);
    vec2 swell=texture2D(field,p*vec2(.0052,.0129)+vec2(-.004,.0058)*tick).gb-.5;
    vec2 gradient=vec2(m.g+n.b-1.,m.b-n.g)*(.36+.49*detail)+swell*.42;
+   // Follow the tangent of Willow Brook. The village channel flows east.
+   float grade=.31*cos(p.y*.062)+.29*step(36.,p.y)+.272*cos(p.y*.17);
+   vec2 along=world.y>1.?vec2(1.,0.):normalize(vec2(grade,1.));
+   float river=world.y>1.?1.:smoothstep(10.,27.,p.y);
+   float current=river*detail*smoothstep(.025,.61,depth);
+   float centre=26.3+5.*sin(p.y*.062)+max(0.,p.y-36.)*.29+1.6*sin(p.y*.17);
+   vec2 drift=world.y>1.?p.yx:vec2(p.x-centre,p.y);
+   drift.y-=tick*1.08;
+   float ribbons=texture2D(field,drift*vec2(.184,.023)+.016*swell).r;
+   gradient+=vec2(-along.y,along.x)*current*(ribbons-.5)*.46;
+   // Local runoff and wind roughen the mirror. The drop phase is continuous
+   // across the bank and fades before reaching the next cell.
+   vec2 rainCell=p*1.57;
+   float seed=fract(dot(floor(rainCell),vec2(.754877,.569841)));
+   float age=fract(tick*1.37+seed);
+   vec2 drop=fract(rainCell)-.5+vec2(seed-.5,fract(seed*23.)-.5)*.25;
+   float pulse=(length(drop)-age*.366)*28.;
+   float ringRain=shower*detail*(1.-age)*smoothstep(.0,.1,age)*band(pulse,3.);
+   gradient+=drop*ringRain*4.*sin(pulse);
    vec3 normal=normalize(vec3(gradient.x*.168,1.,gradient.y*.186));
    float fresnel=pow(1.-clamp(dot(viewDir,normal),0.,1.),3.);
    float scan=texture2D(field,vec2(.012,.11)*p+gradient*.009-vec2(.0,.015)*tick).r;
@@ -51,7 +71,7 @@ const lakeShader=shared+caustics+`
    float plume=(1.-smoothstep(.0,5.2,abs(reflected.x-35.47)))*shadow;
    water=mix(water,foam,plume*(.16+.29*n.g)*(1.-mirrorOn));
    float wake=distance(player.xz,p);
-   float nearWake=(1.-smoothstep(.78,2.9,wake))*(1.-smoothstep(.5,1.91,abs(player.y-world.y)));
+   float nearWake=inWater*(1.-smoothstep(.78,2.9,wake))*(1.-smoothstep(.5,1.91,abs(player.y-world.y)));
    float ring=fract(wake*.915-tick*.85+.05*n.b)-.45;
    float sunVisible=1.;
    if(mirrorOn>.5){
@@ -69,12 +89,13 @@ const lakeShader=shared+caustics+`
      float border=smoothstep(.0,.034,min(margin.x,margin.y));
      // A short filter softens half-resolution pixel edges without smearing
      // silhouettes or losing the moving sun's high-range radiance.
-     vec2 tap=mirrorPixel*vec2(.41,.79);
+     vec2 tap=mirrorPixel*vec2(.41,.79)*(1.+shower*.81+current*.31);
      vec3 light=.52*texture2D(mirrorMap,uv).rgb+
        .24*(texture2D(mirrorMap,uv-tap).rgb+texture2D(mirrorMap,uv+tap).rgb);
      float lum=dot(light,vec3(.2126,.7152,.0722));
      float visibility=(.414+.483*fresnel+.074*(1.-smoothstep(.08,.53,lum)))*border;
-     water=mix(water,light*vec3(.866,.968,.989),visibility);
+     float shelf=smoothstep(.015,.58,depth);
+     water=mix(water,light*vec3(.866,.968,.989),visibility*mix(.48,1.,max(shelf,fresnel)));
      sunVisible=.23+.77*smoothstep(.47,1.38,lum);
    }
    vec2 bend=texture2D(field,p*.026+tick*vec2(-.003,.008)).rg-.5;
@@ -89,6 +110,9 @@ const lakeShader=shared+caustics+`
    water+=foam*shimmer*(.065+.21*sunPath)*detail;
    float crest=depth+.11*gradient.y+.067*sin(tick*1.76+p.x);
    float shore=band(crest-.09,.124)+.6*band(crest-.316,.052)*n.g;
+   float wash=band(crest-.21,.29)*(1.-fresnel);
+   water=mix(water,shallow*(.86+.36*scan),wash*.35);
+   shore+=.32*ringRain+.24*current*smoothstep(.64,.86,ribbons)*smoothstep(.32,.69,m.g);
    float splash=length((p-vec2(35.6,-20.7))*vec2(.54,1.));
    float ripples=band(fract(splash*.58-.248*tick+.13*n.g)-.45,.096);
    shore+=smoothstep(.0,.4,n.g)*ripples*(1.-smoothstep(2.,5.,splash));
@@ -123,7 +147,7 @@ const fallsShader=shared+`
 
 export function makeWater(scene,terrain,tex){
   const rng01=rng(9762),rnd=(a,b)=>a+(b-a)*rng01(),pick=a=>a[Math.floor(rng01()*a.length)];
-  const solids=[],rails=[], u={tick:{value:0},field:{value:tex},player:{value:new V()},night:{value:0},solar:{value:new V()}};
+  const solids=[],rails=[], u={tick:{value:0},field:{value:tex},player:{value:new V()},night:{value:0},solar:{value:new V()},shower:{value:0},inWater:{value:0}};
   let lake,renderMirror,brook,upper,reflectBrook;
   Object.assign(u,waterLight(scene))
   u.mirrorMap={value:null};u.mirrorOn={value:0};
@@ -452,7 +476,8 @@ export function makeWater(scene,terrain,tex){
     [0x205c8d,0x56bcae,0xffedd5,0xf8b99e,-.55,.167,-1],
     [0x062657,0x0b7796,0x83ccef,0x3d679a,.52,.39,-1]
   ];
-  function update(time,playerPos,mode=0,solar,cloud=0){
+  function update(time,playerPos,mode=0,solar,cloud=0,shower=0,inWater=true){
+    u.shower.value=shower;u.inWater.value=Number(inWater);
     const blend=current<0?1:1-Math.exp(-4*Math.max(0,time-lastTime))
     lastTime=time
     if(mode!==current){
