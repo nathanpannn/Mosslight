@@ -44,11 +44,19 @@ function apply(next){
 async function run(){
  status('Checking save transfer · '+phase)
  await until(()=>$('#splash')?.hidden)
+ if(phase===0){
+  $('#ml-photos').click()
+  $('#ph-book [data-ph=card0]').click()
+  $('#ph-view [data-ph=snap]').click()
+  $('#ph-book [data-ph=keep]').click()
+  $('#ph-book [data-ph=exit]').click()
+ }
  if(desktop)window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape'}))
  else $('#ml-settings').click()
  await until(()=>$('#settings[open]'))
  $('#settings nav button[data-section="3"]').click()
  const text=await download(),data=JSON.parse(text)
+ if([0,2,4,5].includes(phase))assert(data.photos['1-wings']?.startsWith('data:image/jpeg'),'Missing transferred photo')
  if(phase===0){
   assert(!desktop&&data.progress.seeds===57&&data.garden.wood===9,'Old phone save')
   sessionStorage.setItem('transfer-file',text)

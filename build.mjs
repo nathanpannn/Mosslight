@@ -24,6 +24,7 @@ small{letter-spacing:.17em;font-size:13px;text-transform:uppercase;font-weight:7
 ${await readFile('src/settings.css','utf8')}
 ${await readFile('src/satchel.css','utf8')}
 ${await readFile('src/valley.css','utf8')}
+${await readFile('src/photos.css','utf8')}
 </style></head><body><canvas id="world" aria-label="Explore Sunbell Meadow as Totoro"></canvas><canvas id="hud" aria-hidden="true"></canvas>
 <div id="splash"><small>A Totoro adventure</small><h1>Mosslight</h1><p>Growing the meadow…</p></div>
 <script>window.onerror=(m)=>{const d=document.getElementById('splash');d.hidden=false;d.textContent='Could not start the game. Check WebGL 2 support. '+m}</script>

@@ -5,7 +5,7 @@ export const saveMarkup=`
  <div class="save-choices">
   <h3>Your valley</h3>
   <div class="save-stats"></div>
-  <p>Take your progress and settings to another device. Choose Export Save here, then Import Save on the other device.</p>
+  <p>Take your progress, photo journal and settings to another device. Choose Export Save here, then Import Save on the other device.</p>
   <div class="save-buttons">
    <button type="button" class="save-out">${arrow(true)}Export Save</button>
    <button type="button" class="save-in">${arrow(false)}Import Save</button>
@@ -39,7 +39,7 @@ export function savePanel(section,g,store){
   request++;pending=null;file.value='';show('')
   confirm.hidden=true;el('.save-choices').hidden=false
   if(visible){
-   el('.save-choices .save-stats').textContent=stats(g.progress(),g.farm)
+   el('.save-choices .save-stats').textContent=stats(g.progress(),g.farm)+'  ·  '+(g.album?.count||0)+' photos'
    el('.save-undo').hidden=!recovery(store)
   }
  }
@@ -48,7 +48,7 @@ export function savePanel(section,g,store){
   pending=text
   el('.save-choices').hidden=true;confirm.hidden=false
   el('.save-confirm h3').textContent=restore?'Restore previous save?':'Import this save?'
-  el('.save-confirm .save-stats').textContent=new Date(save.savedAt).toLocaleString()+'  ·  '+stats(save.progress,save.garden)
+  el('.save-confirm .save-stats').textContent=new Date(save.savedAt).toLocaleString()+'  ·  '+stats(save.progress,save.garden)+'  ·  '+Object.keys(save.photos).length+' photos'
   el('.save-apply').textContent=restore?'Restore & reload':'Import & reload'
   show('');section.parentElement.scrollTop=0
   el('.save-cancel').focus({preventScroll:true})

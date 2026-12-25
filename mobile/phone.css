@@ -83,7 +83,7 @@ html,body{height:100%;width:100%;margin:0;overflow:hidden;overscroll-behavior:no
 #ml #ml-count svg{width:45px;height:45px;color:var(--gold);transform:rotate(-12deg)}
 #ml-count strong{font:italic 700 29px/1.3 Georgia,serif}
 #ml-count b{font:700 68px/1.2 Georgia,serif;color:var(--gold)}
-#ml.counting>:not(#ml-count),#ml.photo>:not(.ml-nav){display:none}
+#ml.counting>:not(#ml-count),#ml.photo>:not(#ml-stick){display:none}
 #settings{max-width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)));max-height:min(700px,calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom))))}
 #settings .options{overscroll-behavior:contain;touch-action:pan-y}
 #settings .close,#settings nav button,#settings .done,#settings .reset{min-height:44px}

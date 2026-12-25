@@ -6,13 +6,21 @@ On a phone, tap **Stories** to visit a new friend or **Items** for the inventory
 
 Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware acceleration. Everything needed to play is in that one file. Reload the page if the game is already open. A key press or click enables sound.
 
+## Seasonal photography journal
+
+While outdoors on a phone, tap the camera icon beside **Items**. On desktop, press **K** and select **Photos**, or press **P** to open the camera directly. Choose an illustrated assignment in the current season. Turn with a swipe, right drag or the arrow keys. For a first shot in Autumn, watch the path in front of you in Sunbell Meadow.
+
+Watch for **In frame**. The **1×** button cycles through 2× and 4× magnification and back. **Show Totoro** brings him into the picture. Press **Snap** or **O**, review the shot, then choose **Keep photo**. Retakes replace a picture only after confirmation. Choose **Download** on the first preview for a full-resolution JPEG. The journal and exported saves retain compact copies. You can also take a postcard for download with no assignment.
+
+Each season has three pictures, including the same house through the year. At four photos, equip the Goldfinch beret in **Barber → Wardrobe**. At eight, look for glass wind chimes on the porch at Orchard House. At twelve, the Starlight cap joins your wardrobe.
+
 ## Move your save
 
 1. Open the updated game in the browser and profile where you played. Choose **Settings → Saves → Export Save**. On desktop, press **Esc** to open Settings.
 2. Keep the downloaded `Mosslight-….json` file in a safe place or copy it to another device.
 3. In the destination game, choose **Settings → Saves → Import Save**. Check the date, spirit count, seeds and plots. **Import & reload** replaces progress and settings in this browser. **Cancel** leaves them alone.
 
-You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, purchases, outfit, quests, companions, best hide-and-seek time and preferences come with you. A round in progress and the exact position do not transfer. Mobile Ultra falls back to High on desktop.
+You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, purchases, outfit, quests, photo journal, companions, best hide-and-seek time and preferences come with you. A round in progress and the exact position do not transfer. Mobile Ultra falls back to High on desktop. Importing a save from before the journal starts with an empty album.
 
 **Restore previous save** is available in the same tab after an import. Only one previous copy lives in this browser. Keep exported files for longer-term backups. There is no automatic sync between devices. The older v0.2.0-alpha downloads predate this menu.
 
@@ -90,7 +98,7 @@ On a new save, a single tip shows the next control. Follow the gold outline and 
 | Esc | Close the active panel or open Settings. Release mouse capture to pause. |
 | K | Check the quest journal. E returns to chapter guidance if following a custom destination. Otherwise E toggles quest hints. |
 | M | Choose a destination with ↑ / ↓ and E. A sleeping spirit sets a trail. An awakened one allows travel. Indoors, use ↑ / ↓ to change floors. |
-| P, O | Toggle photo mode and save a clean JPEG |
+| P, O | Open the camera and take a picture. Press K for the photo journal while the camera is open. O alone saves a postcard. |
 | H | View the field guide |
 
 The original shortcuts are still available. F or left click strikes, R regrows nearby objects, Q calls wind or requests a clue, N talks, J starts a round, I enters or leaves, and B poses. X returns to the meadow, G tracks the peak, and the number keys 0–6 select outdoor destinations on the map. T changes time, Y cycles weather, V mutes sound and L toggles High and Performance.

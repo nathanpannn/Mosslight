@@ -171,7 +171,7 @@ export function makeHud(canvas,g){
   sheet(ww,hh,'Field guide','Follow paw prints to the gold outline. Left-click to break. E to interact.')
   const rows=[
    ['W A S D','Move or swim'],['Shift','Sprint'],['Arrows','Look around'],['Right drag','Look with the mouse'],['Wheel / 1–9','Select a hotbar slot'],['Space','Jump, hold to glide'],['E','Interact or confirm'],['Left-click','Break objects, hold to chop'],
-   ['Right-click','Place the selected item'],['Tab','Inventory, crafting, barber, shop'],['M','Map or floor plan'],['K   /   U','Guide journal / Valley stories'],['Esc','Settings and pause'],['Z','Rotate fence / indoor view'],['P   /   O','Photo mode  /  save photo'],['Shift + wheel','Zoom']]
+   ['Right-click','Place the selected item'],['Tab','Inventory, crafting, barber, shop'],['M','Map or floor plan'],['K   /   U','Guide journal / Valley stories'],['Esc','Settings and pause'],['Z','Rotate fence / indoor view'],['P   /   O','Camera / snap · K for journal'],['Shift + wheel','Zoom']]
   const n=compact?16:8
   rows.forEach(([k,v],i)=>{
    const x=compact?73:38+406*Math.floor(i/n),y=127+(i%n)*(compact?33:40)
@@ -182,6 +182,7 @@ export function makeHud(canvas,g){
   box(35,hh-87,ww-70,1,1,line)
   label('X    Return to meadow',42,hh-48,17,moss,'600')
   zone(36,hh-70,210,42,()=>g.warp(-1))
+  if(!g.inside)photoTab(ww/2-12,hh-69)
   box(ww-245,hh-68,205,42,21,moss)
   label('Resume     H / Esc',ww-142,hh-49,17,white,'bold','center')
   zone(ww-245,hh-68,205,42,()=>{g.panel=''})
@@ -212,6 +213,11 @@ export function makeHud(canvas,g){
   box(mid-w/2,ty,w,40,20,moss,'#fff1be',1.5)
   label(g.toast,mid,ty+19,17,white,'bold','center');p.restore()
  }
+ function photoTab(x,y,w=148){
+  box(x-w/2,y,w,42,21,washGreen,line)
+  label(w<100?'Photos':'Photos  '+(g.album?.count||0)+'/12',x,y+20,16,moss,'bold','center')
+  zone(x-w/2,y,w,42,()=>g.photos.open())
+ }
  function journal(){
   const j=g.journal,compact=W<885,ww=compact?624:842,hh=compact?769:582
   const current=j.current
@@ -229,6 +235,7 @@ export function makeHud(canvas,g){
   box(34,hh-69,241,42,21,washGreen,line)
   label(j.override||g.farm?.pin?'Follow chapter    E':j.enabled?'Hide quest hints    E':'Show quest hints    E',155,hh-49,16,moss,'bold','center')
   zone(34,hh-69,241,42,toggle)
+  if(!g.inside)photoTab(ww/2+18,hh-69,compact?94:148)
   box(ww-241,hh-69,205,42,21,moss)
   label('Resume    K / Esc',ww-139,hh-49,17,white,'bold','center')
   zone(ww-241,hh-69,205,42,()=>g.press('KeyK'))
@@ -503,7 +510,7 @@ export function makeHud(canvas,g){
   if(g.panel&&w/h<1.12)scale=Math.min(w/664,h/815)
   W=w/scale;H=h/scale
   hits.length=0;p.setTransform(scale,0,0,scale,0,0);p.clearRect(0,0,W,H)
-  if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel')return
+  if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel'||g.panel==='album')return
   if(g.panel==='actions'){actions();return}
   if(g.panel){if(g.panel==='map')g.inside?plan():map();else if(g.panel==='journal')journal();else guide();return}
   if(g.valley?.zone||g.valley?.flight)return away(camera)

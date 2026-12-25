@@ -145,7 +145,7 @@ const compiled=await build({absWorkingDir:base,entryPoints:['src/main.js'],forma
  }}]})
 const script=compiled.outputFiles[0].text.replaceAll('</script','<\\/script')
 const css=faces.map(f=>f.css).join('\n')+'\n:root{--copy:Nunito,system-ui,sans-serif;--title:Fraunces,Georgia,serif}\n'+
- (await Promise.all(['src/settings.css','src/satchel.css','src/valley.css','mobile/phone.css','mobile/panels.css','mobile/valley.css'].map(read))).join('\n')
+ (await Promise.all(['src/settings.css','src/satchel.css','src/valley.css','mobile/phone.css','mobile/panels.css','mobile/valley.css','src/photos.css'].map(read))).join('\n')
 const license=await read('node_modules/three/LICENSE')
 const page=(await read('mobile/shell.html')).replace('<!--THREE-->',()=> '<!-- Font licenses\n'+faces.map(f=>f.notice).join('\n')+' -->\n<!-- Three.js license\n'+license+' -->')
  .replace('/*styles*/',()=>css).replace('/*bundle*/',()=>script)

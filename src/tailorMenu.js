@@ -1,6 +1,8 @@
-import {catalogue,racks,byId,availableAcorns,purchase} from './tailor.js'
+import {catalogue,outfits,racks,byId,availableAcorns,purchase} from './tailor.js'
 
 const art={
+ finch:'<path fill="#e7a338" d="M3 28Q2 14 20 12q17-4 25 10l-5 9H8Z"/><path fill="#91502a" d="M10 30h28v6H10z"/><path fill="#f8d971" d="M30 23Q31 8 43 7 43 18 30 23Z"/>',
+ starcap:'<path fill="#274166" d="M6 32Q12 9 24 8q12 1 18 24z"/><path fill="#f9f1e6" d="M5 32h38v7H5z"/><path fill="#ffcd53" d="m24 15 2 5h5l-4 4 2 6-5-4-5 4 2-6-4-4h5z"/>',
  raincoat:'<path fill="#f5b126" d="m12 10 7-4h10l7 4 10 19-8 4-4-6 2 15H12l2-15-4 6-8-4z"/><path fill="#ffe59a" d="M13 10Q24-6 35 10L24 18Z"/><path d="M24 17v24m-9-12h5m8 0h5M24 21h2m-2 6h2m-2 6h2"/>',
  stripes:'<path fill="#ca524c" d="m15 8 9 6 9-6 13 21-7 4-5-7v15H14V26l-5 7-7-4z"/><path stroke="#fff1cf" stroke-width="4" d="M15 22h18M15 29h18M15 36h18"/><path fill="#38516a" d="M12 10l5-5 7 6 7-6 5 5-12 11z"/>',
  tux:'<path fill="#344461" d="m16 6-8 6-6 21 8 2 3-9-1 16h24l-1-16 3 9 8-2-6-21-8-6z"/><path fill="#fff8dc" d="m16 6 8 22 8-22z"/><path fill="#dc4147" d="m16 8 8 4 8-4v9l-8-3-8 3z"/><path stroke="#efb74e" d="M23 32h2m-2 5h2"/>',
@@ -32,7 +34,7 @@ export function tailorMenu(g){
   let html='<div class="wardrobe">'
   if(!w.owned.length)html+='<div class="empty">Your wardrobe is waiting. Visit the shop to try on a jacket, hat, glasses or a very fine moustache.</div>'
   for(const [key,label]of Object.entries(racks)){
-   const owned=catalogue.filter(c=>c.slot===key&&w.owned.includes(c.id))
+   const owned=outfits.filter(c=>c.slot===key&&w.owned.includes(c.id))
    if(!owned.length)continue
    html+='<fieldset><legend>'+label+'</legend><div class="rack">'+btn('off-'+key,'None',!gear[key])+owned.map(p=>btn('wear-'+p.id,icon(p.id)+p.name,gear[key]===p.id)).join('')+'</div></fieldset>'
   }

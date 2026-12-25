@@ -16,3 +16,9 @@ The [mobile guide](mobile/README.md#build-and-review) describes both runs. Physi
 
 The Windows package embeds the same standalone desktop HTML. For build instructions see the [Windows guide](desktop/README.md).
 
+## Seasonal photography
+
+After building both editions, run `node mobile/build.mjs --checks` and `node mobile/test-server.mjs`. Open `http://127.0.0.1:47037/album` in a WebGL 2 browser. This isolated test visits twelve camera positions, checks zoom and JPEG capture, saves all pages, exports the album and tries on both earned hats. The `/transfer` test takes a real photograph and checks that it survives a phone to desktop round trip. The `/upgrade`, `/journey` and `/check` routes cover old saves, progression and touch actions.
+
+For manual review, rotate the phone on the journal and preview screens. Check that a retake needs confirmation, a shot of empty sky cannot earn credit and a full-sized download omits buttons. Check the tree in Sunbell Meadow before and after harvesting, restoring and switching between Winter and Spring.
+

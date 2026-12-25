@@ -13,7 +13,9 @@ export const catalogue=[
  ['walrus','lip','Walrus deluxe',6,'A bushy ginger moustache with room for crumbs.'],
  ['snow','lip','Snow grandpa',9,'A frosty moustache and a beard as soft as a cloud.']
 ].map(([id,slot,name,price,line])=>({id,slot,name,price,line}))
-export const byId=new Map(catalogue.map(p=>[p.id,p]))
+// Earned accessories belong to the wardrobe and never appear for sale.
+export const outfits=[...catalogue,{id:'finch',slot:'hat',name:'Goldfinch beret'},{id:'starcap',slot:'hat',name:'Starlight cap'}]
+export const byId=new Map(outfits.map(p=>[p.id,p]))
 export function outfitFor(owned,draft){
  const equipped={}
  for(const k of Object.keys(racks)){
@@ -23,7 +25,7 @@ export function outfitFor(owned,draft){
  return equipped
 }
 export function readWardrobe(raw){
- const owned=catalogue.filter(p=>Array.isArray(raw?.owned)&&raw.owned.includes(p.id)).map(p=>p.id)
+ const owned=outfits.filter(p=>Array.isArray(raw?.owned)&&raw.owned.includes(p.id)).map(p=>p.id)
  const redeemed=Number.isInteger(raw?.redeemed)?Math.max(0,Math.min(7,raw.redeemed,owned.length)):0
  return {owned,redeemed,equipped:outfitFor(owned,raw?.equipped)}
 }
@@ -31,7 +33,7 @@ export function readWardrobe(raw){
 export const availableAcorns=g=>Math.max(0,g.trail.size-g.wardrobe.redeemed)
 export function purchase(g,id,currency){
  const w=g.wardrobe,p=byId.get(id)
- if(!p||w.owned.includes(id))return false
+ if(!p||!catalogue.includes(p)||w.owned.includes(id))return false
  if(currency==='seed'){
   if(g.seeds<p.price)return false
   g.seeds-=p.price

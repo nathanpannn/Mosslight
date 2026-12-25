@@ -185,7 +185,7 @@ export function makeLens(renderer,camera,sky,noise){
   u.outside.value=g.inside?0:1;u.dusk.value=g.mode===2?1:g.mode===1?.65:0
   u.harvest.value=!g.inside&&!g.options.season&&g.mode!==2?1.-.72*g.cloud:0
   u.mist.value=g.inside?.59:[.91,1.12,.49][g.mode]*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
-  u.portrait.value=g.free?1:0;u.subject.value=g.rest?20:g.arm
+  u.portrait.value=g.free?(g.photoDepth?.69:.3):0;u.subject.value=g.photoDepth||(g.rest?20:g.arm)
   sun.copy(solar).multiplyScalar(400).add(camera.position).project(camera)
   const downsample=g.options.quality==='high'?4:5
   view.setSize(w,h);glow.setSize(Math.ceil(w/downsample),Math.ceil(h/downsample));pixel.set(1/w,1/h)

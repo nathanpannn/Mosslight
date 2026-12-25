@@ -1,12 +1,13 @@
 import {styles,maxBeds,growTime} from './farm.js'
 import {stories,resources} from './stories.js'
 import {byId,racks} from './tailor.js'
+import {albumKey,validAlbum} from './album.js'
 
-// Only these six records travel between editions. Mobile adds its own prefix
+// Only these records travel between editions. Mobile adds its own prefix
 // through mobileStore. Never use a file's property names as storage keys.
 const records={
  progress:'mosslight.save.v1',garden:'mosslight.garden.v1',journal:'mosslight.journal.v1',
- valley:'mosslight.valley.v1',best:'mosslight.seek.seconds',options:'mosslight.options.v1'
+ valley:'mosslight.valley.v1',best:'mosslight.seek.seconds',options:'mosslight.options.v1',photos:albumKey
 }
 const previousKey='mosslight.previous.v1'
 export const maxBytes=2*1024*1024
@@ -27,6 +28,9 @@ function validate(file){
  requireValid(obj(file)&&file.format==='Mosslight')
  if(file.version!==1)throw Error('Unsupported save version. Try updating Mosslight first.')
  const {progress:p,garden:f,journal:j,valley:v,best,options:o}=file
+ // Earlier v1 saves did not contain a photo journal.
+ if(file.photos===undefined)file.photos={}
+ requireValid(validAlbum(file.photos))
  requireValid(count(file.savedAt,8640000000000000,1)&&number(best,36000))
  requireValid(obj(p)&&p.valley===2&&flags(p,'found','mute')&&count(p.seeds)&&count(p.mode,2))
  requireValid(ids(p.awakened,5)&&ids(p.trail,7)&&ids(p.broken,4096))
@@ -62,7 +66,7 @@ export function exportSave(g){
  const text=JSON.stringify({format:'Mosslight',version:1,savedAt:Date.now(),
   progress:g.progress(),garden:g.farm.progress(),valley:g.valley.state,
   journal:{marks:[...g.journal.marks],enabled:g.journal.enabled},
-  best:g.home.game.best,options:{...g.options,weather:g.weather}})
+  photos:g.album?.photos||{},best:g.home.game.best,options:{...g.options,weather:g.weather}})
  parseSave(text)
  return text
 }

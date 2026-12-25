@@ -86,7 +86,21 @@ function clothes(id,side=0){
 function hat(id){
  const a=fabric()
  const disc=(c,r,b,h,y)=>a.add(new T.CylinderGeometry(r,b,h,44),c,0,y,0,1,1,1)
- if(id==='frog'){
+ if(id==='finch'){
+  disc(0x973a28,.379,.409,.095,2.407)
+  a.ball(0xe68726,.033,2.526,-.012,.455,.171,.437,0,0,-.14)
+  a.ball(0x873938,.036,2.699,0,.053,.041,.048)
+  a.ball(0xffd541,.352,2.653,.294,.061,.178,.036,0,0,-.64)
+  a.ball(ink,.309,2.588,.326,.067,.059,.028)
+ }else if(id==='starcap'){
+  a.ball(0x293954,0,2.564,0,.411,.32,.401)
+  disc(cream,.419,.44,.122,2.419)
+  a.ball(gold,0,2.928,0,.115,.118,.109)
+  for(let j=0;j<12;j++){
+   const u=j*tau/12
+   a.add(new T.OctahedronGeometry(),j%2?cream:gold,.403*Math.sin(u),2.59,.403*Math.cos(u),.041,j%2?.049:.083,.04)
+  }
+ }else if(id==='frog'){
   disc(0x427446,.396,.615,.139,2.406)
   disc(0x91c845,.318,.414,.204,2.57)
   disc(0xa5d459,.402,.633,.071,2.387)

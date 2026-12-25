@@ -21,6 +21,7 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Build | Craft four fence sections from four wood. In Items, select Fence and Equip. Tap a spot or end post, then Rotate or Place. Tap a placed item and choose Recover to take it back. Done hides the preview. |
 | Change outfits | Open Items → Shop to preview a piece and buy it with earned seeds or acorns. Select Try in Barber, then Save look. Revisit Barber → Wardrobe to change your outfit. |
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
+| Take pictures | Outdoors, tap the camera beside Items and select an assignment. Swipe to aim. Tap 1× to zoom, then Snap and Keep photo. Tap Download before keeping a shot for a full-sized copy. |
 
 ## Move progress between devices
 
@@ -33,6 +34,8 @@ The older v0.2.0-alpha download does not have this menu. A downloaded copy can h
 Select **Settings → Graphics → Season**. Winter changes the rain option to snow. Use **Controls → Seasonal music** to adjust the soundtrack independently of environmental sounds.
 
 When a new version goes live, reload the same game link in your usual browser. Progress is stored locally. Keep your site data, and use the same phone and browser profile. A game opened inside another app or from a downloaded file may have separate storage.
+
+The photo journal travels with your save. Visit Orchard House in all four seasons and photograph the wildlife, landmarks and friends on the other pages. Winter brings a decorated fir to the west of Sunbell Meadow and lights to the house. Try dusk in Adventure settings.
 
 ## Ultra graphics
 

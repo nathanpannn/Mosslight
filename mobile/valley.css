@@ -7,6 +7,15 @@
 }
 #ml .ml-quick svg{width:18px;height:18px;color:var(--gold)}
 #ml #ml-stories{color:var(--gold)}
+#ml .ml-quick button{flex-shrink:0}
+@media(max-width:475px){
+ #ml #ml-photos span{display:none}
+ #ml #ml-photos{width:41px;padding:0}
+}
+@media(max-width:355px){
+ #ml .ml-quick{gap:3px}
+ #ml .ml-quick button svg{width:15px}
+}
 #ml #ml-smash{position:absolute;right:calc(var(--r) + 7px);bottom:calc(var(--b) + var(--act) + 71px);height:46px}
 #ml #ml-more[data-key=ShiftLeft]{width:60px;height:54px;gap:0;font-size:11px}
 #ml-more[data-key=ShiftLeft] span{display:block}

@@ -34,6 +34,7 @@ function finch(gold){
 export function makeFieldLife(scene,terrain,items,halo){
  const birds=[[-2.28,42.25],[4.3,39.2],[69.2,31.4],[-32,10],[-82,-53]].map(([x,z],i)=>{
   const bird=finch(i===0)
+  if(i===0)bird.root.scale.setScalar(1.38)
   scene.add(bird.root)
   return {...bird,x,z,flight:0,heading:0}
  })

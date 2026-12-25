@@ -459,7 +459,7 @@ export function makeTotoro(){
   const strike=sin(pi*band(0,.93,swing)),hit=sin(pi*band(.25,.68,swing)),wind=sin(pi*band(0,.37,swing))
   const hello=sin(pi*sat(wave)),walkBob=(.065+.067*rate)*lift*step
   const calm=grounded&&!swim&&!glide&&!swing&&!wave&&!state.slam&&!state.valley?.flight&&speed<.12
-  idle=calm&&!state.greeting&&!state.free?(idle+delta)%34:0
+  idle=calm&&!state.greeting?(idle+delta)%34:0
   stretch=mix(stretch,pulse(4.5,7.1,idle),damp(18))
   sleepy=mix(sleepy,pulse(5,6.8,idle),damp(18))
   scratch=mix(scratch,pulse(11,13.45,idle),damp(18))

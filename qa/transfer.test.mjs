@@ -6,6 +6,8 @@ import {makeValley} from '../src/valley.js'
 import {makeJournal} from '../src/quest.js'
 import {connectHouse} from '../src/home.js'
 import {preferences} from '../src/preferences.js'
+import {makeAlbum,albumKey,chapters,validAlbum} from '../src/album.js'
+import {purchase} from '../src/tailor.js'
 import {exportSave,installSave,parseSave,recovery,maxBytes} from '../src/saveFile.js'
 
 function storage(map=new Map(),prefix=''){
@@ -19,6 +21,7 @@ function boot(store){
  makeJournal(g,store,{friends:[]})
  makeValley(g,store)
  g.options=preferences(store).options;g.weather=g.options.weather
+ makeAlbum(g,store)
  return g
 }
 function sample(){
@@ -34,6 +37,39 @@ function sample(){
  g.options.season=3;g.options.music=19;g.weather=1
  return exportSave(g)
 }
+test('Seasonal photos survive a transfer, retake and rollback to an older save',()=>{
+ const desktop=storage(),phone=storage(new Map(),'phone.')
+ const g=boot(desktop),old=JSON.parse(exportSave(g))
+ delete old.photos
+ const img='data:image/jpeg;base64,/9j/'+('A'.repeat(126))+'/9k='
+ assert.equal(purchase(g,'finch','acorn'),false)
+ const rewards=[]
+ for(const card of chapters.flat()){
+  const reward=g.album.keep(card.id,img)
+  if(reward)rewards.push(reward.id)
+  assert.equal(g.album.keep(card.id,img),undefined)
+ }
+ assert.deepEqual(rewards,['finch','chimes','starcap'])
+ assert.equal(g.album.count,12)
+ assert.equal(boot(desktop).album.count,12)
+ g.wardrobe.equipped={hat:'starcap'}
+ installSave(phone,exportSave(g),exportSave(boot(phone)))
+ assert.equal(boot(phone).wardrobe.equipped.hat,'starcap')
+ assert.equal(boot(phone).album.photos['2-fir'],img)
+ installSave(phone,JSON.stringify(old),exportSave(boot(phone)))
+ assert.equal(boot(phone).album.count,0)
+ installSave(phone,recovery(phone),exportSave(boot(phone)))
+ assert.equal(boot(phone).album.count,12)
+ assert.equal(desktop.getItem(albumKey),phone.getItem(albumKey))
+})
+test('Photo imports allow only bounded local JPEGs with known assignment IDs',()=>{
+ const src=JSON.parse(sample())
+ for(const photos of [null,[],{'2-fir':'https://example.com/pic'},{bad:'data:image/jpeg;base64,/9j/'+'A'.repeat(96)},
+   {'0-house':'data:image/svg+xml,<svg/>'},{'1-wings':'data:image/jpeg;base64,/9j/'+'B'.repeat(55001)}]){
+  assert.equal(validAlbum(photos),false)
+  assert.throws(()=>parseSave(JSON.stringify({...src,photos})))
+ }
+})
 test('Live inventory, placement, quests, best time and options travel both ways',()=>{
  const data=new Map([['unrelated','private']])
  const desktop=storage(data),phone=storage(data,'phone.')
@@ -79,7 +115,7 @@ test('Reject unrelated, corrupt, oversized, future and malformed saves before wr
 })
 test('A failed write at any stage restores all original records and the recovery copy',()=>{
  const full=sample(),empty=exportSave(boot(storage()))
- for(let fail=1;fail<=7;fail++){
+ for(let fail=1;fail<=8;fail++){
   const store=storage()
   installSave(store,empty,full)
   store.removeItem('mosslight.garden.v1')

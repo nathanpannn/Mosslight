@@ -81,6 +81,38 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
  function stageAt(x,z){g.valley.land(x,z);render()}
  const snap=async()=>{render();await frame()}
  const f=g.farm,v=g.valley
+ if(location.pathname==='/album'){
+  try{
+   const assignments=[
+    [[0,48,0,.21],[-34,11,0,-.2],[73,38,0,-.1]],
+    [[0,48,0,.17],[73,37,0,.18],[73,37,0,-.04]],
+    [[-6,49,-.87,-.07],[-10,-101,0,-.12],[73,36,0,-.11]],
+    [[0,48,0,.15],[-86,-56,0,.02],[73,38,0,-.06]]
+   ]
+   const press=(what,view=false)=>click((view?'#ph-view':'#ph-book')+' [data-ph="'+what+'"]')
+   for(const [season,stops] of assignments.entries())for(const [i,[x,z,yaw,pitch]] of stops.entries()){
+    g.options.season=season;g.weather=2;g.mode=season===2?1:0
+    g.p.set(x,g.terrain.floor(x,z),z);g.pitch=pitch;g.aim=yaw;g.heading=0;g.zoom=8.2
+    render();click('#ml-photos');press('card'+i);render()
+    if(!season&&!i){
+     press('zoom',true);press('zoom',true)
+     check('Optical zoom',camera.view?.enabled&&camera.view.width*4===camera.view.fullWidth)
+    }
+    press('snap',true)
+    check('Camera found subject '+season+' / '+i,$('#ph-book [data-ph=keep]')&&$('.ph-proof img').src.startsWith('data:image/jpeg'))
+    press('keep');press('exit')
+    check('Stored unique photo and reset zoom',g.album.count===season*3+i+1&&!camera.view?.enabled&&!g.free)
+   }
+   const file=parseSave(exportSave(g))
+   check('All pictures saved',Object.keys(file.photos).length===12)
+   for(const id of ['finch','starcap']){
+    render();click('#ml-items');bag('barber');bag('wardrobe');bag('wear-'+id);bag('apply')
+    check('Equipped '+id,g.wardrobe.equipped.hat===id)
+   }
+   report.textContent='PASS · '+count+' photo journal checks'
+  }catch(e){report.textContent='FAIL · '+count+' · '+e.message;console.error(e)}
+  return
+ }
  try{
   await frame()
   click('#ml-items');bag('shop')

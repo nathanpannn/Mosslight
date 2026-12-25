@@ -1,0 +1,83 @@
+/* Album paper, Polaroid mounts and seasonal inks */
+#ph-book,#ph-view{--copy:Nunito,system-ui,sans-serif;--title:Fraunces,Georgia,serif;--ink:#173e34;--paper:#fff7df;font:700 16px/1.3 var(--copy);color:var(--ink)}
+#ph-book:not([open]),#ph-view[hidden]{display:none}
+#ph-book{--wash:#f2c075;--leaf:#93462c;position:fixed;inset:0;width:min(876px,95vw);max-width:95vw;max-height:92dvh;padding:0;margin:auto;border:1px solid #fff9e3;border-radius:25px;background:linear-gradient(110deg,#fffaf0,#faedcf);box-shadow:0 15px 80px #02181785;overflow:hidden;flex-direction:column;box-sizing:border-box}
+#ph-book[open]{display:flex}
+#ph-book::backdrop{background:#081f20a1;backdrop-filter:blur(5px)}
+#ph-book[data-season="1"]{--wash:#9fdbc6;--leaf:#226453}
+#ph-book[data-season="2"]{--wash:#bcdfea;--leaf:#345678}
+#ph-book[data-season="3"]{--wash:#f5c3b2;--leaf:#923f56}
+#ph-book *{box-sizing:border-box}
+#ph-book header,#ph-book footer,#ph-book nav,.ph-row,.ph-shoot{display:flex;align-items:center;gap:10px}
+#ph-book header,#ph-book footer{padding:16px 23px;justify-content:space-between}
+#ph-book header small{letter-spacing:.14em;font-size:11px;font-weight:900;color:var(--leaf)}
+#ph-book h2{color:var(--ink);font:700 clamp(23px,4vmin,34px)/1.1 var(--title);margin:3px 0}
+#ph-book nav{padding:0 23px 9px;gap:6px}
+#ph-book button,#ph-view button{display:flex;align-items:center;justify-content:center;cursor:pointer;font:800 15px/1.2 var(--copy);gap:7px;min-height:42px;padding:8px 17px;border:1px solid #27534945;border-radius:25px;color:var(--ink);background:#fffaf0;touch-action:manipulation}
+#ph-book button:hover,#ph-view button:hover{filter:brightness(.96)}
+#ph-book button:focus-visible,#ph-view button:focus-visible{outline:3px solid #e78e33;outline-offset:-3px}
+#ph-book nav button{flex:1;padding:7px 5px}
+#ph-book nav .ph-active{color:var(--paper);background:var(--leaf)}
+#ph-book .ph-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 23px 17px}
+#ph-book .ph-note{font-size:15px;margin:3px 0 11px}
+.ph-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#ph-book .ph-card{border-radius:12px;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:9px 9px 15px;background:#fffef6;box-shadow:0 4px 7px #52260412;text-align:left;overflow:hidden}
+#ph-book .ph-card strong{font:700 19px/1.13 var(--title);color:var(--ink);padding:3px 5px 0}
+#ph-book .ph-card span{font:700 14px/1.35 var(--copy);color:#455645;margin:0 5px}
+#ph-book .ph-card img,#ph-book .ph-card svg{display:block;aspect-ratio:1.58;object-fit:cover;width:100%;height:auto;flex:none;border-radius:6px;background:linear-gradient(var(--wash),var(--paper));color:var(--leaf)}
+#ph-book footer{background:#e9e8ca;border-top:1px solid #cfcda8}
+#ph-book footer b{font-weight:900;display:block}
+#ph-book footer span{font-size:14px}
+#ph-book .ph-primary,#ph-view .ph-primary{background:var(--ink);color:var(--paper);border:1px solid #fff3c7}
+.ph-proof{background:#183830;display:grid;min-height:0;flex:1 1 auto;grid-template-rows:minmax(0,1fr)}
+.ph-proof img{max-width:100%;max-height:58dvh;min-height:0;height:100%;object-fit:contain;margin:auto;display:block}
+#ph-view{z-index:6;position:fixed;inset:0;pointer-events:none;display:flex;justify-content:space-between;align-items:center;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+#ph-view .ph-meter{display:flex;align-items:center;flex-direction:column;background:#102e2be6;color:#fff7df;border:1px solid #fff2c19c;text-align:center;padding:9px 20px;border-radius:19px;box-shadow:0 4px 18px #061c1c38}
+#ph-view .ph-meter strong{font:700 20px var(--title)}
+#ph-view .ph-meter span{font-size:14px}
+#ph-view .ph-found{border:2px solid #f7cf68;color:#ffdf85}
+#ph-view .ph-frame{position:absolute;transform:translate(-50%,-50%);width:clamp(50px,11vmin,96px);aspect-ratio:1;border:2px solid #ffe792;filter:drop-shadow(0 1px 2px #183830);border-radius:13px;mask:linear-gradient(90deg,#000 20%,transparent 20% 80%,#000 80%) intersect,linear-gradient(#000 20%,transparent 20% 80%,#000 80%)}
+#ph-view .ph-frame[hidden]{display:none}
+#ph-view .ph-shoot{pointer-events:auto;padding:6px;gap:5px;background:#102e2bd9;border-radius:38px}
+#ph-view .ph-primary{background:#ffe08d;color:#193b31}
+@media(max-width:660px),(max-height:530px){
+ #ph-book{max-height:94dvh;border-radius:18px;font-size:14px}
+ #ph-book h2{font-size:22px;margin:0}
+ #ph-book header,#ph-book footer{padding:8px 13px;gap:5px}
+ #ph-book header small{font-size:10px}
+ #ph-book nav{gap:4px;padding:0 10px 4px}
+ #ph-book .ph-scroll{padding:0 11px 13px}
+ #ph-book button,#ph-view button{font-size:13px;min-height:40px;gap:4px;padding:6px 10px}
+ #ph-book .ph-card{padding:6px 6px 9px}
+ #ph-book .ph-card strong{font-size:16px}
+ #ph-book footer span,#ph-book .ph-card span,#ph-book .ph-note{font-size:13px}
+ .ph-grid,.ph-row{gap:6px}
+ .ph-proof img{max-height:52dvh}
+ #ph-view .ph-meter{padding:6px 13px}
+ #ph-view .ph-meter strong{font-size:17px}
+}
+@media(max-width:575px){
+ #ph-book nav small{display:none}
+ #ph-book nav button{font-size:12px}
+ .ph-grid{grid-template-columns:1fr}
+ #ph-book .ph-card{display:grid;grid-template-columns:34% 1fr;grid-template-rows:auto 1fr;align-items:center;column-gap:7px;padding:9px}
+ #ph-book .ph-card img,#ph-book .ph-card svg{grid-column:1;grid-row:1/3;aspect-ratio:1.13}
+ #ph-book .ph-card span{align-self:start}
+ #ph-book footer:has(.ph-row){flex-direction:column;align-items:flex-start}
+ #ph-book .ph-primary svg{display:none}
+ #ph-view .ph-shoot{gap:3px;padding:4px}
+ #ph-view button{padding:6px 7px}
+ #ph-view .ph-primary svg{display:none}
+ #ml.photo #ml-stick{bottom:calc(var(--b) + 74px)}
+}
+@media(max-height:420px){
+ #ph-book header small{display:none}
+ #ph-book footer span{display:none}
+ #ph-book .ph-note{margin:3px 0 7px}
+ #ph-book .ph-card img,#ph-book .ph-card svg{aspect-ratio:2.58}
+ #ph-view{padding-top:7px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+}
+@media(max-width:365px){
+ #ph-view button{font-size:12px;padding:5px 5px}
+ #ph-book footer button{padding:4px 7px}
+}

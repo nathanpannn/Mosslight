@@ -15,6 +15,7 @@ import {makeBreeze} from './breeze.js'
 import {seasonalAir} from './seasons.js'
 import {makeFieldLife} from './fieldLife.js'
 import {christmas} from './christmas.js'
+import {photoBook} from './photoBook.js'
 import {makeRidge} from './ridge.js'
 import {makeHollow} from './hollow.js'
 import {makeLens} from './light.js'
@@ -111,6 +112,7 @@ export function boot(qa=false){
  const satchel=makeSatchel(g,hero,presence)
  const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
  const ui=makeHud(hud,g),lens=makeLens(renderer,camera,sky,tex)
+ const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
  let painted='',width=innerWidth,height=innerHeight
  const settings=makeSettings(g,store,k=>{
@@ -170,6 +172,7 @@ export function boot(qa=false){
  }
  function draw(){
   renderer.info.reset()
+  photos.update()
   if(valley.zone&&guests.current){
    renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
   }
@@ -210,6 +213,11 @@ export function boot(qa=false){
  })
  const keys=g.keys
  function interact(k){
+  if(!g.panel&&!g.inside&&g.free&&k==='KeyO'){photos.snap();return}
+  if(!g.panel&&k==='KeyP'&&!g.inside&&!valley.zone&&!valley.flight&&!g.farm.placing){
+   if(g.free)photos.exit();else photos.enter()
+   return
+  }
   if(k==='KeyO'&&!g.panel){
    draw()
    const a=document.createElement('a')
@@ -223,6 +231,10 @@ export function boot(qa=false){
  }
  window.addEventListener('resize',()=>resize())
  window.addEventListener('keydown',e=>{
+  if(g.panel==='album'){
+   if(e.code==='Escape'){e.preventDefault();photos.exit()}
+   return
+  }
   if(g.panel==='valley'){
    if(e.code==='KeyE'||e.code==='Escape'||e.code==='KeyU'||e.code.startsWith('Arrow')){
     e.preventDefault();if(!e.repeat)valley.press(e.code)
@@ -244,6 +256,11 @@ export function boot(qa=false){
   if(e.code==='Escape')e.preventDefault()
   if(e.repeat)return
   sound.start()
+  if(g.free&&!g.panel&&!g.inside){
+   if(e.code==='Escape'){photos.exit();return}
+   if(e.code==='KeyK'){photos.open();return}
+   if(!['KeyO','KeyP','KeyA','KeyW','KeyS','KeyD','ShiftLeft','ShiftRight','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return
+  }
   if(!g.panel&&e.code.startsWith('Arrow'))pointer.center()
   if(!g.panel)keys.add(e.code)
   interact(e.code)
@@ -269,8 +286,9 @@ export function boot(qa=false){
   }
  },{passive:false})
  window.addEventListener('mousedown',e=>{
-  if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel')return
+  if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel'||g.panel==='album')return
   sound.start()
+  if(g.free&&!g.inside&&e.button!==2)return
   if(e.button===0&&!document.pointerLockElement&&ui.click(e.clientX,e.clientY)){painted='';return}
   if(g.panel||valley.zone)return
   if(valley.flight){if(e.button===2)right={x:e.clientX,y:e.clientY,drag:false};return}
@@ -306,7 +324,7 @@ export function boot(qa=false){
   }
   aimAt(e)
  })
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){keys.clear();if(!g.panel)settings.open();painted=''}})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){keys.clear();if(!g.panel&&!g.free)settings.open();painted=''}})
  window.addEventListener('blur',()=>{right=null;keys.clear();if(!g.panel)settings.open();sound.volume(false);painted=''})
  let last=performance.now()
  function frame(now){

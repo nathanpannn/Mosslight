@@ -12,6 +12,7 @@ export function mobileStore(store){
 }
 
 const paths={
+ photos:'<path d="M2 8Q2 6 4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z"/><circle cx="12" cy="13" r="4"/>',
  bag:'<path d="M8 6V4c0-3 8-3 8 0v2M5 8C6 4 18 4 19 8l2 10q0 4-4 4H7q-4 0-4-4ZM7 13h10v6H7zm3-4h4"/>',
  story:'<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6ZM19 2v5M16.5 4.5h5"/>',
  down:'<path d="M12 3v17m-6-6 6 6 6-6"/>',
@@ -50,6 +51,7 @@ function markup(){
   <div class="ml-quick">
    ${button('stories','The Living Valley','story','Stories')}
    ${button('items','Inventory and crafting','bag','Items')}
+   ${button('photos','Seasonal photography journal','photos','Photos')}
   </div>
  </div>
  <div class="ml-nav">
@@ -157,6 +159,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
  onTap(map,()=>press('KeyM'))
  onTap(quest,()=>press(v.zone?'KeyU':'KeyK'))
  onTap(stories,()=>press('KeyU'))
+ onTap($('#ml-photos'),()=>{gestures.reset();g.photos.open()})
  onTap(items,()=>{gestures.reset();g.satchel.open()})
  onTap(rotate,()=>press('KeyZ'))
  onTap(put,()=>{if(pointer.place())center()})
@@ -221,6 +224,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   root.classList.toggle('inside',g.inside)
   root.classList.toggle('photo',!!g.free)
   const special=!!(v.zone||v.flight||f.placing)
+  $('#ml-photos').hidden=special||g.inside
   building()
   map.hidden=special;items.hidden=special||g.rest
   $('#ml-guide').hidden=special
