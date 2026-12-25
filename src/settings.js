@@ -128,7 +128,7 @@ export function makeSettings(g,store,apply,hdr){
  panel.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>select(i))
  elem('.done').onclick=elem('.close').onclick=close
  elem('.reset').onclick=()=>{
-  for(const [k] of groups[tab][1])change(k,defaults[k]??{mode:0,mute:false,hints:true}[k])
+  for(const [k] of groups[tab][1])change(k,defaults[k]??{mode:3,mute:false,hints:true}[k])
   sync();persist();apply('reset')
  }
  let preferred=options.quality==='performance'?'high':options.quality

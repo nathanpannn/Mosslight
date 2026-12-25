@@ -58,5 +58,9 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
   }).filter((_,k)=>!detail||k===i).join('')+(detail?btn('all','All habitats'):'')
  }
  return {id:'wildlife',label:'Wildlife',sites,outside,act,page,active,count,rare,art:scene=>wildArt(scene,t,s,sites,active,rare),
-  tick(dt){s.time+=dt},points:count}
+  tick(dt){
+   const before=Math.floor(s.time/15)
+   s.time+=dt
+   if(!t.s.claimed&&Math.floor(s.time/15)!==before)v.save()
+  },points:count}
 }}

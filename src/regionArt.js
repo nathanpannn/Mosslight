@@ -34,17 +34,38 @@ export function crossing(g,i,hero){
    a.cylinder(0x66ae63,x,.013,z,.44,.03,.46)
    a.ball(0xffb4dc,x,.095,z,.12,.087,.12)
   }
-  if(i===0&&Math.abs(x)>14&&z<9){
+  if(i===0&&Math.abs(x)>10&&z<9){
+   for(let n=0;n<5;n++){
+    const dx=.42*Math.sin(j+n),dz=.42*Math.cos(j+n)
+    a.ball(n%2?0x699638:0x7db943,x+dx,2+.4*n,z+dz,.32,.084,.72,.31,j+n,.3)
+   }
    a.cylinder(0x5b974d,x,2.23,z,.13,4.5,.13)
    a.ball(0x87ad57,x,4.72,z,.82,.45,.77)
   }else if(!water&&!sky)a.add(new T.IcosahedronGeometry(),i===2?0xc9e2ef:i===4?0xa58456:0xb2cb6a,x,.054,z,.15,.06,.15)
  }
  if(i===1){
   a.box(0xf9df9d,0,-.17,-22,60,.69,14)
+  for(const side of [-1,1]){
+   for(let j=0;j<12;j++){
+    const x=side*12,z=j*.76-16
+    a.box(0xb67743,x,.16,z,3.25,.32,.72)
+    if(j%3===0)for(const k of [-1,1])a.cylinder(0x875430,x+k*1.4,.33,z,.12,1.2,.12)
+   }
+  }
   for(let j=-3;j<=3;j++){
    const hut=project({kind:'home',rank:1,paint:(j+3)%4})
    hut.position.set(j*5.23,.18,-18+Math.sin(j));world.add(hut)
   }
+ }
+ if(i===2)for(let j=0;j<9;j++){
+  const x=-3+5.45*Math.sin(j*.39),y=1.42+4.85*Math.cos(j*.39)
+  a.add(new T.DodecahedronGeometry(),0x60aed6,x,y,-13.8,1.67,1.56,1.32)
+  a.add(new T.ConeGeometry(1,1,5),0xd1efff,x,y-.97,-13,.31,1.54,.33,Math.PI)
+ }
+ if(i===3)for(let j=0;j<30;j++){
+  const x=Math.sin(j*.97)*12,z=Math.cos(j*2.1)*11
+  a.cylinder(0x4b8173,x,.36,z,.037,.75,.037)
+  a.ball(0x9ffee9,x,.78,z,.095,.21,.095)
  }
  if(!sky&&!water)for(let j=0;j<57;j++){
   const x=rand()*32-16,z=rand()*31-16

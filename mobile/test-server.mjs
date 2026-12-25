@@ -202,6 +202,7 @@ async function exercise(){
 
 createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
+ if(path==='/favicon.ico'){res.writeHead(204);res.end();return}
  if(!['/','/check','/journey','/living','/village','/album','/upgrade','/desktop','/transfer','/transfer-desktop'].includes(path)){res.writeHead(404);res.end();return}
  try{
   const review=path==='/living'||path==='/journey'||path==='/village'||path==='/upgrade'||path==='/album'

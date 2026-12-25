@@ -75,6 +75,11 @@ export const events={key:'events',fresh,valid,create(t,s){
     for(let j=-1;j<=1;j++)a.add(new T.OctahedronGeometry(),color,j*.31,.48,.1,.26,.75-Math.abs(j)*.32,.28,0,0,-j*.54)
    }
    const m=i===2?creature(1):i===7?creature(0,true):a.done()
+   if(i===4){
+    // Keep the forest apparitions translucent even when the camera passes through them.
+    m.material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.16,depthWrite:false})
+    m.castShadow=m.receiveShadow=false
+   }
    root.add(m);return m
   })
   const trail=Array.from({length:12},()=>{const b=new T.Mesh(new T.SphereGeometry(.075,5,4),shine);scene.add(b);return b})
@@ -92,13 +97,13 @@ export const events={key:'events',fresh,valid,create(t,s){
    root.position.copy(q)
    props.forEach((p,j)=>p.visible=i===j)
    if(i===2||i===7)props[i].rotation.y=Math.atan2(g.p.x-q.x,g.p.z-q.z)
-   if(prev!==i){prev=i;shine.color.setHex(cycle[i][3]);shine.transparent=true;shine.opacity=i===4?.093:.91;shine.depthWrite=i!==4}
+   if(prev!==i){prev=i;shine.color.setHex(cycle[i][3]);shine.transparent=true;shine.opacity=i===4?.061:.91;shine.depthWrite=i!==4}
    motes.forEach((m,j)=>{
     const a=u*.7+j*1.71,h=1-((j*.372+u*.59)%1)
     m.position.set(1.4*Math.sin(a),1.41+.75*Math.sin(j*.354+u*2),1.4*Math.cos(a))
     m.scale.setScalar(1);m.rotation.z=0
     if(i===3||i===5){m.position.set((j%6-2)*1.8+(i===3?h*5:0),h*9,Math.cos(j)*4);m.scale.set(.67,i===3?6:2,.67);m.rotation.z=i===3?-.55:0}
-    else if(i===4){m.position.set(4*Math.sin(a*.25),1+Math.cos(a),4*Math.cos(a*.25));m.scale.set(22,10,24)}
+    else if(i===4){m.position.set(4*Math.sin(a*.25),1+Math.cos(a),4*Math.cos(a*.25));m.scale.set(17,7,18)}
     else if(i===6){m.position.set(Math.sin(j)*1.6,1.6+Math.sin(u+j)*.27,j*.57-10+u%2);m.scale.set(1.51,2.25,1.51)}
     else if(i===7){m.position.set(j*.57-10,6+Math.sin(j*.31+u),-8+Math.cos(j*.33+u));m.scale.set(4,13+6*Math.sin(a),3)}
    })

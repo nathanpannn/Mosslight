@@ -17,7 +17,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   if(distance(cabin,v.pos)<4.32)return {name:'Enter home',key:'field:estate:door'}
   const i=here()
   if(i>=0)return {name:s.plots[i]?projects[s.plots[i]]:'Build here',key:'field:estate:lot:'+i}
-  return {name:'Homestead',key:'field:estate'}
+  return undefined
  }
  const blocked=(x,z)=>distance(cabin,{x,z})<2.65||beds.some((p,i)=>[3,4,5,6,10].includes(s.plots[i])&&Math.abs(p.x-x)<2.4&&Math.abs(p.z-z)<2.14)
  function enter(){

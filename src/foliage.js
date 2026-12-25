@@ -309,7 +309,7 @@ function materials(autumn,calendar={value:1}){
           // Keep fragments in front of the hero out of the sight line while
           // preserving the silhouette at the edges and the entire shadow.
           s.uniforms.viewDepth=viewDepth;s.uniforms.lookTarget=target;s.uniforms.canopyTier=tier;
-          const prefix='varying vec4 brush;varying vec4 barkUV;\n';
+          const prefix='varying vec4 brush;varying vec4 barkUV;varying vec4 sight;\n';
           s.vertexShader='attribute vec3 branch;uniform float viewDepth,canopyTier;uniform vec3 lookTarget;\n'+prefix+s.vertexShader.replace('#include <project_vertex>',`
             brush=vec4(position,uv.y);
             // Around the crown and each spray, use a soft weight measured
@@ -317,11 +317,15 @@ function materials(autumn,calendar={value:1}){
             barkUV=vec4(branch,0.);
             if(canopyTier<.5&&uv.y>.5&&branch.z==0.)
              barkUV.z=.01+.98*fract(dot(floor(position*1.35),vec3(.61,.39,.22)));
-            if(uv.y>.5 && viewDepth>0.){
+            sight=vec4(99.);
+            if(viewDepth>0.){
               vec3 axis=lookTarget-cameraPosition;
-              vec3 ray=wpos-cameraPosition;
+              vec3 ray=(baseMatrix*vec4(transformed,1.)).xyz-cameraPosition;
               float t=dot(ray,axis)/max(.001,dot(axis,axis));
-              if(t>0. && t<1.){
+              // Interpolate the signed offset, not just a vertex visibility.
+              // Wide triangles may straddle the lens with every corner outside.
+              sight=vec4(ray-t*axis,t);
+              if(uv.y>.5 && t>0. && t<1.){
                 float r=length((ray-t*axis)*vec3(1.,.69,1.));
                 barkUV.w=(1.-smoothstep(.48,2.54,r))*(1.-smoothstep(.91,1.,t));
               }
@@ -330,6 +334,10 @@ function materials(autumn,calendar={value:1}){
           `);
           s.fragmentShader=prefix+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
             #include <clipping_planes_fragment>
+            if(sight.w<.95 && sight.w>-.04){
+              float radius=mix(2.45,1.42,smoothstep(.27,.82,sight.w));
+              if(dot(sight.xyz,sight.xyz)<radius*radius)discard;
+            }
             if(barkUV.w>0.){
               float rank=barkUV.z>0.?barkUV.z:fract(dot(floor(brush.xyz*3.4),vec3(.373,.619,.217)));
               if(barkUV.w>rank)discard;

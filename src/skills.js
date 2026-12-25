@@ -21,7 +21,8 @@ export const skills={key:'skills',fresh,valid,create(t,s){
   const before=level(k)
   s[k]=Math.min(190,s[k]+n)
   if(level(k)>before){
-   if(Math.floor(level(k)/5)>Math.floor(before/5))v.pay(null,{coin:3})
+   const milestones=Math.floor(level(k)/5)-Math.floor(before/5)
+   if(milestones>0)v.pay(null,{coin:3*milestones})
    g.message?.(trades[k][0]+' · Level '+level(k)+(master(k)?' · Mastered':''),3)
   }
   v.save();return true

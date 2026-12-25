@@ -1,6 +1,7 @@
 // Test-only entry point. Served on /journey with an isolated save.
 // The production build never imports this module or the desktop review route.
 import {valleyRoute} from '../qa/valleyRoute.js'
+import {afterAwakening} from '../qa/postgameRoute.js'
 import {livingRoute} from '../qa/livingRoute.js'
 import {villageRoute} from '../qa/villageRoute.js'
 import {catalogue} from '../src/tailor.js'
@@ -197,7 +198,8 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   await valleyRoute({g,party,simulate,check,snap,hold,key,stageAt})
   const finished=parseSave(exportSave(g))
   check('Completed stories, farm and purchases export together',finished.valley.festival&&finished.progress.wardrobe.owned.length===catalogue.length&&finished.garden.beds.length>0)
-  report.textContent='PASS · '+count+' checks · Shop, outfits, garden, crafting, barber, companions, six stories, flight, market & festival'
+  await afterAwakening({g,snap,check})
+  report.textContent='PASS · '+count+' checks · Guardian, Shop, outfits, garden, crafting, barber, companions, six stories, flight, market & festival'
  }catch(e){
   report.style.background='#782423'
   report.textContent='FAIL · '+count+' · '+e.message+' · '+v.step()?.[1]+' · '+g.panel+' '+v.zone

@@ -1,3 +1,4 @@
+import {parseSave,exportSave} from '../src/saveFile.js'
 export async function livingRoute({g,click,snap,check}){
  const t=g.village,v=t.v,f=g.farm
  const hit=id=>click('#valley [data-act="'+id+'"]')
@@ -45,5 +46,10 @@ export async function livingRoute({g,click,snap,check}){
   }
   g.press('KeyU');field('journeys:craft:'+i);field('journeys:leave')
   check('Region keepsake',t.s.journeys.decor===i&&!v.zone&&g.wardrobe.owned.includes('trail'+i))
+  g.satchel.open('barber')
+  for(const id of ['wardrobe','wear-trail'+i,'apply'])click('#satchel [data-run="'+id+'"]')
+  check('Wear prize '+i,g.wardrobe.equipped.hat==='trail'+i)
+  const saved=parseSave(exportSave(g))
+  check('Export expedition and wardrobe',saved.valley.village.journeys.decor===i&&saved.progress.wardrobe.equipped.hat==='trail'+i)
  }
 }

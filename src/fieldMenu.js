@@ -22,6 +22,10 @@ export function fieldMenu(g,{action,heading,render,close}){
    '<div class="v-stats"><span>'+v.count('wood')+' wood</span><span>'+v.count('fruit')+' fruit</span><span>'+v.count('coin')+' coins</span><span>'+g.seeds+' spirit seeds</span></div>'+
    (note?'<p class="v-note" role="status">'+note+'</p>':'')+content+
    '<footer>'+action(v.zone==='village'?'town/plan':v.zone==='expedition'?'field/journeys':v.zone==='estate'?'field/estate':'book','Back')+action('back','Close')+'</footer></section>','field/'+page.id)
-  v.dialog.querySelector('section').scrollTop=0
+  if(['look','touch','meet','stop','lot','gate'].includes(op)){
+   const first=v.dialog.querySelector('article button:enabled')
+   first?.focus({preventScroll:true})
+   first?.scrollIntoView({block:'nearest'})
+  }else v.dialog.querySelector('section').scrollTop=0
  }
 }

@@ -15,9 +15,9 @@ export function villageMenu(g,{render,heading,close,action}){
   const note=t.notice;t.notice=''
   const nav=[['plan','Plan'],['heart','Heart Tree'],...t.pages]
   render(heading('Woodland Village',title)+'<section class="v-desk">'+stats()+
-   '<nav>'+nav.map(([id,label])=>btn(id,label,false,id===focus?'selected':'')).join('')+'</nav>'+
+   '<nav>'+nav.map(([id,label])=>btn(id,label,false,id===focus?'selected':'')).join('')+action('field/wildlife','Living world')+'</nav>'+
    (note?'<p class="v-note" role="status">'+note+'</p>':'')+content+
-   '<footer>'+primary('walk','Explore village')+action('field/wildlife','Living world')+btn('leave','Return to valley')+'</footer></section>','town/'+focus)
+   '<footer>'+primary('walk','Explore village')+btn('leave','Return to valley')+'</footer></section>','town/'+focus)
   v.dialog.querySelector('section').scrollTop=0
  }
  function map(from=-1){
