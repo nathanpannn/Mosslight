@@ -101,7 +101,7 @@ export function makeFarm(g,store,burst=()=>{}){
  function highlight(slot){f.recent=slot;f.litUntil=g.time+1.65}
  function craft(){
   if(f.wood<fenceCost||f.fences+sectionYield>99999)return false
-  f.wood-=fenceCost;f.fences+=sectionYield;f.equip(2);highlight(2)
+  g.village?.skills?.earn('crafting',5);f.wood-=fenceCost;f.fences+=sectionYield;f.equip(2);highlight(2)
   change()
   g.journal?.tick(0)
   return true
@@ -113,8 +113,10 @@ export function makeFarm(g,store,burst=()=>{}){
    change();return '+3 '+crops[o.crop].name.toLowerCase()+' seeds'
   }
   if(o.tree){
-   f.wood+=4;highlight(1);change()
-   return '+4 wood   ·   +4 spirit seeds'
+   g.village?.skills?.earn('forestry',4)
+   const logs=g.village?.skills?.master('forestry')?6:4
+   f.wood=Math.min(99999,f.wood+logs);highlight(1);change()
+   return '+'+logs+' wood   ·   +4 spirit seeds'
   }
  }
  function nearby(){
@@ -225,6 +227,8 @@ export function makeFarm(g,store,burst=()=>{}){
   }else if(id==='water'){
    b.water=true;announce('Watered   ·   Growing twice as fast',b)
   }else if(id==='pick'){
+   g.village?.skills?.earn('farming',5)
+   if(g.village?.skills?.master('farming'))f.seeds[(b.crop+1)%3]=Math.min(99999,f.seeds[(b.crop+1)%3]+2)
    f.fruit[b.crop]+=3;f.seeds[b.crop]++;f.picked=true;f.chosen=b.crop;highlight(6+b.crop)
    announce('+3 '+crops[b.crop].fruit.toLowerCase()+'   ·   +1 seed',b)
    b.crop=-1;b.age=0;b.water=false

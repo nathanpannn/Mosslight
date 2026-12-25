@@ -25,7 +25,7 @@ export const agriculture={
   t.layers.push(farmScene)
   const season=()=>g.options.season,has=i=>!!(f.crafted&(1<<i))
   const bond=i=>t.neighbours.bond(i)
-  const broad=()=>has(0)||bond(2)
+  const broad=()=>has(0)||bond(2)||t.skills?.master('fishing')
   const logs=()=>bond(1)?2:1
   const sale=()=>bond(3)?3:2
   const active=name=>f.buffs[buffs.indexOf(name)]>0
@@ -73,7 +73,7 @@ export const agriculture={
   function pick(i){
    const p=f.beds[i]
    if(!p||p.age<time||f.harvest[p.kind]>999996)return false
-   f.harvest[p.kind]+=has(1)?3:2;f.yields++;f.beds[i]=null;t.save();return true
+   f.harvest[p.kind]+=has(1)?3:2;t.skills?.earn('farming',6);f.yields++;f.beds[i]=null;t.save();return true
   }
   function tick(dt){
    for(let i=0;i<3;i++)f.buffs[i]=Math.max(0,f.buffs[i]-dt)
@@ -83,7 +83,7 @@ export const agriculture={
   function cook(i){
    if(!dishes[i]||f.buffs[i]>0||i===2&&crop()<0||!v.pay(mealCost[i]))return false
    if(i===2)consume()
-   f.buffs[i]=Math.min(180,(has(2)?180:90)+(bond(0)?30:0));f.meals++;t.save();return true
+   f.buffs[i]=Math.min(180,(has(2)?180:90)+(bond(0)?30:0));t.skills?.earn('cooking',10);f.meals++;t.save();return true
   }
   function reel(now){
    if(!cast)return false
@@ -91,7 +91,8 @@ export const agriculture={
    const phase=(elapsed%2400)/2400
    if(elapsed<0||Math.abs(phase-.5)>(broad()?.24:.15))return false
    const index=(f.casts+season())%9===8?3:Math.floor((f.casts*5+season())%9/3)
-   f.caught[index]++;f.casts++
+   f.caught[index]++;f.casts++;t.skills?.earn('fishing',8)
+   if(t.skills?.master('fishing'))f.caught[2]=Math.min(999999,f.caught[2]+1)
    t.notice='Caught a '+fish[index]+'! Trade at the market or fillet it for supper.'
    t.save();return true
   }

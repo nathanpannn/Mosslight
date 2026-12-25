@@ -81,3 +81,12 @@ test('Private home shares stock and saves improvements without changing any vill
  assert.equal(load().s.estate.room.layout[1].kind,'sofa')
  assert.ok(s.plots.every(p=>!p))
 })
+
+test('Practice earns permanent mastery and stops at level twenty',()=>{
+ const {skills:k,v,load}=start()
+ for(const key of ['care','farming','crafting','fishing','forestry','exploration','cooking']){
+  assert.ok(k.earn(key,40));assert.equal(k.level(key),5)
+  assert.ok(k.earn(key,150));assert.equal(k.level(key),20);assert.ok(!k.earn(key,1))
+ }
+ assert.equal(load().skills.total(),140);assert.ok(!k.earn('invalid',5))
+})

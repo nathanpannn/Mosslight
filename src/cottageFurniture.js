@@ -62,7 +62,8 @@ export function arrange(t,op,i,value){
    const total=Object.values(s.furniture||{}).reduce((a,b)=>a+b,0)+(s.estate?.room?.layout?.filter(Boolean).length||0)+t.list().reduce((n,p)=>n+(p.room?.layout?.filter(Boolean).length||0),0)
    if(total>=9999)return false
    if(op==='craft'){
-    if(!v.pay({wood:item.wood}))return false
+    if(!v.pay({wood:t.skills?.master('crafting')?Math.max(1,item.wood-2):item.wood}))return false
+    t.skills?.earn('crafting',6)
    }else if(op==='buy'){
     if(!Number.isSafeInteger(g.seeds)||g.seeds<item.seeds)return false
     g.seeds-=item.seeds;g.save()

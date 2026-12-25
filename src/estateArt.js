@@ -28,7 +28,7 @@ export function follow(g,camera){
 export function estateArt(g){
  const t=g.village,s=t.s.estate,world=patchWorld(0xcde5d8)
  const a=assembly(),rand=rng(456),cache=new Map()
- a.box(0x9abc62,0,-.36,0,32,.69,31)
+ a.box(0x9abc62,0,-.36,0,66,.69,66)
  for(let j=0;j<480;j++){
   const x=rand()*30-15,z=rand()*29-14.5
   a.ball(j%2?0x798f48:0xc7d66f,x,.014,z,.092,.042,.061)

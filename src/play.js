@@ -156,14 +156,16 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(g.inside||g.valley?.zone||g.valley?.flight||g.rest||!g.grounded||g.swim||g.swing||g.slam)return 'Stand on dry ground to replant'
   if(distance(e,p)>7||Math.abs(p.y-e.base)>3.7)return 'Move closer to the stump'
   if(distance(e,p)<=e.r+radius+.43)return 'Step back to give the tree room'
-  return g.seeds>=1?'':'Find 1 spirit seed to replant'
+  return g.seeds>=1||g.village?.skills?.master('forestry')?'':'Find 1 spirit seed to replant'
  }
  function replant(e){
   const error=plantingError(e)
   if(error){message(error);return false}
-  g.seeds--;regrow(e);g.farm?.highlight(0)
+  const ancient=g.village?.skills?.master('forestry')
+  if(!ancient)g.seeds--
+  g.village?.skills?.earn('forestry',6);regrow(e);g.farm?.highlight(0)
   g.journal?.record('restore');save()
-  message('Tree replanted   ·   −1 spirit seed')
+  message(ancient?'Tree replanted · Ancient timber':'Tree replanted   ·   −1 spirit seed')
   return true
  }
  function restore(all=false,treesOnly=false){
@@ -223,7 +225,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    const i=g.totem
    if(!g.activated.has(i)){
     if(g.journal)g.journal.override=false
-    g.activated.add(i);g.seeds+=8;g.cheer=1.9;g.wave=.0001;emit('awaken',i);nextTarget();save()
+    g.village?.skills?.earn('exploration',10);g.activated.add(i);g.seeds+=8;g.cheer=1.9;g.wave=.0001;emit('awaken',i);nextTarget();save()
     message(g.activated.size===5?'All five spirits are awake!':i===1&&!g.found?'Orchard spirit awake   ·   +8 seeds':sites[i].name+'  ·  Spirit awakened',3.6)
    }else{g.focus=i;g.panel='map';keys.clear()}
   }else if(id==='lift'){
@@ -350,6 +352,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   let top=g.glide?(g.valley?.done(5)?17:12):g.swim?5:boost?11.6:6.65
   if(g.swing)top*=.48
   if(g.slam)top*=.16
+  if(g.glide&&g.village?.skills?.master('exploration'))top*=1.18
   if(g.glide&&g.village?.s.claimed&&g.village.age()>=1)top*=1.18
   if(g.glide&&g.village?.neighbours.bond(5))top*=1.2
   if(!g.glide&&g.village?.farmstead.active(g.swim?'swim':'stride'))top*=g.swim?1.6:1.25
@@ -362,7 +365,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(g.grounded){
    const rise=terrain.floor(p.x+dxStep,p.z+dzStep)-lastY
    const travel=Math.hypot(dxStep,dzStep)
-   if(rise>travel*.65&&travel>0){
+   if(rise>travel*.65&&travel>0&&!g.village?.skills?.master('exploration')){
     const fraction=travel/Math.hypot(travel,rise-travel*.65)
     dxStep*=fraction;dzStep*=fraction
    }

@@ -40,9 +40,10 @@ export function workshop(t,{render,heading,btn}){
   const grid='<div class="c-grid">'+cell(0)+'<span>Hearth</span>'+cell(1)+[2,3,4,5].map(cell).join('')+cell(6)+'<span>Door</span>'+cell(7)+'</div>'
   const tools=piece?'<div class="row">'+button('rotate','Rotate')+button('move',moving?'Cancel move':'Move')+button('store','Store')+'</div>':''
   const labels=Object.entries(furniture).map(([key,item])=>button('item:'+key,item.name+(s.furniture?.[key]?' · '+s.furniture[key]:''),false,choice===key)).join('')
+  const timber=t.skills?.master('crafting')?Math.max(1,item.wood-2):item.wood
   const payment=choice===piece?.kind?'Already here. Choose another spot to add a second one.':
    stored?button('place','Place from storage · '+stored,false,true):
-   button('craft','Craft & place · '+item.wood+' wood',g.farm.wood<item.wood,true)+button('buy','Buy & place · '+item.seeds+' spirit seeds',g.seeds<item.seeds)
+   button('craft','Craft & place · '+timber+' wood',g.farm.wood<timber,true)+button('buy','Buy & place · '+item.seeds+' spirit seeds',g.seeds<item.seeds)
   const tip=moving?'Pick another spot to move or swap pieces.':note||'Choose a spot, then a piece. Stored items are shared across cottages.'
   render(heading(h.name(),'Furniture')+'<section class="c-shop"><div class="row">'+btn('walk','View room','main')+btn('styleMenu','Finishes')+
    '<b>'+g.farm.wood+' wood · '+g.seeds+' spirit seeds</b></div><p role="status">'+tip+'</p>'+
