@@ -90,3 +90,13 @@ test('Practice earns permanent mastery and stops at level twenty',()=>{
  }
  assert.equal(load().skills.total(),140);assert.ok(!k.earn('invalid',5))
 })
+
+test('Ancient Heart and seven different seals are required to bloom exactly once',()=>{
+ const {s,v,g,guardian:q,load}=start()
+ assert.ok(!q.seal(1));assert.ok(!q.blossom())
+ s.memory=90;s.estate.plots.fill(2);s.wildlife.nests.forEach(p=>p.trust=3)
+ s.neighbours.forEach(p=>p.xp=5);s.estate.harvest=17;s.forest.seen=255;s.fair.rounds.fill(1);s.events.seen=255
+ for(let i=0;i<7;i++){assert.ok(q.seal(i));assert.ok(!q.seal(i))}
+ assert.ok(!q.blossom());v.pos.set(0,0,-5);assert.ok(q.blossom())
+ assert.ok(!q.blossom());assert.equal(load().s.guardian.bloom,true)
+})

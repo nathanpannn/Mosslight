@@ -29,4 +29,5 @@ export async function livingRoute({g,click,snap,check}){
  check('Personal cabin',v.zone==='dwelling'&&t.s.estate.harvest===1)
  v.leave();await snap();v.leave();check('Home exit',!v.zone)
  open();field('skills');check('Career progress',width()&&t.s.skills.care>0);hit('back')
+ open();field('guardian');check('Guardian objectives',width()&&!t.guardian.blossom());hit('back')
 }
