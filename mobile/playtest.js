@@ -135,7 +135,7 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   bag('fit');bag('wear-frog');bag('wear-hearts');bag('wear-raincoat');bag('apply')
   check('Saved outfit',g.wardrobe.equipped.hat==='frog'&&g.wardrobe.equipped.coat==='raincoat')
   render();click('#ml-items');bag('barber');bag('wardrobe');bag('undress');bag('apply');render()
-  check('Removing gear keeps purchases',!Object.keys(g.wardrobe.equipped).length&&g.wardrobe.owned.length===12)
+  check('Removing gear keeps purchases',!Object.keys(g.wardrobe.equipped).length&&g.wardrobe.owned.length===catalogue.length)
   f.wood=8;f.seeds[0]=3;g.home.game.best=55
   click('#ml-items');bag('craft');bag('make');bag('close')
   check('Crafted four sections',f.fences===4)
@@ -180,7 +180,7 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   check('Recovered fence',!f.pieces.length&&f.fences===4)
   await valleyRoute({g,party,simulate,check,snap,hold,key,stageAt})
   const finished=parseSave(exportSave(g))
-  check('Completed stories, farm and purchases export together',finished.valley.festival&&finished.progress.wardrobe.owned.length===12&&finished.garden.beds.length>0)
+  check('Completed stories, farm and purchases export together',finished.valley.festival&&finished.progress.wardrobe.owned.length===catalogue.length&&finished.garden.beds.length>0)
   report.textContent='PASS · '+count+' checks · Shop, outfits, garden, crafting, barber, companions, six stories, flight, market & festival'
  }catch(e){
   report.style.background='#782423'

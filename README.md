@@ -58,6 +58,14 @@ When updating on mobile, reopen [the same game link](https://nathanpannn.github.
 
 Press **Tab → Acorn Shop** immediately below **Barber**. You can also open **Inventory → Shop** or **U → Supplies & outfits → Acorn Shop**. Select clothes, hats, glasses or moustaches and use the turn buttons to check the fit. Look for the duck on the back of the rain jacket.
 
+Each of the four racks has six pieces. Mix and match freely, or try a coordinated look.
+
+| Clothes | Hats | Glasses | Moustaches |
+| --- | --- | --- | --- |
+| Trail ranger | Pine scout | Cloud pilot | Chestnut duke |
+| Moon weaver | Wish wizard | Star gazer | Moon sage |
+| Honey bee | Busy buzzer | Daisy days | Mr Sprout |
+
 - **Buy** once with 4–15 spirit seeds or one mountain acorn. The shop displays the unspent balance. Each of the seven mountain acorns pays for one item and stays on the quest tracker. You can use spirit seeds for every item. Chop trees and walk over the drops to earn more.
 - **Try in Barber** takes your purchase to the mirror. You can also open **Tab → Barber → Wardrobe** later. Choose one piece per category and press **Save look**. Closing the mirror with **Esc** leaves your saved outfit and purchases intact.
 - **None** removes one piece. **Take all off** removes all shop pieces. Press **Save look** to confirm. Hats cover hair, clips and the story hat. Clothes cover the story sash and scarf. Remove the covering piece to show the original again.

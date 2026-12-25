@@ -48,7 +48,13 @@ test('Seven trail acorns can fund seven pieces, and seeds can buy the rest',()=>
  assert.equal(load().trail.size,7)
  assert.equal(availableAcorns(load()),0)
  assert.equal(load().seeds,200-catalogue.slice(7).reduce((sum,item)=>sum+item.price,0))
- assert.equal(load().wardrobe.owned.length,12)
+ assert.equal(load().wardrobe.owned.length,catalogue.length)
+})
+test('Every rack has six distinct items and no catalogue ID replaces an older one',()=>{
+ assert.equal(new Set(catalogue.map(p=>p.id)).size,24)
+ for(const slot of ['coat','hat','eyes','lip'])assert.equal(catalogue.filter(p=>p.slot===slot).length,6)
+ const old=readWardrobe({owned:['frog','snow','finch'],equipped:{hat:'finch',lip:'snow'}})
+ assert.deepEqual(old.equipped,{hat:'finch',lip:'snow'})
 })
 test('Wardrobe saves mixed looks and can remove individual pieces or all',()=>{
  const load=fixture({wardrobe:{owned:['frog','round','curl','raincoat']}})

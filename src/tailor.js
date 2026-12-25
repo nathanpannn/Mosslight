@@ -11,7 +11,19 @@ export const catalogue=[
  ['hearts','eyes','Heart eyes',7,'Rose-coloured frames for the hopeless romantic.'],
  ['curl','lip','Sir Whiskers',4,'Two mighty curls with a mind of their own.'],
  ['walrus','lip','Walrus deluxe',6,'A bushy ginger moustache with room for crumbs.'],
- ['snow','lip','Snow grandpa',9,'A frosty moustache and a beard as soft as a cloud.']
+ ['snow','lip','Snow grandpa',9,'A frosty moustache and a beard as soft as a cloud.'],
+ ['ranger','coat','Trail ranger',13,'A spruce field jacket with a leather rucksack and a rolled blanket.'],
+ ['astral','coat','Moon weaver',14,'A midnight robe with a gold crescent and a sky full of embroidered stars.'],
+ ['bumble','coat','Honey bee',11,'Honey stripes and a pair of little wings on your back.'],
+ ['scout','hat','Pine scout',9,'A broad felt brim, a leather band and a jay feather.'],
+ ['wizard','hat','Wish wizard',12,'A crooked violet hat with a dangling wishing star.'],
+ ['antenna','hat','Busy buzzer',8,'A honeycomb cap with two velvet antennae.'],
+ ['aviator','eyes','Cloud pilot',8,'Copper goggles with deep teal lenses and gleaming rims.'],
+ ['twinkle','eyes','Star gazer',7,'A pair of little golden suns to frame your eyes.'],
+ ['daisy','eyes','Daisy days',6,'Pink petal frames fresh from the village flower show.'],
+ ['duke','lip','Chestnut duke',6,'A pair of long chestnut braids bound with brass.'],
+ ['sage','lip','Moon sage',7,'Wisps of silver curled up towards the stars.'],
+ ['sprig','lip','Mr Sprout',4,'Two fresh green leaves, still growing under your nose.']
 ].map(([id,slot,name,price,line])=>({id,slot,name,price,line}))
 // Earned accessories belong to the wardrobe and never appear for sale.
 export const outfits=[...catalogue,{id:'finch',slot:'hat',name:'Goldfinch beret'},{id:'starcap',slot:'hat',name:'Starlight cap'}]

@@ -1,6 +1,18 @@
 import {catalogue,outfits,racks,byId,availableAcorns,purchase} from './tailor.js'
 
 const art={
+ ranger:'<path fill="#42735e" d="M14 8h20l12 20-8 5-4-8 2 17H12l2-17-4 8-8-5Z"/><path fill="#dda76c" d="m14 8 6-3 4 9 4-9 6 3-10 12z"/><path d="M24 20v22M14 27h7v7h-7zm13 0h7v7h-7z"/>',
+ astral:'<path fill="#51488e" d="m16 7 8 5 8-5 13 25-10 4-2-6 2 12H13l2-12-2 6-10-4Z"/><path fill="#ffdc75" d="M26 16a9 9 0 1 0 5 15q-14 0-5-15Z"/><path stroke="#ffda65" d="M30 19v6m-3-3h6M14 39h20"/>',
+ bumble:'<path fill="#ffc64d" d="M24 10C4 10 4 42 24 43 44 42 44 10 24 10Z"/><path stroke="#432e28" stroke-width="5" d="M12 25h24M14 35h20"/><path fill="#c9f6ef" d="M23 19Q-1 28 4 9q6-9 19 10Zm2 0q24 9 19-10-6-9-19 10Z"/>',
+ scout:'<ellipse fill="#936238" cx="24" cy="30" rx="22" ry="8"/><path fill="#c89358" d="m10 29 4-16q5-6 10-1 11-7 12 4l2 13q-12 5-28 0Z"/><path stroke-width="4" d="M13 24q10 4 23 0"/><path fill="#64bccc" d="M32 22Q32 5 44 4q-1 11-12 18Z"/>',
+ wizard:'<path fill="#665597" d="M8 32Q21-6 40 11q-14-3 0 21Z"/><path fill="#ffbf5e" d="M11 25h25l2 6H9Z"/><ellipse cx="24" cy="34" rx="22" ry="5" fill="#55417c"/><path fill="#ffdc80" d="m40 9 4 6-4 6-4-6z"/>',
+ antenna:'<path fill="#fabb32" d="M6 35q0-33 18-24 18-9 18 24Z"/><path stroke-width="5" d="M11 23h26M7 35h34"/><path d="M18 15 9 6m21 9 9-9"/><g fill="#483328"><circle cx="9" cy="6" r="4"/><circle cx="39" cy="6" r="4"/></g>',
+ aviator:'<path stroke-width="5" d="M3 24h42"/><g fill="#257887" stroke="#ad612a" stroke-width="4"><circle cx="12" cy="24" r="9"/><circle cx="36" cy="24" r="9"/></g><path stroke="#dcfffb" d="m7 23 5-4m19 4 5-4"/>',
+ twinkle:'<path d="M20 24q4-6 8 0"/><path fill="#ffd35f" d="m12 12 4 8 8 1-6 6 1 9-7-5-7 5 1-9-5-6 8-1Zm24 0 4 8 7 1-5 6 1 9-7-5-7 5 1-9-6-6 8-1Z"/>',
+ daisy:'<path d="M18 24h12"/><g stroke="#cb5471" stroke-width="7" stroke-dasharray="1 6"><circle cx="12" cy="24" r="8"/><circle cx="36" cy="24" r="8"/></g><g stroke="#e29a25" fill="#fff1b4"><circle cx="12" cy="24" r="6"/><circle cx="36" cy="24" r="6"/></g>',
+ duke:'<path fill="#874529" d="M24 21q-9 0-9 19L6 36Q4 7 24 12q20-5 18 24l-9 4q0-19-9-19Z"/><path stroke="#ffcb69" stroke-width="4" d="M6 30h9m18 0h9"/>',
+ sage:'<path fill="#e5f4ff" d="M24 23Q16 13 4 9q0 25 20 20Q44 34 44 9 32 13 24 23Z"/><path d="M24 25Q10 26 7 17m17 8q14 1 17-8"/>',
+ sprig:'<path fill="#87b645" d="M24 27Q24 11 2 14q3 23 22 13 19 10 22-13-22-3-22 13Z"/><path d="m10 20 14 7 14-7"/>',
  finch:'<path fill="#e7a338" d="M3 28Q2 14 20 12q17-4 25 10l-5 9H8Z"/><path fill="#91502a" d="M10 30h28v6H10z"/><path fill="#f8d971" d="M30 23Q31 8 43 7 43 18 30 23Z"/>',
  starcap:'<path fill="#274166" d="M6 32Q12 9 24 8q12 1 18 24z"/><path fill="#f9f1e6" d="M5 32h38v7H5z"/><path fill="#ffcd53" d="m24 15 2 5h5l-4 4 2 6-5-4-5 4 2-6-4-4h5z"/>',
  raincoat:'<path fill="#f5b126" d="m12 10 7-4h10l7 4 10 19-8 4-4-6 2 15H12l2-15-4 6-8-4z"/><path fill="#ffe59a" d="M13 10Q24-6 35 10L24 18Z"/><path d="M24 17v24m-9-12h5m8 0h5M24 21h2m-2 6h2m-2 6h2"/>',
