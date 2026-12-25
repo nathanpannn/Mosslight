@@ -37,6 +37,20 @@ test('Fishing timing, one catch per cast, fillets, craft once and eat',()=>{
  assert.ok(f.trade('craft',1)&&!f.trade('craft',1))
  assert.equal(v.bag.coin,6)
 })
+test('Friendships require a resident and cannot repeat a gift or a birthday on reload',()=>{
+ const {g,v,neighbours:n,load,build,change,tick}=start()
+ assert.ok(!n.help(0,'celebrate'))
+ v.steps[0]=stories[0].length;v.bag.tea=30
+ assert.ok(build(0,'home')&&change(0,'invite',0))
+ assert.ok(n.help(0,'celebrate')&&!n.help(0,'celebrate'))
+ assert.ok(n.help(0,'gift')&&!n.help(0,'gift'))
+ assert.equal(n.level(0),6)
+ for(let i=0;i<8;i++){tick(120);n.help(0,'gift')}
+ assert.equal(n.level(0),10)
+ const re=load()
+ assert.ok(re.neighbours.bond(0)&&!re.neighbours.help(0,'gift'))
+ assert.equal(g.valley.bag.tea,21)
+})
 test('Starter logs, refunds, survival of the ford and older village saves',()=>{
  const {g,v,load,change,build,s,blocked,score}=start()
  assert.equal(g.farm.wood,12)

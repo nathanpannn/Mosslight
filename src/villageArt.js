@@ -221,8 +221,8 @@ export function villageWorld(g,halo){
    o.visible=!(s.plots[i].kind==='home'&&Math.abs(l.x-v.pos.x)<2.8&&l.z-v.pos.z>1.65&&l.z-v.pos.z<6.05)
   }
   for(const r of t.residents){
-   const h=lots[r.i],k=r.id+n*.62
-   r.position.set(h.x+sin(k)*1.99,.037+.057*Math.abs(sin(n*6+r.id)),h.z+2.68)
+   const h=lots[r.i],routine=(g.mode+t.neighbours.day()+r.id)%3,k=r.id+n*[.62,.32,.9][routine]
+   r.position.set(h.x+sin(k)*[1.99,.38,1.5][routine],.037+.057*Math.abs(sin(n*6+r.id)),h.z+2.68)
    r.root.rotation.y=distance(r.position,v.pos)<3?Math.atan2(v.pos.x-r.position.x,v.pos.z-r.position.z):cos(k)*1.38
   }
   for(const layer of layers)layer(dt,camera)

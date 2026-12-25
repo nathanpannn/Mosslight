@@ -24,6 +24,10 @@ export const agriculture={
   t.pages.push(['farm','Farm'],['market','Market'])
   t.layers.push(farmScene)
   const season=()=>g.options.season,has=i=>!!(f.crafted&(1<<i))
+  const bond=i=>t.neighbours.bond(i)
+  const broad=()=>has(0)||bond(2)
+  const logs=()=>bond(1)?2:1
+  const sale=()=>bond(3)?3:2
   const active=name=>f.buffs[buffs.indexOf(name)]>0
   const crop=()=>f.harvest.findIndex(n=>n>0)
   const consume=()=>{const i=crop();if(i<0)return false;f.harvest[i]--;return true}
@@ -40,19 +44,19 @@ export const agriculture={
   }
   function tick(dt){
    for(let i=0;i<3;i++)f.buffs[i]=Math.max(0,f.buffs[i]-dt)
-   for(const p of f.beds)if(p)p.age=Math.min(time,p.age+dt*(1+(g.rain||0)*.6+(active('grow')?.75:0)))
+   for(const p of f.beds)if(p)p.age=Math.min(time,p.age+dt*(1+(g.rain||0)*.6+(active('grow')?.75:0)+(bond(4)?.3:0)))
   }
   const mealCost=[{fruit:1},{fish:1},{}]
   function cook(i){
    if(!dishes[i]||f.buffs[i]>0||i===2&&crop()<0||!v.pay(mealCost[i]))return false
    if(i===2)consume()
-   f.buffs[i]=has(2)?180:90;f.meals++;t.save();return true
+   f.buffs[i]=Math.min(180,(has(2)?180:90)+(bond(0)?30:0));f.meals++;t.save();return true
   }
   function reel(now){
    if(!cast)return false
    const elapsed=now-cast;cast=0
    const phase=(elapsed%2400)/2400
-   if(elapsed<0||Math.abs(phase-.5)>(has(0)?.24:.15))return false
+   if(elapsed<0||Math.abs(phase-.5)>(broad()?.24:.15))return false
    const index=(f.casts+season())%9===8?3:Math.floor((f.casts*5+season())%9/3)
    f.caught[index]++;f.casts++
    t.notice='Caught a '+fish[index]+'! Trade at the market or fillet it for supper.'
@@ -60,12 +64,12 @@ export const agriculture={
   }
   function trade(action,i){
    if(!integer(i))return false
-   if(action==='sell'&&f.harvest[i]>0){f.harvest[i]--;v.pay({},{coin:2})}
+   if(action==='sell'&&f.harvest[i]>0){f.harvest[i]--;v.pay({},{coin:sale()})}
    else if(action==='fish'&&f.caught[i]>0){f.caught[i]--;v.pay({},{coin:[2,3,4,8][i]})}
    else if(action==='fillet'&&f.caught[i]>0){f.caught[i]--;v.pay({},{fish:1})}
    else if(action==='buy'&&stock[i]&&Math.floor(i/2)===stall()&&v.pay({coin:3},{[stock[i]]:1})){}
    else if(action==='craft'&&goods[i]&&!has(i)&&v.pay({coin:prices[i],wood:1}))f.crafted|=1<<i
-   else if(action==='timber'&&g.farm.wood<99999&&v.pay({coin:1},{wood:1})){}
+   else if(action==='timber'&&g.farm.wood<=99999-logs()&&v.pay({coin:1},{wood:logs()})){}
    else return false
    t.save();return true
   }
@@ -84,7 +88,7 @@ export const agriculture={
     if(a==='reel'&&!reel(performance.now()))t.notice='It slipped away! Try again when the float reaches the gold.'
     const line=a==='cast'
     show('The village brook','<p>Reel in while the float is on the gold stripe. You can wait for the next pass.</p>'+
-     (line?'<div class="v-cast '+(has(0)?'wide':'')+'"><b></b></div>'+row(primary('fish:reel','Reel in')):row(primary('fish:cast','Cast line'),btn('market','Trade catch'),btn('kitchen','Cook')))+
+     (line?'<div class="v-cast '+(broad()?'wide':'')+'"><b></b></div>'+row(primary('fish:reel','Reel in')):row(primary('fish:cast','Cast line'),btn('market','Trade catch'),btn('kitchen','Cook')))+
      '<p>'+fish.map((name,j)=>name+' × '+f.caught[j]).join(' · ')+'</p>','farm')
     cast=line?performance.now():0
     v.dialog.querySelector('[data-act="town/fish:'+(line?'reel':'cast')+'"]')?.focus()
@@ -96,11 +100,11 @@ export const agriculture={
      row(btn('kitchen:cook:'+j,'Cook & eat',!ready[j]||f.buffs[j]>0)))).join(''),'farm')
    }else{
     if(a&&trade(a,i))t.notice='Trade complete.'
-    const sell=(list,counts,type)=>list.map((name,j)=>counts[j]?card(name+' × '+counts[j],(type==='sell'?2:[2,3,4,8][j])+' coins each',
+    const sell=(list,counts,type)=>list.map((name,j)=>counts[j]?card(name+' × '+counts[j],(type==='sell'?sale():[2,3,4,8][j])+' coins each',
      row(btn('market:'+type+':'+j,'Sell one'),type==='fish'?btn('market:fillet:'+j,'Fillet for cooking'):' ')):'').join('')
     const ready=sell(crops,f.harvest,'sell')+sell(fish,f.caught,'fish')
     show('Travelling market',card('The trader’s cart','New stock in '+Math.ceil(120-s.clock%120)+' seconds of play.',
-     row(btn('market:timber:0','1 wood · 1 coin',!v.bag.coin),...labels.map((name,j)=>Math.floor(j/2)===stall()?btn('market:buy:'+j,name+' · 3 coins',v.bag.coin<3):'')))+
+     row(btn('market:timber:0',logs()+' wood · 1 coin',!v.bag.coin),...labels.map((name,j)=>Math.floor(j/2)===stall()?btn('market:buy:'+j,name+' · 3 coins',v.bag.coin<3):'')))+
      '<h3>Your basket</h3>'+(ready||'<p>Harvest a crop or catch a fish to sell it here.</p>')+
      '<h3>Workshop</h3>'+goods.map((name,j)=>card(name,['Larger fishing target','Extra produce per bed','Meals last twice as long'][j],
       row(btn('market:craft:'+j,has(j)?'Crafted':'Craft · 1 wood + '+prices[j]+' coins',has(j)||v.bag.coin<prices[j]||!g.farm.wood)))).join(''),'market')

@@ -1,0 +1,68 @@
+import {people,resources} from './stories.js'
+const wishes=[
+ [['Welcome the bathers','herb'],['Prepare warm towels','cloth'],['Serve a cold traveller','tea']],
+ [['Set the table for two','fruit'],['Weave a cushion','thread'],['Stock the little pantry','fish']],
+ [['Restore the riverbank','thread'],['Feed the herons','fish'],['Mark the river source','flower']],
+ [['Dye a silk scarf','flower'],['Mend a torn brim','cloth'],['Make a hat stand','wood']],
+ [['Keep a nightlight burning','wood'],['Toast a snack','fruit'],['Make the forge sparkle','star']],
+ [['Pin a new constellation','star'],['Dry meadow flowers','flower'],['Share a quiet tea','tea']]
+]
+const keepsakes=['Steam bath','Woven awning','River charm','Floral garland','Hearth spark','Feather brooch']
+const perks=['Supper lasts 30 seconds longer','Each timber purchase brings two logs','A wider fishing target','Sell each crop for an extra coin','Garden beds grow faster','Glide further in the valley']
+const dayLength=120
+const fresh=()=>people.map(()=>({xp:0,given:-1,helped:-1,party:-1}))
+const valid=a=>Array.isArray(a)&&a.length===6&&a.every(p=>p&&Number.isInteger(p.xp)&&p.xp>=0&&p.xp<=20&&
+ ['given','helped','party'].every(key=>Number.isInteger(p[key])&&p[key]>=-1&&p[key]<=1e9))
+export const neighbours={key:'neighbours',fresh,valid,create(t,data){
+ const {s,g,v}=t
+ t.pages.push(['friends','Friends'])
+ const day=()=>Math.floor(s.clock/dayLength)
+ const home=i=>s.plots.findIndex(p=>p?.guest===i)
+ const level=i=>Math.min(10,v.friends(i)+Math.floor(data[i].xp/4))
+ const bond=i=>level(i)===10
+ const birthday=i=>day()%6===i
+ const task=i=>wishes[i][(day()+i)%3]
+ const info=i=>people[i].routine[(g.mode+day())%3]
+ function help(i,kind){
+  if(!people[i]||home(i)<0||!v.done(i))return false
+  const d=data[i],before=level(i),key=kind==='gift'?'given':kind==='task'?'helped':'party'
+  if(d[key]===day())return false
+  if(kind==='celebrate'){
+   if(!birthday(i))return false
+   v.pay({},{coin:4});g.cheer=1
+  }else if(kind==='gift'||kind==='task'){
+   const cost=kind==='gift'?people[i].gift:task(i)[1]
+   if(!v.pay({[cost]:1},{coin:kind==='gift'?1:3}))return false
+  }else return false
+  d[key]=day()
+  const xp=kind==='celebrate'?3:kind==='gift'?2:1
+  d.xp=Math.min(20,d.xp+xp)
+  t.notice=people[i].name+(before<10&&bond(i)?' gave you the '+keepsakes[i]+'!':before<level(i)?' reached level '+level(i)+'!':
+    kind==='celebrate'?' shared a birthday cake with you.':kind==='gift'?' loved your gift.':' finished today’s project with you.')
+  t.save();return true
+ }
+ const targets=()=>t.residents.map(r=>({key:'friend:'+r.id,name:people[r.id].name,x:r.position.x,z:r.position.z,r:2.15}))
+ function menu({show,row,card,btn,primary,close},op,a,b){
+  if(op!=='friends'&&op!=='friend')return false
+  const i=Number(a)
+  if(op==='friends'){
+   show('Neighbours','<p>Village day '+(day()+1)+' · '+people[day()%6].name+'’s birthday · '+Math.ceil(dayLength-s.clock%dayLength)+'s until tomorrow. Time moves while you play.</p>'+
+    people.map(({i,name})=>card(name+' · '+level(i)+'/10'+(birthday(i)?' ✦':''),
+     home(i)>=0?info(i):!v.done(i)?'Complete this story to invite them.':'Choose a cottage on the plan to invite them.',
+     row(btn('friend:'+i,'Spend time',home(i)<0),home(i)>=0?btn('go:'+home(i),'Visit cottage'):'',bond(i)?keepsakes[i]:''))).join(''),'friends')
+   return true
+  }
+  if(home(i)<0)return menu({show,row,card,btn,primary,close},'friends')
+  if(b&&!help(i,b))t.notice='Try again with the supplies shown below.'
+  const p=people[i],d=data[i],[request,item]=task(i)
+  const offer=(key,type,used)=>btn('friend:'+i+':'+type,used?'Done today':(type==='gift'?'Give ':'Bring ')+resources[key]+' ('+v.count(key)+')',used||!v.count(key))
+  show(p.name+' · '+level(i)+'/10','<p>'+('♥'.repeat(level(i))+'♡'.repeat(10-level(i)))+' · '+info(i)+'</p>'+
+   (birthday(i)?card('A birthday picnic','Sit together under the Heart Tree.',row(primary('friend:'+i+':celebrate',d.party===day()?'Celebrated':'Share cake',d.party===day()))):'')+
+   card('Favourite gift',resources[p.gift]+' · 2 friendship points',row(offer(p.gift,'gift',d.given===day())))+
+   card(request,'Today’s request · 1 friendship point and 3 coins',row(offer(item,'task',d.helped===day())))+
+   card(keepsakes[i],(bond(i)?'Active · ':'At level 10 · ')+perks[i]+(bond(i)?'':'. '+(4-d.xp%4)+' points to the next level.'),
+    row(btn('friends','All friends'),btn('plot:'+home(i),'Manage cottage'))),'friends')
+  return true
+ }
+ return {level,bond,day,task,help,info,targets,menu,points:()=>data.reduce((n,d)=>n+Math.floor(d.xp/4),0)}
+}}
