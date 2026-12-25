@@ -101,15 +101,15 @@ export function makeValley(g,store){
   if(missing(cost))return false
   let farm=false
   for(const [recipe,sign] of [[cost,-1],[reward,1]])for(const [k,n]of Object.entries(recipe||{})){
-   if(k==='wood'){g.farm.wood+=n*sign;farm=true}
+   if(k==='wood'){g.farm.wood=Math.min(99999,g.farm.wood+n*sign);farm=true}
    else if(k==='fruit'){
     let left=n
     for(let i=0;left&&i<3;i++){
-     const amt=sign>0?left:Math.min(left,g.farm.fruit[i])
+     const amt=sign>0?Math.min(left,99999-g.farm.fruit[i]):Math.min(left,g.farm.fruit[i])
      g.farm.fruit[i]+=amt*sign;left-=amt
     }
     farm=true
-   }else bag[k]+=sign*n
+   }else bag[k]=Math.min(999999,bag[k]+sign*n)
   }
   if(farm)g.farm.change()
   save();return true
@@ -311,7 +311,7 @@ export function makeValley(g,store){
   if(!v.zone&&!g.inside&&dt>0)march(dt)
   if(done(0)){
    state.income+=dt
-   if(state.income>=90){state.income=0;bag.coin+=2;save();g.message('Bathhouse guests left 2 spirit coins')}
+   if(state.income>=90){state.income=0;bag.coin=Math.min(999999,bag.coin+2);save();g.message('Bathhouse guests left 2 spirit coins')}
   }
   const period=Math.floor(g.time/12)+g.mode*5000
   if(last===period)return

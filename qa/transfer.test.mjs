@@ -39,6 +39,26 @@ function sample(){
  g.options.season=3;g.options.music=19;g.weather=1
  return exportSave(g)
 }
+test('A pre-village save can start a village, transfer it and reject malformed plots',()=>{
+ const original=JSON.parse(sample()),phone=storage(),desktop=storage()
+ delete original.valley.village
+ installSave(phone,JSON.stringify(original),sample())
+ const g=boot(phone),t=g.village
+ assert.ok(t.enter()&&t.build(1,'garden')&&t.build(16,'home')&&t.farmstead.plant(0))
+ t.tick(15)
+ const data=exportSave(g)
+ installSave(desktop,data,sample())
+ const again=boot(desktop)
+ assert.deepEqual(again.village.s,t.s)
+ assert.equal(again.farm.wood,16)
+ assert.ok(again.village.enter())
+ assert.equal(again.farm.wood,16)
+ const damaged=JSON.parse(data)
+ damaged.valley.village.plots[0]=damaged.valley.village.plots[16]
+ damaged.valley.village.plots[0].guest=3
+ assert.throws(()=>installSave(desktop,JSON.stringify(damaged),data))
+ assert.deepEqual(boot(desktop).village.s,t.s)
+})
 test('Seasonal photos survive a transfer, retake and rollback to an older save',()=>{
  const desktop=storage(),phone=storage(new Map(),'phone.')
  const g=boot(desktop),old=JSON.parse(exportSave(g))

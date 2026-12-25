@@ -180,6 +180,44 @@ export function villageWorld(g,halo){
  particles.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from({length:360*3},(_,i)=>i%3===1?rand()*11:rand()*52-26),3))
  const lights=add(new T.Points(particles,new T.PointsMaterial({map:halo,color:0xffff96,transparent:true,size:.26,blending:T.AdditiveBlending,depthWrite:false})))
  const layers=t.layers.map(factory=>factory({world,add,halo,t,g,oak}))
+ // The roof, tree and upper balcony share one wood material with the scenery.
+ // Substitute a see-through material on just the obstructing meshes.
+ const solid=oak.material,veil=solid.clone()
+ veil.transparent=true;veil.opacity=.032;veil.depthWrite=false
+ const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
+ const drizzle=new T.BufferGeometry(),flakes=new T.BufferGeometry()
+ const lines=[],dots=[]
+ for(let i=0;i<620;i++){
+  const x=rand()*43-21.5,y=rand()*16,z=rand()*43-21.5
+  lines.push(x,y,z,x+.05,y-.43,z)
+  dots.push(x,y,z)
+ }
+ drizzle.setAttribute('position',new T.Float32BufferAttribute(lines,3))
+ flakes.setAttribute('position',new T.Float32BufferAttribute(dots,3))
+ const shower=add(new T.LineSegments(drizzle,new T.LineBasicMaterial({color:0xb9e7ff,transparent:true,depthWrite:false})))
+ const flurry=add(new T.Points(flakes,new T.PointsMaterial({color:0xffffff,transparent:true,depthWrite:false,size:.124})))
+ function precipitation(season,n){
+  const wet=g.rain>.035,snow=season===2
+  shower.visible=wet&&!snow
+  flurry.visible=wet&&snow||season===3||season===0
+  for(const o of [shower,flurry]){
+   if(!o.visible)continue
+   const pos=o.geometry.attributes.position,rain=o===shower
+   const amount=rain?.59*g.rain:snow?.87*g.rain:.67
+   o.material.opacity=amount
+   if(!rain)o.material.color.setHex(snow?0xffffff:season===3?0xffafcc:0xe28123)
+   o.geometry.setDrawRange(0,rain||snow?pos.count:130)
+   const dy=(n*(rain?13:snow?1.66:1.24))%16
+   for(let i=0;i<pos.count;i+=rain?2:1){
+    const y=(dots[rain?i/2*3+1:i*3+1]-dy+16)%16
+    pos.setY(i,y)
+    if(rain)pos.setY(i+1,y-.43)
+    else pos.setX(i,dots[i*3]+Math.sin(n+i)*.95)
+   }
+   pos.needsUpdate=true
+   o.position.set(v.pos.x,0,v.pos.z)
+  }
+ }
  function refresh(){
   for(const [i,p]of s.plots.entries()){
    const key=p?[p.kind,p.paint,p.rank,p.guest>=0].join('/'):''
@@ -216,9 +254,13 @@ export function villageWorld(g,halo){
   const zoom=Math.max(1,.94/camera.aspect)
   camera.position.set(v.pos.x,12.4*zoom,v.pos.z+12.3*zoom)
   camera.lookAt(v.pos.x,1.24,v.pos.z-2.95);camera.updateMatrixWorld();g.arm=16
+  precipitation(season,n)
+  const north=-9-v.pos.z
+  veilTree(north>-.65*scale&&north<14*scale&&Math.abs(v.pos.x)<5.78*scale)
   for(const [i,o]of plots.entries())if(o){
    const l=lots[i]
-   o.visible=!(s.plots[i].kind==='home'&&Math.abs(l.x-v.pos.x)<2.8&&l.z-v.pos.z>1.65&&l.z-v.pos.z<6.05)
+   const tall=s.plots[i].kind==='home'||s.plots[i].kind==='seat'&&s.plots[i].rank===3
+   o.material=tall&&Math.abs(l.x-v.pos.x)<2.8&&l.z-v.pos.z>1.3&&l.z-v.pos.z<6.05?veil:solid
   }
   for(const r of t.residents){
    const h=lots[r.i],routine=(g.mode+t.neighbours.day()+r.id)%3,k=r.id+n*[.62,.32,.9][routine]

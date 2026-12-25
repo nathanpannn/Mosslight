@@ -50,6 +50,14 @@ async function run(){
   $('#ph-view [data-ph=snap]').click()
   $('#ph-book [data-ph=keep]').click()
   $('#ph-book [data-ph=exit]').click()
+  $('#ml-stories').click()
+  $('[data-act="village"]').click()
+  $('[data-act="town/plot:16"]').click()
+  $('[data-act="town/build:16:home"]').click()
+  $('#ml-stories').click()
+  $('[data-act="town/farm"]').click()
+  $('[data-act="town/farm:plant:0"]').click()
+  $('[data-act="town/leave"]').click()
  }
  if(desktop)window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape'}))
  else $('#ml-settings').click()
@@ -57,8 +65,12 @@ async function run(){
  $('#settings nav button[data-section="3"]').click()
  const text=await download(),data=JSON.parse(text)
  if([0,2,4,5].includes(phase))assert(data.photos['1-wings']?.startsWith('data:image/jpeg'),'Missing transferred photo')
+ if([0,2,4,5].includes(phase)){
+  assert(data.valley.village?.plots[16]?.kind==='home','Missing cottage')
+  assert(data.valley.village.farmstead.beds[0]?.kind===1,'Missing summer crop')
+ }
  if(phase===0){
-  assert(!desktop&&data.progress.seeds===57&&data.garden.wood===9,'Old phone save')
+  assert(!desktop&&data.progress.seeds===57&&data.garden.wood===16,'Old phone save with starter logs and cottage')
   sessionStorage.setItem('transfer-file',text)
   sessionStorage.setItem('transfer-phase','1')
   location.replace('/transfer-desktop')
@@ -73,7 +85,7 @@ async function run(){
   await choose(sessionStorage.getItem('transfer-file'))
   apply(2)
  }else if(phase===2){
-  assert(desktop&&data.progress.seeds===57&&data.valley.company==='follow'&&data.garden.wood===9&&data.best===32,'Desktop reload')
+  assert(desktop&&data.progress.seeds===57&&data.valley.company==='follow'&&data.garden.wood===16&&data.best===32,'Desktop reload')
   assert(data.progress.wardrobe.equipped.hat==='frog'&&data.valley.steps[0]===2,'Wardrobe and stories')
   $('#settings nav button[data-section="0"]').click()
   $('#opt-season2').click()
@@ -90,7 +102,7 @@ async function run(){
   await choose(sessionStorage.getItem('transfer-file'))
   apply(5)
  }else{
-  assert(!desktop&&phase===5&&data.options.season===2&&data.progress.seeds===57&&data.garden.wood===9,'Mobile reload')
+  assert(!desktop&&phase===5&&data.options.season===2&&data.progress.seeds===57&&data.garden.wood===16,'Mobile reload')
   for(const k of ['file','data','phase'])sessionStorage.removeItem('transfer-'+k)
   status('PASS · Phone → desktop → phone · Preview, cancel, recovery and reload')
  }
