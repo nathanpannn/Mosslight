@@ -34,6 +34,9 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  check('Out-of-order progress',['home','bridge','invite','friend','sow','pick','sell'].every(id=>t.s.guide.marks.includes(id)))
  act('farm');act('fish');act('fish:cast');t.farmstead.castAt(performance.now()-1200);act('fish:reel')
  check('Timed catch',t.s.farmstead.casts===1)
+ const fish=t.s.farmstead.caught.findIndex(n=>n>0),before=g.seeds
+ act('market');act('deliver:1:'+fish)
+ check('Market order pays once and closes for the day',g.seeds>before&&t.s.farmstead.orders===1&&!document.querySelector('[data-act^="town/deliver:"]'))
  act('walk')
  key('U');act('nature');act('nature:visit:4');await snap()
  check('Cave entrance',!v.zone&&v.near()?.key==='wild:4')

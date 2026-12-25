@@ -20,6 +20,25 @@ test('Residents visit built projects across the ford and return on clear lanes',
  assert.ok(crossed);assert.equal(neighbours.at(0).label,'Cottage A1')
  assert.equal(s.clock,120)
 })
+test('Market deliveries respect daily limits, prices, storage caps and reloads',()=>{
+ const {g,v,s,farmstead:f,load}=start()
+ g.seeds=0
+ assert.equal(f.deliver(2,0),false)
+ assert.ok(f.deliver(2,1))
+ assert.equal(g.seeds,5);assert.equal(v.bag.coin,3)
+ assert.equal(g.farm.fruit[1],0)
+ const next=load(),bag=next.s.farmstead
+ bag.caught[3]=1
+ assert.ok(!next.farmstead.deliver(1,3))
+ next.tick(120);g.seeds=99999
+ assert.ok(!next.farmstead.deliver(1,3));assert.equal(bag.caught[3],1)
+ g.seeds=5;assert.ok(next.farmstead.deliver(1,3))
+ assert.equal(next.v.bag.coin,11);assert.equal(g.seeds,9)
+ next.tick(120);bag.harvest[0]=2
+ assert.ok(next.farmstead.deliver(0,0));assert.equal(bag.orders,3)
+ assert.equal(bag.harvest[0],0);assert.equal(g.seeds,12)
+ assert.ok(validVillage(next.s))
+})
 function start(){
  const records=new Map()
  const store={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)}

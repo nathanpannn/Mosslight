@@ -16,7 +16,7 @@ const buffs=['stride','swim','grow']
 const zeros=()=>({beds:[null,null,null,null],harvest:batch(),caught:batch(),crafted:0,buffs:[0,0,0],casts:0,meals:0,yields:0})
 export const agriculture={
  key:'farmstead',fresh:zeros,
- valid:f=>!!f&&four(f.beds)&&f.beds.every(p=>p===null||p&&integer(p.kind)&&p.kind<4&&Number.isFinite(p.age)&&p.age>=0&&p.age<=time)&&
+ valid:f=>!!f&&(f.orders===undefined||integer(f.orders))&&(f.deliveryDay===undefined||Number.isSafeInteger(f.deliveryDay)&&f.deliveryDay>=-1&&f.deliveryDay<=1e9)&&four(f.beds)&&f.beds.every(p=>p===null||p&&integer(p.kind)&&p.kind<4&&Number.isFinite(p.age)&&p.age>=0&&p.age<=time)&&
   [f.harvest,f.caught].every(a=>four(a)&&a.every(integer))&&integer(f.crafted)&&f.crafted<8&&
   Array.isArray(f.buffs)&&f.buffs.length===3&&f.buffs.every(n=>Number.isFinite(n)&&n>=0&&n<=180)&&[f.casts,f.meals,f.yields].every(integer),
  create(t,f){
@@ -32,6 +32,39 @@ export const agriculture={
   const crop=()=>f.harvest.findIndex(n=>n>0)
   const consume=()=>{const i=crop();if(i<0)return false;f.harvest[i]--;return true}
   const stall=()=>Math.floor(s.clock/120)%3
+  f.orders??=0;f.deliveryDay??=-1
+  const delivery=()=>Math.floor(s.clock/120)
+  const reward=()=>[5,4,3][stall()]
+  function deliver(kind,index){
+   const day=delivery()
+   if(f.deliveryDay>=day||f.orders>=999999||!integer(index)||index>3)return false
+   const counts=[f.harvest,f.caught,g.farm.fruit][kind]
+   const amount=[2,1,2][kind]
+   if(!counts||!(counts[index]>=amount)||g.seeds>99999-reward())return false
+   // Match the normal sale price, even for rare fish and friendship perks.
+   const coins=kind===0?sale()*2:kind===1?[2,3,4,8][index]:3
+   if(v.bag.coin>999999-coins)return false
+   counts[index]-=amount
+   if(kind===2)g.farm.change()
+   g.seeds+=reward();g.save()
+   f.deliveryDay=day;f.orders++;v.bag.coin+=coins
+   t.notice='Delivered! +'+coins+' coins · +'+reward()+' spirit seeds'
+   t.guide.record('sell');t.save()
+   return true
+  }
+  function orders({card,btn,row}){
+   const done=f.deliveryDay>=delivery()
+   const title=['Market picnic','Lantern supper','The gardener’s cart'][stall()]
+   if(done)return card(title+' · Delivered',f.orders+' deliveries · New order next village day.')
+   const choices=[crops,fish,['Raspberry','Blueberry','Goldenberry']].flatMap((list,k)=>list.map((name,i)=>{
+    const n=[f.harvest,f.caught,g.farm.fruit][k][i],amount=[2,1,2][k]
+    const value=k===0?sale()*2:k===1?[2,3,4,8][i]:3
+    return n>=amount?btn('deliver:'+k+':'+i,'Give '+amount+' × '+name+' · +'+value+' coins'):''
+   })).filter(Boolean)
+   return card(title+' · +'+reward()+' spirit seeds',
+    'Once today, deliver two matching crops or berries, or one fish. You also earn coins. Every two orders add Heart Tree growth, up to 10.',
+    row(...(choices.length?choices:[btn('farm','Plant crops'),btn('fish','Catch fish')])))
+  }
   let cast=0
   function plant(i){
    if(!integer(i)||i>3||f.beds[i])return false
@@ -75,6 +108,10 @@ export const agriculture={
    t.save();return true
   }
   function menu({show,row,card,btn,primary},op,a,b){
+   if(op==='deliver'){
+    if(!deliver(Number(a),Number(b)))t.notice='Check your supplies, wallet space and today’s order.'
+    op='market';a=''
+   }
    if(!['farm','market','fish','kitchen'].includes(op))return false
    const i=Number(b)
    if(op==='farm'){
@@ -106,14 +143,14 @@ export const agriculture={
     const ready=sell(crops,f.harvest,'sell')+sell(fish,f.caught,'fish')
     show('Travelling market',card('The trader’s cart','New stock in '+Math.ceil(120-s.clock%120)+' seconds of play.',
      row(btn('market:timber:0',logs()+' wood · 1 coin',!v.bag.coin),...labels.map((name,j)=>Math.floor(j/2)===stall()?btn('market:buy:'+j,name+' · 3 coins',v.bag.coin<3):'')))+
-     '<h3>Your basket</h3>'+(ready||'<p>Harvest a crop or catch a fish to sell it here.</p>')+
+     orders({card,btn,row})+'<h3>Your basket</h3>'+(ready||'<p>Harvest a crop or catch a fish to sell it here.</p>')+
      '<h3>Workshop</h3>'+goods.map((name,j)=>card(name,['Larger fishing target','Extra produce per bed','Meals last twice as long'][j],
       row(btn('market:craft:'+j,has(j)?'Crafted':'Craft · 1 wood + '+prices[j]+' coins',has(j)||v.bag.coin<prices[j]||!g.farm.wood)))).join(''),'market')
    }
    return true
   }
-  return {plant,pick,tick,trade,cook,active,consume,crop,reel,castAt:now=>{cast=now},menu,
-   points:()=>Math.min(12,f.yields+f.meals+f.caught.filter(Boolean).length),
+  return {plant,pick,tick,trade,deliver,cook,active,consume,crop,reel,castAt:now=>{cast=now},menu,
+   points:()=>Math.min(12,f.yields+f.meals+f.caught.filter(Boolean).length)+Math.min(10,Math.floor(f.orders/2)),
    targets:()=>[{key:'farm',name:'Kitchen garden',x:2.5,z:-1,r:3},{key:'market',name:'Market',x:-2.6,z:-1,r:2.8},{key:'fish',name:'Fish the brook',x:0,z:6.3}],
    blocked:(x,z)=>Math.abs(x+2.6)<1.46&&Math.abs(z+1)<1.23||Math.abs(x-2.5)<1.06&&Math.abs(z+1)<3.45}
  }

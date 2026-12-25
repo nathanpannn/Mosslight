@@ -60,6 +60,12 @@ Open **Settings → Saves** to check the last save time, retry, or preview a bac
 
 Related changes within one action are recorded together before updating the individual records. An interrupted write can finish on the next launch. A stale window warns instead of overwriting a newer save. Play in one window at a time.
 
+### Choosing a path and visiting the village
+
+Select **Choose a path** under **The Living Valley** or in the quest journal. Guided walk, free exploration, gardening, a village walk, friendship stories and photography all share progress. **Friends** shows where residents are going. Build destinations for their walks and complete requests for a day of porch lights.
+
+**Market** offers one order per two minutes of village play time. Deliver two matching garden crops or berries, or a single fish. A delivery earns coins, 3–5 spirit seeds and progress toward up to 10 Heart Tree growth. You can skip any day without losing anything.
+
 ## Acorn Shop and Barber
 
 Choose **How to buy accessories** in the Acorn Shop for a three-step tutorial. On mobile, open **Items → Shop**. Try the Sir Whiskers moustache for free, buy it for 4 spirit seeds if you like it, then choose **Try in Barber → Save look**. The lesson never spends seeds.
