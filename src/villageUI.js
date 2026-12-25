@@ -31,7 +31,7 @@ export function villageMenu(g,{render,heading,close,action}){
   return html+'</div>'
  }
  function plan(from=-1){
-  show(from<0?'Your village':'Choose a new plot', '<p>'+(from>=0?'Select an empty plot of the same type.':!t.list().length?
+  show(from<0?'Your village':'Choose a new plot', (from<0?t.guide.banner(ctx):'')+'<p>'+(from>=0?'Select an empty plot of the same type.':!t.list().length?
    'Start with a cottage. Pick a green + to build, or a blue square for a bridge.':
    'Pick a plot to build, improve or move it. The central lane and stone ford stay open.')+'</p>'+map(from)+
    '<p>Need timber? Chop trees in the valley and collect the logs. Wood is shared with your farm.</p>')

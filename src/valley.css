@@ -8,7 +8,15 @@
 #valley .v-stats b{color:#995123;letter-spacing:2px}
 #valley .v-desk article{border-radius:15px;padding:12px 14px;background:#e4d19b52;margin:10px 0;min-width:0}
 #valley .v-desk h3{font-size:21px}
+#valley button.v-next{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px;background:#e2edcc;border-color:#91a66a;color:#305538;text-align:left}
+#valley button.v-next b{color:#784a25}
+#valley .v-desk article.v-lesson{background:#edf1d4;border:1px solid #afba82}
+#valley .v-lesson progress{height:8px;margin:6px 0 11px;background:#d1d9b7}
+#valley .v-lesson p{font-size:16px;line-height:1.42;color:#433d29}
+#valley .v-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:6px}
+#valley .v-index button{text-align:left;font-size:14px;min-height:40px}
 #valley .v-desk nav button{padding:7px 11px;flex:1 0 auto}
+@media(min-width:521px){#valley .v-desk nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}}
 #valley .v-desk .v-note{background:#e1ebc1;border:1px solid #91a66a;color:#294726;border-radius:12px;padding:9px}
 #valley .v-map,#valley .v-recipes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #valley .v-recipes{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:10px}

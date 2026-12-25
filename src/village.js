@@ -2,6 +2,7 @@ import {agriculture} from './agriculture.js'
 import {neighbours} from './neighbours.js'
 import {forest} from './forest.js'
 import {heart} from './heart.js'
+import {villageGuide} from './villageGuide.js'
 import {festivals} from './festivals.js'
 import {people} from './stories.js'
 import {distance} from './land.js'
@@ -17,7 +18,7 @@ export const plans={
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
-export const extensions=[agriculture,neighbours,forest,heart,festivals]
+export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})
@@ -53,14 +54,14 @@ export function makeVillage(g){
   town.extras.reduce((n,e)=>n+(e.points?.()||0),0))
  const age=()=>levels.filter(n=>score()>=n).length-1
  function save(){
-  s.memory=score();town.revision++;v.save()
+  town.guide.sync();s.memory=score();town.revision++;v.save()
  }
  const route=connectVillage(town)
  function claim(){
   if(!s.claimed){
    s.claimed=true
    g.farm.wood=Math.min(99999,g.farm.wood+12);g.farm.change()
-   town.notice='Welcome! Your 12 starter logs are ready. Choose a plot below.'
+   town.notice='Welcome! You have 12 starter logs. Open Tutorial for a guided tour.'
   }
   save()
  }

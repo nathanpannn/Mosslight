@@ -150,7 +150,7 @@ export function makeHud(canvas,g){
  }
  function map(){
   let compact=W<885,ww=compact?624:886,hh=compact?768:570
-  sheet(ww,hh,'Map of the Vale','Choose a landmark to follow its trail or fast travel.')
+  sheet(ww,hh,'Map of the Vale','Choose 7 for the trail to Woodland Village. Press U there for a tutorial.')
   const r=compact?158:199
   chart(compact?312:247,compact?285:325,r,true)
   const X=compact?34:486,Y=compact?454:120,a=compact?36:47,w=ww-X-34
@@ -483,7 +483,7 @@ export function makeHud(canvas,g){
   page(22,21,414,98,17)
   label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):areas[v.zone],41,47,24,moss,'bold','left',serif)
   label(flight?'WASD   Fly     ·     Space   Rise     ·     Shift   Dive':(v.zone==='deep'?'WASD   Swim':'WASD   Walk')+'    ·    E   Interact    ·    Tab   Leave',41,78,16,ink)
-  const guide=v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   Village plan   ·   '+g.village.stars()+' / 5 stars':storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
+  const guide=v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
   label(guide,41,101,15,rust)
   if(!flight)bookButton(W-214,24)
   if(dest&&(!flight||storm)){

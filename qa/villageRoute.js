@@ -11,7 +11,12 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  check('Walk out without a menu',!v.zone&&g.p.z<99)
  key('U');click('[data-act="village"]')
  check('Village plan',v.zone==='village'&&document.querySelectorAll('.v-map button').length===35)
- act('plot:16');act('build:16:home');await snap()
+ act('lesson')
+ check('All lessons available',document.querySelectorAll('.v-index button').length===18&&t.guide.current()==='home')
+ act('lesson:toggle:home')
+ check('Hide tips',!t.guide.tip())
+ act('lesson:toggle:home');act('lesson:open:home');act('build:16:home');await snap()
+ check('Cottage advances tutorial',t.guide.current()==='sow')
  check('New home',t.stars()===1&&g.farm.wood===7)
  v.steps[0]=stories[0].length
  key('E');act('invite:16:0');await snap()
@@ -26,6 +31,7 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  act('walk');t.tick(40);await snap()
  key('U');act('farm');act('farm:pick:0');act('market');act('market:sell:'+g.options.season)
  check('Harvest and sale',v.bag.coin===6)
+ check('Out-of-order progress',['home','bridge','invite','friend','sow','pick','sell'].every(id=>t.s.guide.marks.includes(id)))
  act('farm');act('fish');act('fish:cast');t.farmstead.castAt(performance.now()-1200);act('fish:reel')
  check('Timed catch',t.s.farmstead.casts===1)
  act('walk')
@@ -47,6 +53,7 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  check('Deliver cedar',!t.s.power.carrying&&v.bag.coin>=9)
  key('U');act('heart');act('power:climb');await snap()
  check('Treetop library',v.zone==='loft')
+ check('Tree lessons',['hats','cedar','loft'].every(id=>t.s.guide.marks.includes(id)))
  key('U');key('Escape');key('Tab');await snap()
  check('Ladder return',v.zone==='village'&&!v.blocked(v.pos.x,v.pos.z))
  for(const k of [0,2,3,1]){
@@ -73,4 +80,13 @@ export async function villageRoute({g,click,key,snap,check,hold}){
   check('Festival stamp '+k,t.s.fair.rounds[k]===1&&v.zone==='village')
  }
  check('Festival save',!!parseSave(exportSave(g)))
+ key('U');act('lesson')
+ act('lesson:view:weather');act('lesson:open:weather');act('power:rain')
+ act('lesson');act('lesson:view:craft');act('lesson:open:craft');act('market:craft:0')
+ act('market:fillet:'+t.s.farmstead.caught.findIndex(Boolean))
+ act('lesson');act('lesson:view:meal');act('lesson:open:meal');act('kitchen:cook:1')
+ act('lesson');act('lesson:view:style');act('lesson:open:style');act('paint:16');await snap()
+ key('U');act('lesson')
+ check('All tutorial activities complete',t.guide.current()===''&&document.querySelector('.v-lesson h3')?.textContent==='All lessons complete')
+ check('All tutorial marks exported',parseSave(exportSave(g)).valley.village.guide.marks.length===18)
 }

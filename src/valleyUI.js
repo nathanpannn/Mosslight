@@ -56,7 +56,7 @@ export function makeValleyUI(g){
  function book(){
   const saved=people.filter(p=>v.done(p.i)).length
   let html=heading('The Forgotten Spirits   ·   '+saved+' of 6 stories complete','The Living Valley')+'<section>'
-  html+='<div class="row">'+(!v.zone&&!g.inside?b('village','Visit Woodland Village'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
+  html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
   if(v.ready())html+='<div class="row">'+b('peak',s.festival?'Relight the festival':finale[1],g.inside)+(s.festival?b('sky','Cloud Orchard',g.inside):'')+'</div>'
   html+='<div class="cards">'
@@ -170,6 +170,7 @@ export function makeValleyUI(g){
  function handle(id){
   const [name,val]=id.split('/'),i=Number(val)
   switch(name){
+   case 'walkVillage':close();return g.select(7)
    case 'village':close();if(g.village.enter())open('town');return
    case 'town':return townMenu(val)
    case 'back':return close()

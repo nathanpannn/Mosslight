@@ -71,6 +71,7 @@ export const agriculture={
    else if(action==='craft'&&goods[i]&&!has(i)&&v.pay({coin:prices[i],wood:1}))f.crafted|=1<<i
    else if(action==='timber'&&g.farm.wood<=99999-logs()&&v.pay({coin:1},{wood:logs()})){}
    else return false
+   if(action==='sell'||action==='fish')t.guide.record('sell')
    t.save();return true
   }
   function menu({show,row,card,btn,primary},op,a,b){

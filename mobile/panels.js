@@ -72,6 +72,7 @@ function guide() {
     ['move','Move & sprint','Drag the left stick in any direction. Hold it at the outer edge to run.'],
     ['look','Look & zoom','Swipe an empty patch of the scene to look around. Pinch with two fingers to zoom.'],
     ['jump','Jump & glide','Tap Jump outdoors to leap. Keep holding to glide on the way down.'],
+    ['map','Woodland Village','Tap the map and choose Woodland Village. Follow the lanterns south from Sunbell Meadow, then tap Village → Tutorial inside the gate.'],
     ['guide','The Living Valley','Open Stories to track a friend, visit an encounter, give gifts or change outfits. Tap Visit nearby and Exit to leave a room.'],
     ['actions','Gather & grow','Hold Smash to chop a tree or break a berry bush. Walk over the drops. Use Items for crafting, farm plots and the barber.'],
     ['guide','Shop & wardrobe','Open Items and tap Shop. Try on a look, buy it with seeds or a mountain acorn, then choose Try in Barber and Save look.'],

@@ -23,7 +23,8 @@ export const heart={key:'power',fresh,valid,create(t,p){
  }
  function climb(){
   if(t.age()<4||v.zone!=='village')return false
-  return v.enter('loft')
+  if(!v.enter('loft'))return false
+  t.guide.record('loft');t.save();return true
  }
  function panel({card,btn,primary,row}){
   const a=t.age()
@@ -48,6 +49,7 @@ export const heart={key:'power',fresh,valid,create(t,p){
   if(a==='follow')v.setCompany(v.company()==='follow'?'roam':'follow')
   if(a==='rain'&&t.age()>=2){
    g.weather=g.weather===1?2:1;g.weatherTime=0;g.settings?.weather()
+   t.guide.record('weather');t.save()
    t.notice=g.weather===1?'The valley sky is gathering clouds.':'The valley skies are clearing.'
   }
   if(a==='restore'&&t.age()>=2){

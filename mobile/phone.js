@@ -250,7 +250,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   const near=v.near(),ring=v.flight==='storm'&&v.rings[v.ring]
   if(v.zone){
    title=near?.name||v.goal()?.name||areas[v.zone]
-   detail=near?'Tap Visit to interact':v.zone==='village'?'Tap Village to build or invite friends':'Use the stick to explore · Exit to return'
+   detail=near?'Tap Visit to interact':v.zone==='village'?(g.village.guide.tip()?'Village → Tutorial · '+g.village.guide.tip():'Tap Village to build or invite friends'):'Use the stick to explore · Exit to return'
   }else if(v.flight){
    title=dragon?'Riding Haku':'Ring '+(v.ring+1)+' / 5'
    detail=ring&&Math.abs(ring.y-g.p.y)>6?(ring.y>g.p.y?'Climb':'Descend')+' to the ring':'Hold Up or Down to change altitude'

@@ -85,7 +85,7 @@ export function connectVillage(t){
     if(solid(g.p.x,g.p.z)){g.p.set(gate.x,cy,gate.z);g.v.set(0,0,0)}
     t.claim()
     if(t.tracking){t.tracking=false;g.journal.override=false}
-    g.message('Woodland Village · '+(g.stick?'Tap Village':'Press U')+' to build',3.6)
+    g.message('Woodland Village · '+(g.stick?'Tap Village':'Press U')+(t.guide.tip()?' → Tutorial':' to build'),3.6)
    }
    px=g.p.x-cx;pz=g.p.z-cz;v.pos.set(px,0,pz)
    g.title=gate.name

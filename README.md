@@ -14,6 +14,8 @@ Walk south from Sunbell Meadow and follow the lanterns through the Woodland Vill
 
 Select a green + on the village plan to spend your starter timber on a cottage or wild garden. Blue tiles take bridges. The central path and crossing always stay open. Visit a project or select it on the plan to move, recolour, upgrade or dismantle it. Move residents out before dismantling their homes. Older farms in the new clearing move to nearby free soil. Displaced fence sections and loose building items go back into your inventory.
 
+Open **Village → Tutorial** on a phone or **U → Tutorial** on desktop. The 18 lessons cover building, farming, fishing, cooking, trade, upgrades, residents, nature, the Heart Tree and all four festivals. Choose any lesson to read it, then use its button to track that activity. Completed lessons stay checked in your save. **Hide tips** silences the reminders without stopping progress.
+
 While in the village, tap **Village** or press **U** for the plan. Walk up to a project, resident or discovery and tap **Visit** or press **E**. Use **Exit** or **Tab** to go back. Village days last two minutes of active play. Menus pause the clock. Crops and celebrations wait for you between sessions.
 
 * **Heart Tree** shows the next rating goal and your growth. Buildings, residents, older stories, photos, crops and discoveries count. New powers unlock at 8, 24, 52 and 90 growth. Win hide-and-seek to dress Blue and White. At 52, carry cedar from the south bank to the tree. At 90, climb to the library and visit the shelves.
