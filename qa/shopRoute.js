@@ -66,4 +66,8 @@ export async function shopRoute({g,hero,stageAt,snap,check,send,key,hold}){
  check('Taking off all clothing stays a preview until saved',btn('undress').disabled&&Object.keys(g.wardrobe.equipped).length===3)
  choose('reset');choose('apply')
  check('Reset clears the outfit and keeps purchases',g.wardrobe.owned.length===catalogue.length&&!Object.keys(g.wardrobe.equipped).length)
+ for(const face of [1,2,3,0]){
+  g.satchel.open('barber');choose('pick-3-'+face);choose('apply');hold(2)
+  check('Only Rainy day carries the umbrella · look '+face,g.farm.style[3]===face&&hero.root.getObjectByName('Rain umbrella').visible===(face===1))
+ }
 }

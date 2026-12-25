@@ -146,7 +146,7 @@ function outfit(root,preview,presence){
   cuts.forEach((group,i)=>group.visible=i===cut&&!gear.hat)
   clips.forEach((group,i)=>group.visible=i===accessory&&!gear.hat)
   mouth.visible=face===0;grin.visible=face===1||face===3;laugh.visible=face===2
-  rainGear=face!==0;shade.visible=rainGear
+  rainGear=face===1;shade.visible=rainGear
  }
  function update(g){
   shade.visible=rainGear&&!g.inside&&!g.valley?.zone&&!g.swim&&!g.rest&&!g.swing&&!g.slam&&!root.getObjectByName('Leaf sail').visible
@@ -181,7 +181,7 @@ export function makeBarber(hero,presence,g){
      if(s.outfit)scarf.material.color.set([0,0xcf3b52,0x2779bc,0xfab53d][s.outfit])
     }
     view.apply(style,gear);model.rotation.y=turn
-    const geared=!!style[3],scale=geared?1.06:.84
+    const geared=style[3]===1,scale=geared?1.06:.84
     camera.zoom=1/scale;camera.position.set(geared?-.39*Math.cos(turn):0,geared?1.83:1.46,6)
     camera.updateProjectionMatrix()
     renderer.render(scene,camera)
