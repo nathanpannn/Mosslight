@@ -65,6 +65,7 @@ export function makeTaskGlow(renderer,g,party,magic,garden,hero){
    if(q.z===11.55&&g.home.level===0)return exit
    return
   }
+  if(q.tree&&q.felled)return q.stump
   if(q.root)return q.root
   if(garden.models.has(q))return garden.models.get(q).group
   const spirit=beacons.indexOf(q)

@@ -363,7 +363,7 @@ export function makeHud(canvas,g){
   p.restore()
   const prop=f.proposal
   if(prop&&!g.inside&&!g.rest&&!g.free){
-   const txt=prop.error||(prop.joined?(prop.joined===2?'Both ends joined':'Snapped to post')+'   ·   Right-click to place':f.slot===2?'Right-click to place   ·   Z to rotate':prop.bed?'Right-click to plant':'Right-click to place')
+   const txt=prop.error||(prop.stump?'Right-click to replant · 1 spirit seed':prop.joined?(prop.joined===2?'Both ends joined':'Snapped to post')+'   ·   Right-click to place':f.slot===2?'Right-click to place   ·   Z to rotate':prop.bed?'Right-click to plant':'Right-click to place')
    p.font='bold 14px '+sans
    const tw=Math.min(w,p.measureText(txt).width+32)
    box(x+w-tw,y-75,tw,30,13,prop.error?'#823c27':moss,prop.joined?gold:white,1.5)

@@ -712,7 +712,7 @@ function hedges(scene,t,m,trees){
      [2,5],[6,8],[9,14],[16,17],[54,-12],[52,2],[56,5],[-10,24],[-16,29],[-17,33],[17,36],[21,20],[14,11]]){
     band(x,z,5+r()*7,(r()-.5)*1.6,1.03+r()*.86,8);
   }
-  const groups=new Map();
+  const groups=new Map(),brush=new Map();
   for(const q of clumps){
     const key=32*Math.floor(q.x/31)+Math.floor(q.z/31);
     if(!groups.has(key))groups.set(key,[]);
@@ -725,6 +725,14 @@ function hedges(scene,t,m,trees){
       const c=cos(q.angle)*q.f,s=sin(q.angle)*q.f;
       mat.set(c,0,s,q.x, 0,q.f,0,q.y-.12*q.f, -s,0,c,q.z, 0,0,0,1);
       mesh.setMatrixAt(i,mat);mesh.setColorAt(i,q.color);
+      // Lower only shrubs that would bury a cut stump. Preserve the same
+      // instances and restore the original height when the tree grows back.
+      for(const tree of trees){
+        const radius=tree.r+q.f*.8;
+        if(Math.abs(tree.x-q.x)>radius||Math.hypot(tree.x-q.x,tree.z-q.z)>radius)continue;
+        if(!brush.has(tree))brush.set(tree,[]);
+        brush.get(tree).push({mesh,i,q});
+      }
     });
     mesh.receiveShadow=true;mesh.name='Hazel hedge';mesh.customDepthMaterial=m.greenDepth;
     mesh.computeBoundingSphere();mesh.boundingSphere.radius+=1.43;
@@ -766,6 +774,11 @@ function hedges(scene,t,m,trees){
     for(const slot of roots){
       if(slot.done===slot.tree.felled)continue;
       slot.done=slot.tree.felled;
+      for(const {mesh,i,q} of brush.get(slot.tree)||[]){
+        q.stumps=(q.stumps||0)+(slot.done?1:-1);
+        mesh.instanceMatrix.array[i*16+5]=q.stumps?q.f*.14:q.f;
+        mesh.instanceMatrix.needsUpdate=true;
+      }
       for(let i=slot.at;i<slot.to;i++)tintAttr.setW(i,slot.done?0:rgba[i*4+3]);
       tintAttr.needsUpdate=true;
     }

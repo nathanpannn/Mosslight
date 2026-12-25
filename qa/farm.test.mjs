@@ -39,6 +39,51 @@ function memory(){
  return {setItem:(k,v)=>map.set(k,v),getItem:k=>map.get(k)}
 }
 const tutorial=g=>g.journal.firstSteps(choices(g)[0])
+test('A spirit seed replants the aimed tree, including after a save with loose wood',()=>{
+ const store=memory(),g=fresh(store)
+ const tree=g.farm.nearest(g.items,o=>o.tree)
+ near(g,tree);hit(g,154)
+ assert.ok(tree.felled&&g.drops.all.has(tree.id))
+ g.seeds=1;g.save()
+ assert.equal(g.replant(tree),false)
+ const loaded=fresh(store),t=loaded.items[tree.id],f=loaded.farm
+ near(loaded,t);advance(loaded,155)
+ assert.equal(f.wood,4)
+ assert.equal(loaded.seeds,5)
+ f.equip(0)
+ assert.equal(f.previewItem(t)?.stump,t)
+ assert.equal(f.useSlot(t),true)
+ assert.equal(f.pieces.length,0)
+ assert.equal(loaded.seeds,4)
+ assert.equal(t.hp,t.max)
+ assert.ok(loaded.journal.marks.has('restore'))
+ assert.equal(f.useSlot(t),false)
+ const result=fresh(store)
+ assert.equal(result.seeds,4)
+ assert.ok(!result.items[t.id].felled&&!result.harvested.has(t.id))
+ assert.equal(result.farm.wood,4)
+})
+test('Replant guards against missing seeds, blocked space and duplicate spending',()=>{
+ const g=fresh(),t=g.farm.nearest(g.items,o=>o.tree)
+ near(g,t);hit(g,260)
+ assert.equal(g.stump(),t)
+ g.seeds=0
+ assert.equal(g.replant(t),false)
+ g.seeds=2
+ g.p.set(t.x,t.base,t.z)
+ assert.equal(g.replant(t),false)
+ near(g,t);g.press('KeyR')
+ assert.ok(t.felled&&g.seeds===2)
+ assert.equal(choices(g)[0].id,'replant')
+ use(g);use(g)
+ assert.equal(g.seeds,1)
+ assert.ok(!t.felled)
+ near(g,t);hit(g,260)
+ const balance=g.seeds
+ assert.equal(g.restore(true,true),1)
+ assert.equal(g.seeds,balance)
+ assert.ok(!t.felled)
+})
 function openLesson(g){
  assert.equal(tutorial(g)[0],'W')
  g.keys.add('KeyW');advance(g,153);g.keys.clear()

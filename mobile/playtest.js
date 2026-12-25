@@ -178,6 +178,13 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   click('#ml-stow');render();check('Stowed item',!f.equipped)
   tapPost();click('#ml-recover');render()
   check('Recovered fence',!f.pieces.length&&f.fences===4)
+  const tree=g.items.find(o=>o.tree&&o.x===-11.4)
+  stageAt(tree.x,tree.z+2.7);g.heading=Math.PI;g.aim=0;hold(5)
+  touch('action');hold(180);touch('action','up');hold(60)
+  const balance=g.seeds
+  check('Sprouting stump and replant cost on touch',tree.stump?.visible&&$('#ml-action').getAttribute('aria-label').includes('1 spirit seed'))
+  tap('action');hold(50)
+  check('Replant consumes one spirit seed on touch',!tree.felled&&g.seeds===balance-1)
   await valleyRoute({g,party,simulate,check,snap,hold,key,stageAt})
   const finished=parseSave(exportSave(g))
   check('Completed stories, farm and purchases export together',finished.valley.festival&&finished.progress.wardrobe.owned.length===catalogue.length&&finished.garden.beds.length>0)

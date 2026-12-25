@@ -133,6 +133,10 @@ export function makeBuilding(g,f,saved,announce){
  function candidate(target){
   const slot=f.slot
   if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.z))return {error:'Aim at the ground'}
+  if(slot===0){
+   const stump=g.stump?.(target,true)
+   if(stump)return {stump,error:g.plantingError(stump)}
+  }
   if(slot>=3&&slot<6){
    const bed=f.beds.find(q=>distance(target,q)<1.8)
    const error=!bed?'Aim at an empty farm plot':distance(bed,g.p)>reach?'Move closer to plant':bed.crop>=0?'This plot is already planted':''
@@ -167,6 +171,10 @@ export function makeBuilding(g,f,saved,announce){
   }
   const q=candidate(target)
   if(q.error){g.message(q.error,1.4);return false}
+  if(q.stump){
+   f.proposal=null
+   return g.replant(q.stump)
+  }
   if(q.bed){
    f.chosen=f.slot-3;f.plant(q.bed,f.chosen)
   }else{

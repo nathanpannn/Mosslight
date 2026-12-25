@@ -74,7 +74,7 @@ function guide() {
     ['jump','Jump & glide','Tap Jump outdoors to leap. Keep holding to glide on the way down.'],
     ['map','Woodland Village','Tap the map and choose Woodland Village. Follow the lanterns south from Sunbell Meadow, then tap Village → Tutorial inside the gate.'],
     ['guide','The Living Valley','Open Stories to track a friend, visit an encounter, give gifts or change outfits. Tap Visit nearby and Exit to leave a room.'],
-    ['actions','Gather & grow','Hold Smash to chop a tree or break a berry bush. Walk over the drops. Use Items for crafting, farm plots and the barber.'],
+    ['actions','Gather & grow','Hold Smash to chop a tree or break a berry bush. Walk over the drops. Step back from the stump and tap Replant to spend 1 spirit seed. Use Items for crafting, farm plots and the barber.'],
     ['guide','Shop & wardrobe','Open Items and tap Shop. Try on a look, buy it with seeds or a mountain acorn, then choose Try in Barber and Save look.'],
     ['more','Place & recover','Equip a slot in Items. Tap the ground or a post, then Rotate or Place. Tap a placed item and choose Recover. Done hides the preview.'],
     ['jump','Flying','Steer with the stick. Hold Up or Down to change altitude. Tap Land to return or Cloud Orchard while riding Haku.'],

@@ -36,8 +36,8 @@ const paths={
  door:'<path d="M4 21V3h13v18M4 3l9 3v15l-9-1m6-7h.2M2 21h20"/>'
 }
 const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
-const texts={craft:'Craft',newBed:'Plot',guideFarm:'Find',plant:'Plant',water:'Water',pick:'Pick',place:'Place',bag:'Items',guest:'Visit',more:'Actions',smash:'Smash',restore:'Regrow',invite:'Play',resume:'Resume',clue:'Clue',talk:'Talk',stone:'Wake',door:'Enter',tag:'Tag',soar:'Soar',giant:'Rest',rise:'Get up',slam:'Slam',lift:'Lift',wind:'Wind',view:'View',map:'Map',porch:'Garden'}
-const signs={smash:'smash',slam:'smash',restore:'leaf',talk:'chat',invite:'paw',tag:'paw',door:'door',soar:'glide',lift:'glide',clue:'eye',stone:'leaf'}
+const texts={craft:'Craft',newBed:'Plot',guideFarm:'Find',plant:'Plant',water:'Water',pick:'Pick',place:'Place',bag:'Items',guest:'Visit',more:'Actions',smash:'Smash',restore:'Regrow',replant:'Replant',invite:'Play',resume:'Resume',clue:'Clue',talk:'Talk',stone:'Wake',door:'Enter',tag:'Tag',soar:'Soar',giant:'Rest',rise:'Get up',slam:'Slam',lift:'Lift',wind:'Wind',view:'View',map:'Map',porch:'Garden'}
+const signs={smash:'smash',slam:'smash',restore:'leaf',replant:'leaf',talk:'chat',invite:'paw',tag:'paw',door:'door',soar:'glide',lift:'glide',clue:'eye',stone:'leaf'}
 const text=(el,str)=>{if(el.textContent!==str)el.textContent=str}
 function button(id,title,symbol,word=''){
  return '<button id="ml-'+id+'" type="button" aria-label="'+title+'">'+icon(symbol)+'<span>'+word+'</span></button>'
@@ -179,11 +179,11 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   if(put.dataset.slot!==String(f.slot)){
    put.dataset.slot=f.slot;put.querySelector('img').src=stamps[f.slot].url
   }
-  text(put.querySelector('span'),'Place · '+n)
+  text(put.querySelector('span'),q?.stump?'Replant':'Place · '+n)
   put.disabled=!n
   const name=titles[f.slot]
   const note=!f.equipped?'Recover '+titles[chosen.slot].toLowerCase()+'?':!n?name+' · Empty':q?.error||
-   (q?.joint?'Snapped to post':name+(aimed?' · Tap to adjust':' · Tap ground to aim'))
+   (q?.stump?'Replant · 1 spirit seed':q?.joint?'Snapped to post':name+(aimed?' · Tap to adjust':' · Tap ground to aim'))
   text(tools.querySelector('small'),note)
  }
  function setButton(el,name,symbol,label){
@@ -295,7 +295,8 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   else if(g.rest)setButton(jump,'Soar','glide','Soar over the valley')
   else if(!g.grounded&&!g.swim)setButton(jump,'Glide','glide','Hold to glide')
   else setButton(jump,g.swim?'Leap':'Jump','leap',g.swim?'Leap from water':'Jump or hold to glide')
-  const msg=g.toastTime>0?g.toast:g.greeting?g.greeting.title+' · '+g.greeting.text:''
+  const planting=!special&&primary?.id==='replant'&&!f.proposal?.stump
+  const msg=g.toastTime>0?g.toast:planting?primary.label:g.greeting?g.greeting.title+' · '+g.greeting.text:''
   toast.hidden=!msg
   if(msg)text(toast,msg)
   marker(camera,hints||v.step()||f.pin)

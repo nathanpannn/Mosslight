@@ -81,6 +81,7 @@ export function makeJournal(g,store,party){
    }
    return ['WASD','Find a wooden crate',walk+'. Use the arrow keys to look around.',2]
   }
+  if(k==='restore'&&id==='replant')return ['E','Replant the tree',g.plantingError(g.stump())||'Press E at the stump to use 1 spirit seed.',3]
   if(k==='restore')return id==='restore'?['E','Bring it back','Press E to regrow the object you just broke.',3]:
    ['WASD','Give it room to grow',distance(g.p,guidance().target)>10?'Walk back to the broken object.':'Take a step back, then press E to regrow it.',3]
   const {target,task,tip}=f.lesson()
@@ -143,7 +144,8 @@ export function makeJournal(g,store,party){
      target=g.farm?.nearest(g.items,o=>o.kind==='wood'&&!o.felled)||null
      tip='Break a crate to practice regrowing it';break
     }
-    tip=distance(g.p,target)>10?'Return to the broken object':distance(g.p,target)<target.r+1.06?'Step back a little':'E   Regrow the broken object'
+    if(target.tree)tip=distance(g.p,target)>target.r+3.25?'Return to the stump':g.plantingError(target)||'E   Replant with 1 spirit seed'
+    else tip=distance(g.p,target)>10?'Return to the broken object':distance(g.p,target)<target.r+1.06?'Step back a little':'E   Regrow the broken object'
     break
    }
    case 'farm':return g.farm.lesson()

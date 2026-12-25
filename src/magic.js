@@ -338,7 +338,24 @@ export function scenery(scene,t,trees,solids){
  }
  return items
 }
+// Share a single geometry for the bark, cut rings and new shoots.
+function cutStump(){
+ const a=assembly()
+ a.add(new T.CylinderGeometry(.75,1,1,15),0x75412c,0,-.02,0,1,.8,1)
+ for(const [i,r] of [.69,.55,.49,.31,.26,.11].entries())
+  a.cylinder(i%2?0xb37440:0xf0bb75,.018,.386+i*.004,0,r,.018,r*.93)
+ for(let i=0;i<6;i++){
+  const angle=i*TAU/6,x=Math.cos(angle),z=Math.sin(angle)
+  a.ball(i%2?0x845235:0x623821,.79*x,-.01,.79*z,.52,.26,.22,0,-angle,-.48)
+ }
+ a.cylinder(0x73a42c,.33,.57,-.18,.04,.4,.04,0,0,-.16)
+ a.ball(0xbde958,.57,.8,-.18,.32,.069,.17,0,0,.48)
+ a.ball(0x7bc33c,.12,.72,-.18,.31,.067,.16,0,0,-.42)
+ const m=a.done();m.name='Sprouting stump'
+ return m
+}
 export function magic(scene,t,items,halo){
+ let stumpModel
  const rand=rng(6293),debris=[],rings=[],fall=[],butterflies=[]
  const rock=new T.DodecahedronGeometry(1),stick=new T.BoxGeometry(),mats=new Map()
  const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
@@ -412,11 +429,15 @@ export function magic(scene,t,items,halo){
   if(type==='smash'){
    let e=data,position=e.root.position.clone()
    scatter(position,e.tree?'tree':e.kind,15)
-   if(e.tree)fall.push({e,t:0,dir:rand()>.5?-1:1})
+   if(e.tree){e.growth=0;e.root.scale.setScalar(1);fall.push({e,t:0,dir:rand()>.5?-1:1})}
    else scene.remove(e.root)
   }
   if(type==='restore'){
    let e=data,index=fall.findIndex(f=>f.e===e);if(index>=0)fall.splice(index,1)
+   if(e.tree){
+    if(e.stump){scene.remove(e.stump);e.stump=null}
+    e.growth=.7;e.root.scale.setScalar(.1)
+   }
    if(e.original)e.root.geometry=e.original
    e.root.rotation.x=e.root.rotation.z=0;e.root.position.copy(e.respawn);scene.add(e.root);e.root.visible=true;scatter(e.respawn,'spark',8)
   }
@@ -450,7 +471,23 @@ export function magic(scene,t,items,halo){
   }
   for(let i=0;i<items.length;i++){
    let e=items[i]
-   if(e.felled)continue
+   if(e.felled){
+    if(e.tree){
+     const close=Math.abs(e.x-p.x)<60&&Math.abs(e.z-p.z)<60
+     if(!e.stump&&close){
+      e.stump=(stumpModel??=cutStump()).clone()
+      e.stump.position.set(e.x,e.base,e.z);e.stump.rotation.y=e.id*2.4
+      e.stump.scale.set(e.r,Math.max(1,e.r*2),e.r);scene.add(e.stump)
+     }
+     if(e.stump)e.stump.visible=close
+    }
+    continue
+   }
+   if(e.growth>0){
+    e.growth=Math.max(0,e.growth-dt)
+    const k=1-e.growth/.7
+    e.root.scale.setScalar(.1+.9*k*k*(3-2*k))
+   }
    if(!e.tree)e.root.visible=Math.abs(e.x-p.x)<110&&Math.abs(e.z-p.z)<110
    if(e.recoil>0){e.recoil=Math.max(0,e.recoil-dt);e.root.rotation.z=Math.sin(e.recoil*34)*e.recoil*.49}
   }

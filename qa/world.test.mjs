@@ -228,8 +228,16 @@ test('each harvestable type breaks, leaves the scene, and regrows with its colli
   if(item.tree)assert.ok(Math.abs(root.rotation.z)>.05,'tree did not tip')
   advance(90)
   assert.ok(root.parent===null,`${type} remained in scene`)
-  g.press('KeyR')
+  if(item.tree){
+   assert.ok(item.stump?.visible&&item.stump.parent===scene)
+   const seeds=g.seeds
+   g.press('KeyE')
+   assert.equal(g.seeds,seeds-1)
+   assert.ok(!item.stump)
+   assert.ok(root.scale.y<1)
+  }else g.press('KeyR')
   advance(90)
+  if(item.tree)assert.equal(root.scale.y,1)
   assert.ok(!item.felled && !g.harvested.has(item.id))
   assert.equal(item.hp,item.max)
   assert.ok(root.parent===scene && root.visible)

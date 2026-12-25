@@ -122,14 +122,15 @@ export function makeBuildArt(scene,g,halo){
   }
   for(const ring of joins)ring.visible=false
   const q=f.proposal
-  ghost.visible=!!q&&!!(q.bed||q.piece&&distance(g.p,q.piece)<reach+1)&&!g.panel&&!g.free&&!g.inside
+  ghost.visible=!!q&&!!(q.bed||q.stump&&distance(g.p,q.stump)<reach+1||q.piece&&distance(g.p,q.piece)<reach+1)&&!g.panel&&!g.free&&!g.inside
   if(!ghost.visible)return
   if(shown!==f.slot){
    ghost.clear();shown=f.slot;ghost.add(create(shown,true))
   }
   hint.color.set(q.error?0xff5841:0x56ffb0)
   const obj=ghost.children[0]
-  if(q.bed)obj.position.set(q.bed.x,t.floor(q.bed.x,q.bed.z)+.215,q.bed.z)
+  if(q.stump)obj.position.set(q.stump.x,q.stump.base+.87,q.stump.z)
+  else if(q.bed)obj.position.set(q.bed.x,t.floor(q.bed.x,q.bed.z)+.215,q.bed.z)
   else fit(obj,q.piece)
  }
  return {placed,update,ghost,joins}
@@ -147,6 +148,15 @@ export function placementPointer(g,camera,layer){
   if(!pointing)return {x:g.p.x+Math.sin(g.aim)*3.15,z:g.p.z-Math.cos(g.aim)*3.15}
   raycaster.setFromCamera(cursor,camera)
   const ray=raycaster.ray,t=g.terrain
+  if(g.farm.slot===0){
+   const stems=[]
+   for(const id of g.harvested){
+    const tree=g.items[id]
+    if(tree?.stump?.visible&&distance(tree,g.p)<reach+1)stems.push(tree.stump)
+   }
+   const hit=raycaster.intersectObjects(stems,false)[0]
+   if(hit)return hit.object.position
+  }
   // Aim at any height on the post, including the cap, even at a shallow view.
   if(g.farm.slot===2&&layer.placed.size){
    const targets=[]

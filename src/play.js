@@ -135,15 +135,45 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(i===5?g.found:g.activated.has(i)){warp(i);return}
   g.marker=i;g.panel='';message('Following  ·  '+destinations[i].name)
  }
+ function regrow(e){
+  e.felled=false;e.hp=e.max;e.recoil=0;g.harvested.delete(e.id);emit('restore',e)
+ }
+ // Stumps use the existing broken-object IDs, including in older saves.
+ function stump(at=p,aimed=false){
+  let nearest=null,best=Infinity
+  for(const id of g.harvested){
+   const e=items[id]
+   if(!e?.tree||!e.felled||(!aimed&&drops.all.has(id)))continue
+   const d=distance(e,at)
+   if(d<best&&d<=e.r+(aimed?.55:3.25)){nearest=e;best=d}
+  }
+  return nearest
+ }
+ function plantingError(e){
+  if(!e?.tree||items[e.id]!==e||!e.felled)return 'Choose a stump'
+  if(drops.all.has(e.id))return 'Collect the wood first'
+  if(g.inside||g.valley?.zone||g.valley?.flight||g.rest||!g.grounded||g.swim||g.swing||g.slam)return 'Stand on dry ground to replant'
+  if(distance(e,p)>7||Math.abs(p.y-e.base)>3.7)return 'Move closer to the stump'
+  if(distance(e,p)<=e.r+radius+.43)return 'Step back to give the tree room'
+  return g.seeds>=1?'':'Find 1 spirit seed to replant'
+ }
+ function replant(e){
+  const error=plantingError(e)
+  if(error){message(error);return false}
+  g.seeds--;regrow(e);g.farm?.highlight(0)
+  g.journal?.record('restore');save()
+  message('Tree replanted   ·   −1 spirit seed')
+  return true
+ }
  function restore(all=false,treesOnly=false){
   let n=0
   for(const e of items){
-   if((!treesOnly||e.tree)&&e.felled&&!drops.all.has(e.id)&&e.kind!=='berry'&&(all||distance(e,p)<11)&&distance(e,p)>e.r+radius+.43){
-    e.felled=false;e.hp=e.max;e.recoil=0;g.harvested.delete(e.id);n++;emit('restore',e)
+   if(!!e.tree===treesOnly&&e.felled&&!drops.all.has(e.id)&&e.kind!=='berry'&&(all||distance(e,p)<11)&&distance(e,p)>e.r+radius+.43){
+    regrow(e);n++
    }
   }
   if(n)g.journal?.record('restore')
-  message(n?'Regrew '+n+(n===1?' object':' objects'):'Nothing nearby to regrow')
+  message(n?'Regrew '+n+(n===1?' object':' objects'):!treesOnly&&stump()?'Use 1 spirit seed on the stump to replant':'Nothing nearby to regrow')
   if(treesOnly){save();return n}
   save()
  }
@@ -177,6 +207,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(id==='invite'||id==='resume')return g.home.start()
   if(id==='clue')return g.home.hint()
   if(id==='talk')return g.chat(g.neighbor)
+  if(id==='replant')return replant(stump())
   if(id==='restore')return restore()
   if(id==='rise'){g.rest=false;g.restTime=0;g.arm=null;g.toastTime=0;return}
   const shortcut={soar:'Space',porch:'KeyI',wind:'KeyQ',pose:'KeyB',view:'KeyZ',map:'KeyM'}[id]
@@ -374,7 +405,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   g.village?.route.walk()
   search()
  }
- return Object.assign(g,{actions,attack,tick,look,warp,select,press,search,restore,action,save,progress,touching,message})
+ return Object.assign(g,{actions,attack,tick,look,warp,select,press,search,restore,stump,plantingError,replant,action,save,progress,touching,message})
 }
 
 // Spring arm with a swept clearance probe. Camera yaw is independent of movement.

@@ -56,9 +56,11 @@ export function choices(g,menu=false){
  const offer=task==='plot'&&!bed&&g.grounded
  if(offer)add('newBed','Preview farm plot')
  const restoreLesson=g.journal?.current?.[0]==='restore'
- const nearby=g.items.some(o=>o.felled&&!g.drops?.all.has(o.id)&&o.kind!=='berry'&&distance(o,g.p)<(menu||restoreLesson?11:o.r+3.25)&&distance(o,g.p)>o.r+1.06)
+ const stump=g.stump?.()
+ const nearby=g.items.some(o=>o.felled&&!o.tree&&!g.drops?.all.has(o.id)&&o.kind!=='berry'&&distance(o,g.p)<(menu||restoreLesson?11:o.r+3.25)&&distance(o,g.p)>o.r+1.06)
  const restoreFirst=nearby&&restoreLesson
  if(restoreFirst)add('restore','Regrow nearby objects')
+ if(stump&&g.grounded&&!g.swim&&!g.swing)add('replant',g.plantingError(stump)||'Replant tree · 1 spirit seed')
  const gather=(task==='bush'||task==='wood')&&g.grounded&&!g.swim&&g.journal.enabled
  const guide=gather&&(task==='wood'?!g.attention?.tree:g.attention?.kind!=='berry')&&f.lesson().target
  if(guide&&!list.length)add('guideFarm',task==='wood'?'Find the tree':'Find the berry bush')

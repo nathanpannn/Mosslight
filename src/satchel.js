@@ -17,7 +17,7 @@ export function makeSatchel(g,hero,presence){
  const picture=i=>`<img src="${icons[i].url}" alt="" draggable="false">`
  function inventory(){
   const values=counts(g),i=selected,c=i%3,chosen=f.chosen===c
-  const hint=i===0?'Buy accessories at the Acorn Shop, call the wind for 5 seeds, or right-click to place a glowing acorn.':
+  const hint=i===0?'Spend 1 spirit seed to replant a stump. Buy accessories at the Acorn Shop, call the wind for 5 seeds, or right-click to place a glowing acorn.':
    i===1?'Hold left-click to chop a tree. Craft 4 wood into 4 fence sections, or right-click to place a log pile.':
    i===2?'Right-click open ground to place one fence section. Aim at a post to join it. A gold ring marks the join. Press Z to rotate.':
    i<6?'Left-click a berry bush, then pick up the seed pouch. Right-click an empty plot to plant.':
