@@ -7,6 +7,7 @@ export function fieldMenu(g,{action,heading,render,close}){
  return function field(id){
   const previous=v.dialog.querySelector('.v-desk'),offset=previous?.scrollTop||0
   const [key,op,...args]=id.split(':')
+  const oldIndex=previous?[...previous.querySelectorAll('.activity article')].indexOf(document.activeElement?.closest('article')):-1
   const pages=t.extras.filter(e=>e.page),page=pages.find(e=>e.id===key)||pages[0]
   const button=(k,label,off=false,cls='')=>action('field/'+k,label,cls,off)
   const btn=(k,...a)=>button(page.id+':'+k,...a)
@@ -24,13 +25,34 @@ export function fieldMenu(g,{action,heading,render,close}){
    (['wildlife','estate','events','guardian'].includes(key)?'<div class="v-stats"><span>'+v.count('wood')+' wood</span><span>'+v.count('fruit')+' fruit</span><span>'+v.count('coin')+' coins</span><span>'+g.seeds+' spirit seeds</span></div>':'')+
    (!g.clock.auto&&!t.s.guardian.fixed?card('Fixed light is on','Keep this light or try a 24-minute day.',row(button('guardian:auto','Use Auto'),button('guardian:fixed','Keep fixed'))):'')+
    (t.s.guardian.trail?button('guardian:pin:','Stop tracking'):'')+
-   (note?'<p class="v-note" role="status">'+note+'</p>':'') +content+(key==='wildlife'&&!t.s.guardian.tour?t.guardian.help({...ctx,btn:(id,label)=>button('guardian:'+id,label)}):'')+
+   (note?'<p class="v-note" role="status">'+note+'</p>':'') +
+   (key==='wildlife'&&!op&&!t.s.guardian.tour?t.guardian.help({...ctx,btn:(id,label)=>button('guardian:'+id,label)},'intro'):'')+
+   '<div class="activity">'+content+'</div>'+
    '<footer>'+action(v.zone==='village'?'town/plan':v.zone==='expedition'?'field/journeys':v.zone==='estate'?'field/estate':'book','Back')+action('back','Close')+'</footer></section>','field/'+page.id)
-  if(['look','touch','meet','stop','lot','gate'].includes(op)){
-   const first=v.dialog.querySelector('article button:enabled')
-   first?.focus({preventScroll:true})
-   first?.scrollIntoView({block:'nearest'})
-  }else v.dialog.querySelector('section').scrollTop=op==='all'||op==='plan'?t.lastOffset||0:0
-  if(['look','lot'].includes(op))t.lastOffset=offset
+  const desk=v.dialog.querySelector('section')
+  const body=desk.querySelector('.activity')
+  const cards=[...body.querySelectorAll('article')]
+  const match=[...body.querySelectorAll('button')].find(el=>el.dataset.act==='field/'+id)
+  // Never leave arrow navigation on a hidden tab or a newly disabled reward.
+  const index=match?cards.indexOf(match.closest('article')):oldIndex
+  const old=cards[index]
+  const best=scope=>scope?.querySelector('button.main:enabled')||scope?.querySelector('button:enabled')
+  const first=best(body)
+  const viaDoor=['look','touch','lights','meet','stop','lot','gate'].includes(op)
+  const returning=op==='plan'||op==='all'
+  let focus
+  if(returning)focus=[...body.querySelectorAll('button:enabled')].find(el=>el.dataset.act===t.lastAction)
+  else if(op==='seal')focus=body.querySelector('button[data-act^="field/guardian:seal:"]:enabled')||first
+  else if(viaDoor||op==='set'||op==='confirm'||op==='undo')focus=first
+  else if(op)focus=match&&!match.disabled?match:best(old)||first
+  desk.scrollTop=returning?t.lastOffset||0:op&&!viaDoor?offset:0
+  if(focus){
+   focus.focus({preventScroll:true})
+   focus.scrollIntoView({block:'nearest'})
+  }
+  if(['look','lot'].includes(op)){
+   t.lastOffset=offset
+   t.lastAction='field/'+id
+  }
  }
 }

@@ -89,7 +89,10 @@ export function makeHud(canvas,g){
  }
  function diamond(x,y,r,c,mark=false){
   p.save();p.translate(x,y);p.rotate(Math.PI/4)
-  if(mark)box(-r-4,-r-4,r*2+8,r*2+8,3,'#fff3a62e',white,1.4)
+  if(mark){
+   box(-r-4,-r-4,r*2+8,r*2+8,3,'#123627dc','#172d27',3.5)
+   box(-r-3,-r-3,r*2+6,r*2+6,3,'#123627dc',white,1.6)
+  }
   box(-r,-r,r*2,r*2,2,c,ink,1.8);p.restore()
  }
  function chart(x,y,r,big){
@@ -591,7 +594,8 @@ export function makeHud(canvas,g){
    if(r>4){
     box(x-32,y-31,64,23,12,shade)
     label(Math.round(r)+' m',x,y-20,14,white,'bold','center')
-    diamond(x,y+4,7.7,gold,true);circle(x,y+4,2.5,ink)
+    diamond(x,y+4,8.4,gold,true);circle(x,y+4,3,ink)
+    if(g.village?.guardian?.guide()?.target)label('★',x,y+4,14,ink,'bold','center')
    }
   }
   if(g.greeting&&g.toastTime<=0){

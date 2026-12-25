@@ -328,7 +328,7 @@ function materials(autumn,calendar={value:1}){
               sight=vec4(ray-t*axis,t);
               if(uv.y>.5 && t>0. && t<1.){
                 float r=length((ray-t*axis)*vec3(1.,.69,1.));
-                barkUV.w=(1.-smoothstep(.48,2.54,r))*(1.-smoothstep(.91,1.,t));
+                barkUV.w=(1.-smoothstep(.64,3.46,r))*(1.-smoothstep(.91,1.,t));
               }
             }
             #include <project_vertex>
@@ -336,7 +336,10 @@ function materials(autumn,calendar={value:1}){
           s.fragmentShader=prefix+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
             #include <clipping_planes_fragment>
             if(sight.w<.95 && sight.w>-.04){
-              float radius=mix(2.45,1.42,smoothstep(.27,.82,sight.w));
+              float radius=mix(2.66,1.49,smoothstep(.32,.82,sight.w));
+              // World-anchored stipple softens the boundary during fast turns.
+              float dither=fract(dot(floor(brush.xyz*9.),vec3(.754877,.569841,.43829)));
+              radius+=dither*.57*(1.-smoothstep(.65,.96,sight.w));
               if(dot(sight.xyz,sight.xyz)<radius*radius)discard;
             }
             if(barkUV.w>0.){

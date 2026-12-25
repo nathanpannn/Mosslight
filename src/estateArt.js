@@ -92,7 +92,12 @@ export function estateArt(g,grains){
    const pic=new T.Mesh(new T.PlaneGeometry(3.99,2.45),photos[0]);pic.name='print';pic.position.set(0,1.55,.14);p.add(pic)
    for(const j of [-1,1])a.add(new T.OctahedronGeometry(),0xffca50,j*1.52,.56,.51,.29,.55,.29)
   }
-  if(!n)a.box(0xefd595,0,.064,0,1.05,.09,1.05,0,.785)
+  if(!n){
+   const post=assembly(new T.MeshStandardMaterial({vertexColors:true,roughness:.74}))
+   post.box(0x77482d,0,.1,0,1.12,.136,1.12,0,.785)
+   for(const angle of [0,1.57])post.box(0xffeca3,0,.181,0,.147,.034,.77,0,angle)
+   p.add(post.done())
+  }
   p.add(a.done());cache.set(n,p);return p.clone()
  }
  const lamp=new T.Mesh(new T.OctahedronGeometry(.42),new T.MeshBasicMaterial())

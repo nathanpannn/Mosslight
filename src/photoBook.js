@@ -149,8 +149,9 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   if(key===displayed)return
   displayed=key
   meter.querySelector('strong').textContent=name
-  meter.querySelector('span').textContent=detail
+  meter.querySelector('span').textContent=(shown?'Totoro in frame · ':'Totoro hidden · ')+detail
   meter.classList.toggle('ph-found',!hint)
+  toggle.setAttribute('aria-pressed',String(shown))
   toggle.textContent=shown?'Hide Totoro':'Show Totoro'
  }
  function preview(src,card,fresh=false,hint=''){

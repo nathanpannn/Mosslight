@@ -1,3 +1,4 @@
+import {villageOrigin} from './villageMap.js'
 import {distance} from './land.js'
 
 // A small weighted navigation grid for each world. Snapping the outdoor grid
@@ -27,6 +28,13 @@ function grid(g,inside){
  function obstacles(){
   if(inside)return
   weight.set(clear)
+  // The woodland workshop, river banks and occupied lots are walkable-world
+  // blockers too. Exclude them from the same grid the paw trail follows.
+  const route=g.village?.route
+  if(route?.mapped)for(let z=-18;z<=18;z++)for(let x=-25;x<=25;x++){
+   const u=x+villageOrigin.x,v=z+villageOrigin.z
+   if(route.solid(u,v))weight[index(u,v)]=0
+  }
   for(const o of g.obstacles){
    if(o.felled)continue
    const r=o.r+.87
@@ -123,7 +131,7 @@ export function makeRouter(g){
  let outdoor,house,stamp=-1
  function find(from,to,room=g.inside){
   if(room)return (house??=grid(g,true)).find(from,to)
-  const next=g.harvested.size+10000*(g.farm?.version||0)
+  const next=[g.harvested.size,g.farm?.version,g.village?.revision].join('/')
   if(!outdoor)outdoor=grid(g,false)
   else if(next!==stamp)outdoor.obstacles()
   stamp=next

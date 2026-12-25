@@ -1,3 +1,4 @@
+import {lots} from './lots.js'
 import {gate} from './villageMap.js'
 import {selectTime} from './clock.js'
 const choices=['estate','wildlife','town:friends','estate','town:nature','town:fair','events']
@@ -57,15 +58,15 @@ export function valleyGuide(t,s,goals){
   const intro=!s.tour?card('Three places to start','Find the paw sign and observe its visitor. Follow the home gate trail to build your cabin garden. Travel to Bamboo Forest and approach a beetle slowly.',
    row(button('wildlife','Animals'),btn('pin:home','Walk home'),button('journeys','Expeditions'),btn('dismiss','Got it'))):btn('tour','Show introduction')
   const day=card('What changes when?','A day lasts 24 minutes on Auto. Village requests refresh every 2 minutes, outings every 100 seconds and events every 150 seconds of play. Changing the light keeps those timers running.')
-  return intro+day
+  return op==='intro'?intro:intro+day
  }
  function growth({card}){
-  const w=g.farm.wood,plots=t.s.plots,open=plots.filter(p=>p===null).length
+  const w=g.farm.wood,plots=t.s.plots,open=plots.filter((p,i)=>!p&&!lots[i].green&&!lots[i].stream).length
   const upgrades=plots.filter(p=>p&&p.rank<3).map(p=>3*p.rank).sort((a,b)=>a-b)
   const lines=[
    open&&w?'Build a path · 1 wood for 2 growth':'Collect logs or trade a coin for wood in the market',
-   upgrades.length&&w>=upgrades[0]?'Upgrade a building · '+upgrades[0]+' wood for 2 growth':'Finish a character story · 2 growth each',
-   'Record a new Nature discovery · 3 growth, no wood'
+   upgrades.length&&w>=upgrades[0]?'Upgrade a building · '+upgrades[0]+' wood for 2 growth':v.ready()?'Deliver an order every village day · 1 growth per pair':'Finish a character story · 2 growth each',
+   t.forest.points()<24?'Record a new Nature discovery · 3 growth, no wood':'Harvest crops in the village garden for growth'
   ]
   return card('Growth · '+t.score()+' / 90 · '+w+' wood',lines.join('<br>'))
  }

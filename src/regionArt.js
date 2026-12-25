@@ -4,15 +4,17 @@ import {project} from './villageArt.js'
 import {creature} from './wildArt.js'
 import {rng} from './land.js'
 import {patchWorld,follow} from './estateArt.js'
-import {wake} from './wake.js'
+import {wake,shallows} from './wake.js'
 import {regions} from './regionList.js'
 
 export function crossing(g,i,hero){
  const s=g.village.s.journeys,{color}=regions[i],r=g.village.journeys,route=r.route(i),rand=rng(159+i)
  const world=patchWorld([0xc3e3ad,0xbce6f1,0xcddfec,0x173751,0xffdaa1,0xb3d9ff][i],i===3)
- const a=assembly(),water=i===1||i===3,sky=i===5
+ const water=i===1||i===3,sky=i===5
+ const dry=new T.MeshStandardMaterial({vertexColors:true,roughness:.8}),a=assembly(water?dry:undefined)
  const ground=[0x799e4b,0x2ba6b8,0xdfeefa,0x218183,0xc19461][i]
- if(!sky)a.box(ground,0,-.52,0,82,1,82)
+ const flow=water?shallows(world,ground,i===3):null
+ if(!sky&&!water)a.box(ground,0,-.52,0,82,1,82)
  for(let j=0;j<64;j++){
   const u=j*.09817,x=Math.sin(u)*21,z=Math.cos(u)*21
   if(z>12&&!sky)continue
@@ -30,7 +32,7 @@ export function crossing(g,i,hero){
  }
  for(let j=0;j<154;j++){
   const x=rand()*31-15.5,z=rand()*32-16
-  if(water)a.ball(j%2?0xb6f5eb:0x62cbd4,x,.012,z,rand()*.71+.23,.019,.054)
+  if(water&&j%3===0)a.ball(j%2?0xb6f5eb:0x62cbd4,x,.012,z,rand()*.61+.23,.012,.034)
   if(i===3&&j%3===0){
    a.cylinder(0x66ae63,x,.013,z,.44,.03,.46)
    a.ball(0xffb4dc,x,.095,z,.12,.087,.12)
@@ -112,8 +114,10 @@ export function crossing(g,i,hero){
    const high=new T.Mesh(new T.TorusGeometry(1.72,.11,8,42),new T.MeshBasicMaterial({color:0xa350d7}))
    high.position.y=5.55;node.add(high)
   }
+  const edge=new T.Mesh(new T.TorusGeometry(sky?2.49:1.24,.143,7,40),new T.MeshBasicMaterial({color:0x453957,side:T.BackSide}))
+  ring.add(edge)
   ring.position.y=sky?1.4:.13;ring.rotation.x=sky?0:Math.PI/2;node.add(ring)
-  const b=assembly()
+  const b=assembly(dry)
   if(sky){
    a.ball(0x9abe67,x,-2,z,3.32,1,3.2)
    a.add(new T.ConeGeometry(1,1,10),0x7e7581,x,-4.9,z,3.27,6.3,3.12,Math.PI)
@@ -145,7 +149,7 @@ export function crossing(g,i,hero){
  })
  const boat=new T.Group()
  if(water||i===2||sky){
-  const b=assembly()
+  const b=assembly(dry)
   for(const k of [-1,1]){
    if(sky)b.ball(0xf6dab8,k*1.4,1.3,0,1.44,.104,.88,.12,0,k*.24)
    else b.ball(i===2?0xba4045:0x994a28,k*.87,.28,0,.24,.32,1.89)
@@ -161,8 +165,9 @@ export function crossing(g,i,hero){
  }
  const groundMesh=a.done();if(i===2)groundMesh.rotation.x=-.1293;world.add(groundMesh)
  const guide=new T.Mesh(new T.ConeGeometry(.29,.79,7),glow);world.add(guide)
+ guide.add(new T.Mesh(new T.ConeGeometry(.37,.97,7),new T.MeshBasicMaterial({color:0x3c3142,side:T.BackSide})))
  return {world,update(dt,camera){
-  world.userData.light(g)
+  world.userData.light(g);flow?.(g.time)
   const p=g.valley.pos,time=g.time,k=s.steps[i],q=route[k]
   const slope=i===2?p.z*.13:0
   const y=slope+(sky?.92+r.alt+.13*Math.sin(time*2):water?.34+.06*Math.sin(time*2):i===2?.33:.05)

@@ -108,6 +108,16 @@ function compass(canvas,g){
    p.beginPath();p.moveTo(x,y-10);p.lineTo(x+9,y);p.lineTo(x,y+10);p.lineTo(x-9,y);p.closePath();p.stroke();p.fill()
    if(tracked){p.strokeStyle='#fffbea';p.lineWidth=2;p.beginPath();p.arc(x,y,14,0,Math.PI*2);p.stroke();p.lineWidth=4;p.strokeStyle='#183e36'}
   }
+  const quest=g.village?.guardian?.guide()?.target
+  for(const [q,symbol] of [[g.village?.estate?.gate,'H'],[quest||g.village?.events?.target(),'★']]){
+   if(!q)continue
+   let x=(q.x-g.p.x)*factor,y=(q.z-g.p.z)*factor
+   const d=Math.hypot(x,y)
+   if(d<14||d>80&&q!==quest)continue
+   if(d>80){x*=76/d;y*=76/d}
+   p.fillStyle='#183e36';p.beginPath();p.arc(x,y,12,0,Math.PI*2);p.fill()
+   p.fillStyle='#fff5c8';p.textAlign='center';p.font='bold 17px system-ui';p.fillText(symbol,x,y+6)
+  }
   p.rotate(g.aim)
   p.fillStyle='#fffbd785';p.beginPath();p.moveTo(0,0);p.arc(0,0,68,-2.25,-.89);p.fill()
   p.lineJoin='round';p.fillStyle='#fffceb';p.lineWidth=5
@@ -208,7 +218,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   const min=portrait?201:x<268||x>w-148?Math.min(155,h*.47):50
   const max=h-(portrait?205:x<165||x>w-190?151:90)
   goal.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(clamp(y,min,Math.max(min,max)))+'px,0)'
-  text(meters,Math.round(d)+' m')
+  text(meters,(g.village?.guardian?.guide()?.target?'★ ':'')+Math.round(d)+' m')
  }
  function draw(camera){
   const t=g.home.game,waiting=g.inside&&t.state==='count'
