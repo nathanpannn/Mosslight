@@ -27,6 +27,17 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  check('Return to cottage porch',v.zone==='village'&&Math.abs(v.pos.x+7)<.1)
  key('U');act('plot:16');act('enterHome:16');await snap()
  check('Revisit from the plan',v.zone==='dwelling'&&t.dwelling.room().style.join('')==='120')
+ const room=id=>click('[data-act="room/'+id+'"]'),shop=id=>room('furnish:'+id)
+ const beforeWood=g.farm.wood
+ key('U');room('furnish');shop('item:chair');shop('craft');shop('rotate')
+ check('Craft a chair and turn it',t.dwelling.room().layout[0].turn===1&&g.farm.wood===beforeWood-2)
+ shop('move');shop('spot:4');shop('store')
+ check('Store a moved chair',t.s.furniture.chair===1&&!t.dwelling.room().layout.some(Boolean))
+ shop('spot:6');shop('place');room('walk');await snap()
+ check('Place from storage for free',t.s.furniture.chair===0&&t.dwelling.room().layout[6].kind==='chair'&&g.farm.wood===beforeWood-2)
+ v.pos.set(-3.08,0,3.44);await snap()
+ key('E');check('Tap Move next to the chair',document.querySelector('[data-act="room/furnish:spot:6"]')?.getAttribute('aria-pressed')==='true')
+ room('walk');v.pos.set(0,0,3.4);await snap()
  key('Tab');await snap()
  v.steps[0]=stories[0].length
  key('E');act('invite:16:0');await snap()

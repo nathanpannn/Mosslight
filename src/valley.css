@@ -32,6 +32,25 @@
 #valley .v-style svg{width:100%;max-width:240px;display:block;margin:0 auto 7px}
 #valley .v-style fieldset{border:0;min-width:0;margin:0 0 7px;padding:0}
 #valley .c-room fieldset{margin:12px 0}
+@media(min-width:771px) and (min-height:630px){#valley .c-shop .c-small{display:none}}
+#valley .c-shop .row{align-items:center;gap:7px}
+#valley .c-shop .row b{font-size:15px;color:#69471c}
+#valley .c-shop p{font-size:15px;line-height:1.36;margin:10px 0}
+#valley .c-shop p[role=status]{background:#d7dbad78;color:#355337;border-radius:10px;padding:8px 10px}
+#valley .c-shop h3{font-size:19px;color:#465630}
+#valley .c-tools{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+#valley .c-grid,#valley .c-catalog{display:grid;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0}
+#valley .c-grid{background:#ad714730;padding:6px;border-radius:12px;align-items:stretch}
+#valley .c-catalog{grid-template-columns:repeat(3,minmax(0,1fr))}
+#valley .c-grid span{grid-column:span 2;text-align:center;color:#804626;align-self:center;font-size:14px;font-weight:bold}
+#valley .c-shop button{padding:7px 9px;font-size:14px;min-height:40px}
+#valley .c-grid button,#valley .c-catalog button{padding:5px 2px;min-width:0;min-height:45px;white-space:normal;line-height:1.2}
+#valley .c-grid button{display:flex;justify-content:center;flex-direction:column;align-items:center;gap:4px;border-radius:9px}
+#valley .c-grid button small{font-size:11px;line-height:1.12;letter-spacing:0;text-transform:none;color:inherit}
+#valley .c-grid b{font-size:14px}
+#valley .c-shop button[aria-pressed=true]{background:#355a40;color:#fff6d4}
+@media(max-width:770px){#valley .c-tools{grid-template-columns:1fr;gap:12px}#valley .c-shop .row b{font-size:14px}}
+@media(max-width:400px){#valley .c-shop{padding:12px}#valley .c-grid b{font-size:13px}#valley .c-shop button{font-size:13px}}
 #valley .c-room fieldset i{display:inline-block;vertical-align:middle;width:15px;height:15px;border-radius:50%;margin-right:5px;border:1px solid #563a2870}
 #valley .v-style legend{color:#385233;font-weight:800;margin-bottom:3px}
 #valley .v-style button{padding:9px 11px;min-height:40px}
@@ -40,7 +59,7 @@
 @media(max-width:600px){#valley .v-style>div:first-child{display:block}#valley .v-style aside{display:flow-root;text-align:left}#valley .v-style svg{float:left;width:36%;margin-right:10px}#valley .v-style fieldset button{font-size:14px;padding:8px}}
 #valley .v-desk progress{display:block;width:100%;accent-color:#47825a;margin:10px auto}
 @media(max-width:520px){#valley .v-map{gap:3px}#valley .v-desk{padding:10px}#valley .v-desk nav button{font-size:14px}#valley .v-map small{font-size:10px}}
-#valley:not(:has(.cards)){width:min(94vw,660px)}
+#valley:not(:has(.cards,.c-shop)){width:min(94vw,660px)}
 #valley header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px}
 #valley h2,#valley h3{font:700 30px/1.15 var(--title);margin:3px 0;color:var(--moss);letter-spacing:-.025em}
 #valley h3{font-size:23px}

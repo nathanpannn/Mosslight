@@ -7,6 +7,7 @@ import {festivals} from './festivals.js'
 import {people} from './stories.js'
 import {distance} from './land.js'
 
+import {clearRoom,validStorage} from './cottageFurniture.js'
 import {makeDwelling,validRoom} from './dwelling.js'
 import {lots} from './lots.js'
 import {connectVillage} from './villageMap.js'
@@ -39,7 +40,7 @@ export function validVillage(s){
    assigned.add(p.guest)
   }
  }
- return extensions.every(e=>s[e.key]===undefined||e.valid(s[e.key]))
+ return validStorage(s)&&extensions.every(e=>s[e.key]===undefined||e.valid(s[e.key]))
 }
 export function makeVillage(g){
  const v=g.valley
@@ -126,6 +127,7 @@ export function makeVillage(g){
    s.plots[value]=p;s.plots[i]=null;approach(value)
   }else if(act==='clear'){
    if(p.guest!==-1)return false
+   clearRoom(s,p)
    s.plots[i]=null
    if(blocked(v.pos.x,v.pos.z))approach(i)
    v.pay({}, {wood:Math.min(99999-g.farm.wood,plans[p.kind][1]+[0,0,3,9][p.rank])})

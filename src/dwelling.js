@@ -1,3 +1,5 @@
+import {furniture,spots,occupied,validLayout} from './cottageFurniture.js'
+import {workshop} from './workshop.js'
 import {lots} from './lots.js'
 
 export const surfaces=[
@@ -5,7 +7,7 @@ export const surfaces=[
  ['Floor',['Oak','Walnut','Birch','Chestnut'],[0xb87843,0x794734,0xe4b875,0x9e533b]],
  ['Rug',['Fern','Poppy','Lagoon','No rug'],[0x4f804f,0xb04435,0x287181,0]]
 ]
-export const validRoom=r=>!!r&&Array.isArray(r.style)&&r.style.length===3&&r.style.every(n=>Number.isInteger(n)&&n>=0&&n<4)
+export const validRoom=r=>!!r&&Array.isArray(r.style)&&(r.layout===undefined||validLayout(r.layout))&&r.style.length===3&&r.style.every(n=>Number.isInteger(n)&&n>=0&&n<4)
 export const roomOf=p=>p?.room||{style:[0,0,0]}
 
 export function makeDwelling(t){
@@ -35,10 +37,17 @@ export function makeDwelling(t){
   return true
  }
  function blocked(x,z){
-  return Math.abs(x)>5.73||Math.abs(z)>4.85||(Math.abs(x)<2.09&&z< -3.26)
+  return occupied(plot()?.room?.layout,x,z)||Math.abs(x)>5.73||Math.abs(z)>4.85||(Math.abs(x)<2.09&&z< -3.26)
  }
  function near(){
   if(v.pos.z>3.95&&Math.abs(v.pos.x)<1.55)return {name:'Step outside',key:'out'}
+  const layout=plot()?.room?.layout
+  let closest=2.32,target
+  if(layout)for(const [i,o] of layout.entries())if(o){
+   const d=Math.hypot(v.pos.x-spots[i][0],v.pos.z-spots[i][1])
+   if(d<closest){closest=d;target={key:'furnish:'+i,name:'Arrange '+furniture[o.kind].name.toLowerCase()}}
+  }
+  if(target)return target
   if(v.pos.z< -2.16&&Math.abs(v.pos.x)<2.28)return {name:'Decorate cottage',key:'room'}
  }
  function style(k,n){
@@ -51,19 +60,22 @@ export function makeDwelling(t){
 export function roomMenu(g,{render,heading,action,close}){
  const t=g.village,h=t.dwelling
  const btn=(id,label,cls='',off=false)=>action('room/'+id,label,cls,off)
+ const furnish=workshop(t,{render,heading,btn})
  function show(id=''){
   if(t.v.zone!=='dwelling')return
   const [op,a,b]=id.split(':')
   if(op==='out'){close();h.leave();return}
   if(op==='walk'){close();return}
+  if(op==='furnish')return furnish(a,b)
+  if(op==='styleMenu'||op==='room')id=''
   if(op==='style')h.style(+a,+b)
   const r=h.room(),area=t.v.dialog.querySelector('.c-room')
   const scroll=area?.scrollTop||0
   const rows=surfaces.map(([title,labels,colors],k)=>'<fieldset><legend>'+title+'</legend><div class="row">'+labels.map((label,n)=>
    btn('style:'+k+':'+n,'<i style="background:'+(colors[n]?'#'+colors[n].toString(16).padStart(6,'0'):'transparent')+'"></i>'+label,r.style[k]===n?'selected':'')).join('')+'</div></fieldset>').join('')
   render(heading(h.name(),'Room style')+'<section class="v-style c-room">'+
-   '<p>Free finishes for this cottage. Your choices save as you go.</p>'+rows+
-   '<footer>'+btn('walk','View room','main')+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
+   '<div class="row">'+btn('furnish','Furniture','main')+btn('walk','View room')+'</div><p>Free finishes save as you go. Open Furniture to craft or buy.</p>'+rows+
+   '<footer>'+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
   const el=t.v.dialog.querySelector('.c-room')
   el.scrollTop=scroll
   for(const item of el.querySelectorAll('fieldset button'))item.setAttribute('aria-pressed',String(item.classList.contains('selected')))

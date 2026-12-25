@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {rng} from './land.js'
+import {furnishingArt} from './furnitureArt.js'
 import {surfaces} from './dwelling.js'
 import {joinery} from './finishes.js'
 import {colours,rod,bud} from './villageArt.js'
@@ -14,7 +15,7 @@ function shell(material,paint,style){
  box(0x46242a,0,-.245,0,13.86,.34,11.84)
  for(let i=0;i<20;i++){
   const z=i*.57-5.415
-  for(let x=-6.7;x<6.699;){
+  for(let x=-6.7;x<6.68;){
    const end=Math.min(6.7,x+2.8+rand()*3.1),w=end-x
    box(tint(floor,.82+.26*rand()),x+w/2,-.054,z,w-.014,.104,.557)
    if(w>.36)for(const j of [-1,1])cylinder(walnut,x+.074,.001,z+j*.17,.017,.006,.017)
@@ -34,7 +35,7 @@ function shell(material,paint,style){
   }
   for(const y of [.14,1.075,4.97]){
    box(walnut,s*6.58,y,-2.15,.276,.18,7.44)
-   box(walnut,0,y,-5.598,13.45,.18,.22)
+   if(s===1)box(walnut,0,y,-5.598,13.45,.18,.22)
   }
   for(let j=0;j<=2;j++)box(walnut,s*6.56,2.574,-5.52+j*3.5,.31,5.22,.268)
   box(walnut,s*1.526,.57,5.68,.22,1.18,.25)
@@ -126,6 +127,7 @@ export function dwellingArt(g,grains,halo){
  })
  const glow=new T.Sprite(new T.SpriteMaterial({map:halo,color:0xff9030,opacity:.58,blending:T.AdditiveBlending,depthWrite:false}))
  glow.position.set(0,1.17,-3.92);glow.scale.set(4.96,4.63,1);world.add(glow)
+ const furnishings=furnishingArt(world,g,mat,halo)
  let current='',mesh
  function update(dt,camera){
   const p=g.valley.pos,style=h.room().style,paint=h.plot()?.paint??0,time=g.time
@@ -135,6 +137,7 @@ export function dwellingArt(g,grains,halo){
    mesh=shell(mat,colours[paint],style)
    world.add(mesh);current=key
   }
+  furnishings()
   mat.userData.update({options:{season:1},mode:g.mode,rain:0,wet:0})
   sun.intensity=g.mode===2?.91:g.mode===1?1.62:2.2
   fill.intensity=g.mode===2?.97:1.48

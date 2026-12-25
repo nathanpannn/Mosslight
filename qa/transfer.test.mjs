@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {arrange} from '../src/cottageFurniture.js'
 import {protect} from '../src/autosave.js'
 import assert from 'node:assert/strict'
 import {makePlay} from '../src/play.js'
@@ -41,6 +42,22 @@ test('A stopped cottage purchase reloads with both the payment and plot or neith
   const again=boot(protect(raw))
   assert.equal(again.farm.wood,again.village.s.plots[16]?paid:initial)
   assert.equal(!!again.village.s.plots[16],stop>1)
+ }
+})
+test('Cottage furniture and its currency survive interruptions together',()=>{
+ for(const action of ['buy','craft'])for(let stop=1;stop<=6;stop++){
+  const raw=storage(),first=protect(raw),g=boot(first),t=g.village
+  first.attach(g);g.seeds=12;g.save();t.enter();t.build(16,'home');t.dwelling.enter(16)
+  assert.ok(first.flush())
+  const wood=g.farm.wood,write=raw.setItem
+  let calls=0
+  raw.setItem=(k,v)=>{if(++calls>=stop)throw Error('power lost');write(k,v)}
+  assert.ok(arrange(t,action,3,'chair'))
+  first.flush();raw.setItem=write
+  const again=boot(protect(raw)),chair=again.village.s.plots[16].room?.layout[3]
+  assert.equal(!!chair,stop>1)
+  assert.equal(again.seeds,chair&&action==='buy'?8:12)
+  assert.equal(again.farm.wood,chair&&action==='craft'?wood-2:wood)
  }
 })
 test('Automatic backups rotate, validate, survive imports and respect tab revisions',async()=>{

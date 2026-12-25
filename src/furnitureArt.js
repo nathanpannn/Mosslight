@@ -1,0 +1,158 @@
+import * as T from 'three'
+import {assembly} from './magic.js'
+import {rod,bud} from './villageArt.js'
+import {spots} from './cottageFurniture.js'
+const {PI,cos,sin}=Math
+const dark=0x532f25,wood=0x99542d,rim=0xc98247,gold=0xe8ac4e,ivory=0xffe5b1,ink=0x30252a
+const blue=0x408484,rose=0xb54539,moss=0x658449
+function model(kind,mat){
+ const a=assembly(mat),{box,cylinder,ball}=a
+ function legs(w,d,h){
+  for(const x of [-w,w])for(const z of [-d,d])rod(a,dark,[x*1.05,0,z*1.05],[x,h,z],.061,.094)
+ }
+ if(kind==='chair'||kind==='sofa'){
+  const chair=kind==='chair',w=chair?.735:1.11,c=chair?0xcf7442:moss
+  legs(w-.16,.49,.36)
+  box(dark,0,.354,0,2*w,.181,1.241)
+  box(c,0,.944,-.508,w*2,.985,.251,-.16)
+  ball(c,0,1.41,-.585,w,.208,.164)
+  for(const s of [-1,1]){
+   box(c,s*(w-.127),.604,.017,.254,.498,1.248)
+   cylinder(c,s*(w-.127),.846,.017,.141,1.23,.141,PI/2)
+   ball(0xffcb6b,s*(w-.127),.832,.641,.084,.084,.024)
+   for(let j=0;j<2;j++)bud(a,ivory,s*(w-.29),1.05+j*.246,-.397-j*.048,.037)
+  }
+  const seats=chair?1:2
+  for(let j=0;j<seats;j++){
+   const width=(w-.25)/seats,x=seats===1?0:(j?1:-1)*width
+   box(c,x,.556,.131,2*width-.02,.234,1.069)
+   ball(c,x,.651,.11,width,.097,.544)
+  }
+  ball(chair?ivory:gold,-w*.39,.945,-.184,.35,.331,.155,-.21,0,.32)
+  bud(a,rose,-w*.39,.95,-.032,.075)
+ }else if(kind==='table'){
+  legs(.804,.492,.64)
+  box(dark,0,.577,0,1.806,.176,1.032)
+  for(let j=-2;j<=2;j++)box(j%2?wood:rim,0,.728,j*.246,2.02,.134,.24)
+  box(blue,-.12,.804,0,.8,.016,1.218)
+  for(const k of [-1,1])box(ivory,-.12,.814,k*.52,.8,.011,.042)
+  ball(rose,-.12,1.032,0,.326,.245,.253)
+  cylinder(gold,-.12,1.243,0,.187,.054,.187)
+  bud(a,ink,-.12,1.32,0,.068)
+  rod(a,rose,[.041,.981,0],[.336,1.241,0],.105,.068)
+  a.add(new T.TorusGeometry(.144,.034,6,14),ink,-.432,1.061,0,1,1,1)
+  for(const s of [-1,1]){
+   cylinder(ivory,s*.68,.832,.239,.163,.034,.163)
+   cylinder(ivory,s*.68,.918,.239,.101,.147,.101)
+   cylinder(wood,s*.68,.991,.239,.083,.009,.083)
+  }
+ }else if(kind==='bookcase'){
+  box(dark,0,1.215,-.291,1.939,2.378,.086)
+  for(const s of [-1,1])box(wood,s*.941,1.21,0,.122,2.409,.689)
+  for(let j=0;j<=4;j++){
+   const y=.128+.566*j
+   box(j%2?wood:rim,0,y,0,2.032,.095,.741)
+   if(j===4)continue
+   for(let i=0;i<10;i++){
+    const x=-.769+i*.167,h=.26+.18*Math.abs(cos(i+2*j))
+    box([blue,ivory,moss,rose,gold,dark][(i+2*j)%6],x,y+.05+h/2,.016,.145,h,.428)
+    box(gold,x,y+.11,.237,.131,.026,.024)
+   }
+  }
+  box(dark,0,2.464,0,2.095,.106,.788)
+ }else if(kind==='bed'){
+  legs(.69,1,.422)
+  box(wood,0,.381,0,1.767,.29,2.377)
+  box(dark,0,.854,-1.121,1.778,.86,.162)
+  box(rim,0,1.275,-1.121,1.81,.117,.207)
+  box(ivory,0,.613,.036,1.689,.264,2.102)
+  ball(ivory,0,.833,-.673,.722,.156,.36)
+  for(let j=0;j<4;j++)for(let k=-2;k<=2;k++){
+   const x=k*.348,z=-.144+j*.366
+   box([blue,0x77abb2,ivory,0xcc6143][(j+k+4)%4],x,.788,z,.345,.143,.361)
+   if((j+k)%2===0)box(gold,x,.866,z,.15,.012,.15,0,PI/4)
+  }
+  box(ivory,0,.862,-.286,1.72,.033,.158)
+ }else if(kind==='plant'){
+  rod(a,0xaa5239,[0,.02,0],[0,.73,0],.305,.466)
+  cylinder(0xd37446,0,.72,0,.502,.152,.502)
+  cylinder(dark,0,.803,0,.424,.042,.424)
+  for(let j=0;j<13;j++){
+   const u=j*2.4,r=.45+.22*cos(j),y=1.22+.39*sin(j*3.05)
+   rod(a,moss,[0,.75,0],[r*cos(u),y,r*sin(u)],.027)
+   ball(j%2?0x77a640:0x41723f,r*cos(u),y,r*sin(u),.205,.472,.15,.82,PI/2-u,0)
+  }
+ }else if(kind==='lamp'){
+  cylinder(dark,0,.086,0,.409,.165,.409)
+  cylinder(gold,0,.21,0,.252,.106,.252)
+  cylinder(wood,0,1,0,.078,1.691,.078)
+  ball(new T.Color(2.8,1.42,.55),0,1.88,0,.455,.581,.455)
+  cylinder(wood,0,2.246,0,.479,.168,.479)
+  ball(rim,0,2.343,0,.433,.174,.433)
+  rod(a,dark,[0,2.412,0],[.105,2.69,0],.083,.052)
+  for(let j=0;j<8;j++)bud(a,gold,.477*cos(j*PI/4),2.26,.477*sin(j*PI/4),.043)
+ }else if(kind==='chest'){
+  box(wood,0,.446,0,1.651,.815,1.01)
+  for(let j=0;j<3;j++)box(rim,0,.176+.229*j,0,1.69,.044,1.037)
+  box(dark,0,.859,0,1.714,.158,1.098)
+  for(const s of [-1,1])box(dark,s*.595,.481,0,.117,.943,1.079)
+  box(gold,0,.77,.563,.28,.304,.046)
+  bud(a,ink,0,.795,.587,.051)
+ }else if(kind==='clock'){
+  box(wood,0,1.401,0,1.048,2.73,.71)
+  box(dark,0,.914,.352,.743,1.36,.07)
+  cylinder(gold,0,2.121,.36,.471,.097,.471,PI/2)
+  cylinder(ivory,0,2.121,.426,.412,.045,.412,PI/2)
+  for(let i=0;i<12;i++)bud(a,wood,.35*sin(i*PI/6),2.121+.35*cos(i*PI/6),.456,.025)
+  for(const r of [-.81,1.17])rod(a,ink,[0,2.121,.472],[.29*sin(r),2.121+.29*cos(r),.472],.024)
+  for(const y of [.12,1.551,2.742])box(dark,0,y,0,1.225,.177,.849)
+  for(let i=0;i<4;i++)box(rim,0,2.84+i*.088,0,1.05-i*.275,.094,.633)
+  rod(a,gold,[0,1.49,.417],[0,.631,.417],.037)
+  cylinder(gold,0,.611,.426,.215,.064,.215,PI/2)
+ }
+ return a.done()
+}
+export function furnishingArt(world,g,mat,halo){
+ const {dwelling:h}=g.village,library=new Map(),objects=[]
+ const pool=new T.PlaneGeometry(1,1).rotateX(-PI/2)
+ const warm=new T.MeshBasicMaterial({map:halo,color:0xffab41,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false})
+ const shade=new T.MeshBasicMaterial({map:halo,color:0x331b17,transparent:true,opacity:.66,depthWrite:false})
+ // Reuse geometry across cottages. A separate low-opacity material keeps
+ // tall furniture from hiding the player along the camera's line of sight.
+ const clear=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.17,depthWrite:false})
+ function refresh(layout){
+  for(const o of objects)if(o)world.remove(o)
+  objects.length=0
+  for(const [i,piece] of layout.entries())if(piece){
+   const {kind,turn}=piece
+   if(!library.has(kind))library.set(kind,model(kind,mat))
+   const o=library.get(kind).clone(),[x,z]=spots[i]
+   o.position.set(x,(i===3||i===4)&&h.room().style[2]!==3?.097:.006,z);o.rotation.y=turn*PI/2
+   if(kind==='lamp'){
+    const spill=new T.Mesh(pool,warm)
+    spill.position.y=.018;spill.scale.set(5.29,1,5.29);o.add(spill)
+    const light=new T.Sprite(lampGlow)
+    light.position.y=1.845;light.scale.set(3.6,3.6,1);o.add(light)
+   }
+   const contact=new T.Mesh(pool,shade)
+   contact.position.y=.014;contact.scale.set(3.6,1,2.96);o.add(contact)
+   objects[i]=o;world.add(o)
+  }
+ }
+ const lampGlow=new T.SpriteMaterial({map:halo,color:0xffbc52,transparent:true,opacity:.53,blending:T.AdditiveBlending,depthWrite:false})
+ let last='',home
+ return ()=>{
+  const layout=h.room().layout||[],p=g.valley.pos
+  warm.opacity=g.mode===2?.61:.25
+  if(home!==h.plot()||last!==g.village.revision){
+   home=h.plot();last=g.village.revision;refresh(layout)
+  }
+  for(const [i,piece]of layout.entries())if(piece){
+   const o=objects[i],dx=p.x-o.position.x,dz=o.position.z-p.z
+   const tall=piece.kind==='bookcase'||piece.kind==='clock'||piece.kind==='lamp'
+   const covers=tall&&dz>0&&dz<3.6&&Math.abs(dx)<1.42
+   o.material=covers?clear:mat
+   for(const glow of o.children)if(glow.isSprite)glow.visible=!covers
+  }
+ }
+}

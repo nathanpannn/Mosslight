@@ -276,7 +276,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   if(v.flight)setButton(action,'Land','leaf','Land')
   else if(v.zone){
    action.hidden=!near
-   if(near)setButton(action,near.key.startsWith('enterHome:')?'Enter':inRoom?near.key==='out'?'Exit':'Style':'Visit','chat',near.name)
+   if(near)setButton(action,near.key.startsWith('enterHome:')?'Enter':inRoom?near.key==='out'?'Exit':near.key.startsWith('furnish:')?'Move':'Style':'Visit','chat',near.name)
   }else if(hit){
    const what=g.attention
    const label=!g.grounded?'Slam':'Smash'

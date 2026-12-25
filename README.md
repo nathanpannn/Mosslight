@@ -18,6 +18,8 @@ Open **Village → Tutorial** on a phone or **U → Tutorial** on desktop. The 1
 
 Walk into a cottage through the centre of its front door, or choose **Enter cottage** on its plot. Press **U** or tap **Room** inside to change walls, floorboards and rugs for free. Walk out over the striped doormat or use **Tab** or **Exit** to return to the porch. Every cottage keeps its own layout when moved.
 
+Inside, open **Room → Furniture**, select one of eight spots on the floor plan and choose a piece. **Craft & place** uses wood, or **Buy & place** uses spirit seeds. Move, swap, rotate and store furniture at no cost. Walk up to a piece and press **E** or tap **Move** to arrange it. Replacing furniture and dismantling cottages return the pieces to shared storage. Select a stored item in any cottage to place it again.
+
 **Decorate a cottage** from the village plan. Choose the paint, roof, porch and garden for free, then use **Save & view** to see it in the world. To share the look, tell a friend the four-digit design number. Each digit gives the option to select in the corresponding row. Moving the cottage keeps its decorations.
 
 While in the village, tap **Village** or press **U** for the plan. Walk up to a project, resident or discovery and tap **Visit** or press **E**. Use **Exit** or **Tab** to go back. Village days last two minutes of active play. Menus pause the clock. Crops and celebrations wait for you between sessions.

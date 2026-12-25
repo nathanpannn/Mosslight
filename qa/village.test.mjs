@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeValley} from '../src/valley.js'
 import {makeVillage,validVillage,lots} from '../src/village.js'
+import {arrange,spots,furniture} from '../src/cottageFurniture.js'
 import {stories} from '../src/stories.js'
 import {Vector3} from 'three'
 test('Residents visit built projects across the ford and return on clear lanes',()=>{
@@ -67,6 +68,39 @@ test('Each cottage has its own interior, with a walkable door and protected fire
  assert.ok(v.leave()&&change(16,'move',2))
  assert.deepEqual(load().s.plots[2].room.style,[3,2,1])
  s.plots[2].room.style[0]=4;assert.ok(!validVillage(s))
+})
+test('Workshop validates purchases and carries existing furniture between homes',()=>{
+ const t=start(),{s,g,dwelling:h,v}=t
+ assert.ok(t.build(16,'home')&&t.build(1,'home')&&h.enter(16))
+ g.seeds=4
+ for(const args of [['buy',0,'bed'],['craft',1,'bed'],['place',0,'chest'],['buy',10,'plant'],['buy',1,'constructor']])
+  assert.equal(arrange(t,...args),false)
+ assert.equal(g.seeds,4);assert.equal(g.farm.wood,2)
+ assert.ok(arrange(t,'buy',1,'chair')&&arrange(t,'craft',1,'lamp'))
+ assert.equal(s.furniture.chair,1);assert.equal(g.seeds,0);assert.equal(g.farm.wood,0)
+ assert.ok(arrange(t,'place',3,'chair')&&arrange(t,'move',3,1))
+ assert.equal(h.room().layout[1].kind,'chair')
+ assert.ok(arrange(t,'rotate',1)&&arrange(t,'store',1))
+ assert.ok(v.leave()&&t.change(16,'clear')&&h.enter(1))
+ assert.equal(s.furniture.lamp,1);assert.equal(s.furniture.chair,1)
+ assert.ok(arrange(t,'place',4,'lamp')&&!arrange(t,'place',5,'lamp'))
+ assert.equal(t.load().s.plots[1].room.layout[4].kind,'lamp')
+ assert.ok(validVillage(s));s.furniture.lamp=-1;assert.ok(!validVillage(s))
+ s.furniture.lamp=0;h.room().layout[4].turn=4;assert.ok(!validVillage(s))
+})
+test('A fully furnished room keeps the main walkway open in all orientations',()=>{
+ const t=start(),{g,dwelling:h,v}=t
+ t.build(16,'home');h.enter(16);g.seeds=5000
+ for(const kind in furniture){
+  for(const [i,[x,z]] of spots.entries()){
+   v.pos.set(x,0,z);assert.ok(arrange(t,'buy',i,kind))
+   assert.ok(!h.blocked(v.pos.x,v.pos.z)&&h.blocked(x,z))
+  }
+  for(let j=0;j<4;j++){
+   for(let k=-32;k<=48;k++)for(const x of [-.42,0,.42])assert.ok(!h.blocked(x,k/10))
+   for(let i=0;i<spots.length;i++)assert.ok(arrange(t,'rotate',i))
+  }
+ }
 })
 function start(){
  const records=new Map()
