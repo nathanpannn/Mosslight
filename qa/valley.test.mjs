@@ -6,7 +6,7 @@ import {makeVillage} from '../src/village.js'
 import {areas,stories,finale} from '../src/stories.js'
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}}
 function start(data=store()){
- const g={p:new Vector3(),v:new Vector3(),keys:new Set(),time:0,mode:0,obstacles:[],
+ const g={p:new Vector3(),v:new Vector3(),keys:new Set(),time:0,mode:0,obstacles:[],options:{season:0},
   farm:{wood:8,fruit:[0,2,1],beds:[],change(){}},
   journal:{marks:new Set(),enabled:true},home:{game:{best:0,state:'ready'}},
   message(){},save(){},search(){},touching(){return false},terrain:{floor(){return 1}}}

@@ -83,6 +83,30 @@ test('Mature tree unlocks hats, heavy loads and the treetop library',()=>{
  assert.ok(v.leave()&&v.zone==='village'&&validVillage(s))
  assert.deepEqual(load().s.power.hats,[1,1])
 })
+test('Four replayable festivals, physical range, item costs and progress on season changes',()=>{
+ const {s,g,v,fair,build,load}=start()
+ const doIt=fair.play
+ g.options.season=0
+ assert.ok(doIt('face',0)&&!doIt('finish')&&!doIt('find',0))
+ for(const q of fair.locations()){
+  v.pos.set(q.x,0,q.z)
+  assert.ok(!v.blocked(q.x,q.z)&&doIt('find',q.i)&&!doIt('find',q.i))
+ }
+ assert.ok(doIt('finish')&&!doIt('finish'))
+ g.options.season=1;assert.ok(doIt('start')&&!doIt('start'));s.farmstead.casts+=2
+ assert.ok(!doIt('finish'))
+ g.options.season=2;assert.ok(doIt('gift')&&!doIt('gift'))
+ for(const q of fair.locations()){v.pos.set(q.x,0,q.z);doIt('find',q.i)}
+ assert.ok(doIt('finish')&&s.fair.rounds[2]===1)
+ g.options.season=3
+ assert.ok(!doIt('flower',0)&&build(0,'garden'))
+ for(let i of [0,2,0])doIt('flower',i)
+ assert.ok(!doIt('finish')&&doIt('undo')&&doIt('flower',1)&&doIt('finish'))
+ g.options.season=1;s.farmstead.casts++
+ assert.ok(doIt('finish')&&doIt('start'))
+ const state=load().s;assert.ok(validVillage(state));assert.deepEqual(state.fair.rounds,[1,1,1,1])
+ state.fair.found[2]=100;assert.ok(!validVillage(state))
+})
 test('Starter logs, refunds, survival of the ford and older village saves',()=>{
  const {g,v,load,change,build,s,blocked,score}=start()
  assert.equal(g.farm.wood,12)

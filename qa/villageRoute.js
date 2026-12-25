@@ -42,4 +42,28 @@ export async function villageRoute({g,click,key,snap,check}){
  check('Treetop library',v.zone==='loft')
  key('U');key('Escape');key('Tab');await snap()
  check('Ladder return',v.zone==='village'&&!v.blocked(v.pos.x,v.pos.z))
+ for(const k of [0,2,3,1]){
+  g.options.season=k;await snap()
+  key('U');act('fair')
+  if(k===0)act('fair:face:1')
+  if(k===2)act('fair:gift')
+  if(k===3){
+   v.bag.flower++;act('fair')
+   for(const i of [0,2,1])act('fair:flower:'+i)
+  }
+  if(k===1){
+   act('fair:start')
+   for(let i=0;i<3;i++){
+    if(!i)act('fish')
+    act('fish:cast');t.farmstead.castAt(performance.now()-1200);act('fish:reel')
+   }
+   act('fair')
+  }
+  for(const q of t.fair.locations()){
+   act('walk');v.pos.set(q.x,0,q.z);await snap();key('E')
+  }
+  act('fair:finish');await snap()
+  check('Festival stamp '+k,t.s.fair.rounds[k]===1&&v.zone==='village')
+ }
+ check('Festival save',!!parseSave(exportSave(g)))
 }

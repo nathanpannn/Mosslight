@@ -2,15 +2,12 @@ import {agriculture} from './agriculture.js'
 import {neighbours} from './neighbours.js'
 import {forest} from './forest.js'
 import {heart} from './heart.js'
+import {festivals} from './festivals.js'
 import {people} from './stories.js'
 import {distance} from './land.js'
 
-// Seven columns, with a public green down the centre and a ford in the brook.
-// A plot's index stays constant across saves and changes of season.
-export const lots=Array.from({length:35},(_,i)=>({
- i,x:(i%7-3)*7,z:(Math.floor(i/7)-2)*7,
- label:String.fromCharCode(65+i%7)+(1+Math.floor(i/7)),stream:i>=21&&i<28,green:i%7===3
-}))
+import {lots} from './lots.js'
+export {lots}
 export const plans={
  home:['Cottage',5,'⌂'],garden:['Wild garden',2,'✿'],pond:['Lily pond',3,'≈'],
  seat:['Picnic bench',2,'☕'],lamp:['Lantern walk',2,'☼'],path:['Stone path',1,'⋯'],
@@ -19,7 +16,7 @@ export const plans={
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
-export const extensions=[agriculture,neighbours,forest,heart]
+export const extensions=[agriculture,neighbours,forest,heart,festivals]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})

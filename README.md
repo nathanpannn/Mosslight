@@ -6,6 +6,20 @@ On a phone, tap **Stories** to visit a new friend or **Items** for the inventory
 
 Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware acceleration. Everything needed to play is in that one file. Reload the page if the game is already open. A key press or click enables sound.
 
+## Woodland Village
+
+Step outdoors and open **Stories** on a phone or press **U** on desktop. Choose **Visit Woodland Village**. Select a green + to spend your starter timber on a cottage or wild garden. Blue tiles take bridges. The central path and crossing always stay open. Visit a project or select it on the plan to move, recolour, upgrade or dismantle it. Move residents out before dismantling their homes.
+
+While in the village, tap **Village** or press **U** for the plan. Walk up to a project, resident or discovery and tap **Visit** or press **E**. Use **Exit** or **Tab** to go back. Village days last two minutes of active play. Menus pause the clock. Crops and celebrations wait for you between sessions.
+
+* **Heart Tree** shows the next rating goal and your growth. Buildings, residents, older stories, photos, crops and discoveries count. New powers unlock at 8, 24, 52 and 90 growth. Win hide-and-seek to dress Blue and White. At 52, carry cedar from the south bank to the tree. At 90, climb to the library and visit the shelves.
+* **Farm** offers free seasonal seeds. Plant, close the menu and explore for about 38 seconds before harvesting. Try fishing and reel in on gold. **Market** lets you sell your catch, fillet it for meals, buy timber and craft permanent upgrades.
+* **Friends** shows favourite gifts, birthdays and requests. Complete a story, invite its resident into a cottage, then deepen the friendship to level 10. Each friend gives a different benefit.
+* **Nature** lists eight discoveries. Visit a habitat in the right conditions and interact with what you find. Four discoveries open the sky gate. Look inside the cave for quartz.
+* **Festival** follows **Settings → Landscapes**. Carve a pumpkin and hunt for treasure in autumn. Win the summer fishing challenge for fireworks. Build a snowman and exchange a gift at the Christmas market. Enter the spring flower show with a wild garden or wildflower. Stamps remain in your passport between rounds.
+
+Village progress transfers with the other records through **Settings → Export save** and **Import save**. Use the updated version on both devices to preserve new features.
+
 ## Seasonal photography journal
 
 While outdoors on a phone, tap the camera icon beside **Items**. On desktop, press **K** and select **Photos**, or press **P** to open the camera directly. Choose an illustrated assignment in the current season. Turn with a swipe, right drag or the arrow keys. For a first shot in Autumn, watch the path in front of you in Sunbell Meadow.

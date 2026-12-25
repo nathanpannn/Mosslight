@@ -2,7 +2,7 @@ import * as T from 'three'
 import {assembly} from './magic.js'
 import {figure} from './visitors.js'
 import {rng,distance} from './land.js'
-import {lots} from './village.js'
+import {lots} from './lots.js'
 const {sin,cos,PI}=Math
 export const wood=0x884126,grain=0xdf9b50,cream=0xffe4a0,ink=0x402e31,fern=0x4b893e,gold=0xffc545
 export const colours=[0xc84932,0x27888a,0xe29b30,0x83527f]
