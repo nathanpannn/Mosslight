@@ -46,6 +46,11 @@
 #valley footer{margin-top:16px}
 #valley .supplies span{background:#eee1bd;border:1px solid var(--line);border-radius:10px;padding:5px 11px}
 #valley .cards,#valley .friends{display:grid;gap:13px;grid-template-columns:repeat(3,1fr);margin-top:14px}
+#valley .paths button{padding:16px;min-height:106px;border-radius:18px;background:linear-gradient(130deg,#fcf4d9,#e1eac5);color:#31543b;border:1px solid #b5bb87}
+#valley .paths button:nth-child(3n){background:linear-gradient(130deg,#ffefce,#f7daaa)}
+#valley .paths button:nth-child(3n+2){background:linear-gradient(130deg,#f0f6df,#c5e3d6)}
+#valley .paths b{font:700 18px var(--title)}
+#valley .paths span{font:650 14px/1.38 var(--copy)}
 #valley .friends button{display:flex;flex-direction:column;gap:6px;text-align:left}
 #valley article{padding:14px;border:1px solid var(--line);border-radius:19px 15px;background:#fff9e5cb;box-shadow:0 3px 0 #b888481c;display:flex;flex-direction:column}
 #valley article.focus{background:#eef1ce;box-shadow:inset 0 0 0 2px #75925e}

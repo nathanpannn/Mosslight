@@ -39,6 +39,18 @@ function memory(){
  return {setItem:(k,v)=>map.set(k,v),getItem:k=>map.get(k)}
 }
 const tutorial=g=>g.journal.firstSteps(choices(g)[0])
+test('Choosing a path preserves progress and lets a garden start before the crate',()=>{
+ const store=memory(),g=fresh(store)
+ g.journal.follow('free');assert.equal(tutorial(g),undefined)
+ g.journal.follow('garden')
+ assert.equal(g.farm.task,'bush')
+ assert.equal(fresh(store).journal.current[0],'farm')
+ assert.equal(g.journal.count,0)
+ g.journal.follow('guide')
+ assert.equal(tutorial(g)[0],'W')
+ openLesson(g)
+ assert.ok(g.journal.marks.has('restore'))
+})
 test('A spirit seed replants the aimed tree, including after a save with loose wood',()=>{
  const store=memory(),g=fresh(store)
  const tree=g.farm.nearest(g.items,o=>o.tree)

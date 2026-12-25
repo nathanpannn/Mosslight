@@ -18,6 +18,16 @@ export function makeJournal(g,store,party){
  function toggle(){
   j.enabled=!j.enabled;j.override=false;save()
  }
+ function follow(choice){
+  if(!['guide','free','garden','village'].includes(choice))return
+  g.valley?.track(-1)
+  j.override=false;j.enabled=choice!=='free'
+  if(g.farm)g.farm.pin=null
+  if(choice==='garden'&&!marks.has('farm'))marks.add('gardenFirst')
+  else marks.delete('gardenFirst')
+  save();tick(0)
+  if(choice==='village')g.select(7)
+ }
  if(g.harvested.size||g.activated.size||g.found)marks.add('move')
  if(g.harvested.size)marks.add('smash')
  if(g.home.game.best>0)for(const k of ['meet','enter','seek'])marks.add(k)
@@ -48,6 +58,7 @@ export function makeJournal(g,store,party){
   if(g.farm?.picked&&g.farm.built)record('farm')
   j.count=chapters.filter(([k])=>marks.has(k)).length
   j.current=chapters.find(([k])=>!marks.has(k)&&!(k==='farm'&&g.farm.later))||chapters.find(([k])=>!marks.has(k))
+  if(g.farm&&marks.has('gardenFirst')&&!marks.has('farm'))j.current=chapters.find(([k])=>k==='farm')
   if(g.farm)g.farm.task=j.current?.[0]==='farm'?g.farm.lesson().task:null
   if(!j.current&&!marks.has('reward')){
    record('reward');g.seeds+=30;g.save()
@@ -181,7 +192,7 @@ export function makeJournal(g,store,party){
   }
   return guidance().target
  }
- g.journal=Object.assign(j,{tick,record,toggle,chapters,guidance,destination,firstSteps})
+ g.journal=Object.assign(j,{tick,record,toggle,follow,chapters,guidance,destination,firstSteps})
  tick(0)
  return j
 }

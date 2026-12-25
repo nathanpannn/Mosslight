@@ -123,7 +123,11 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
  }
  try{
   await frame()
-  click('#ml-items');bag('shop')
+  click('#ml-stories');click('[data-act="paths"]');click('[data-act="path/free"]')
+  check('Explore without a trail',!g.journal.enabled&&!g.panel)
+  render();click('#ml-stories');click('[data-act="paths"]');click('[data-act="path/guide"]')
+  check('Resume the guide without losing progress',g.journal.enabled&&!g.panel)
+  render();click('#ml-items');bag('shop')
   check('Shop protects an empty wallet',$('[data-run="pay-seed"]').disabled&&$('[data-run="pay-acorn"]').disabled)
   bag('lesson')
   check('Shop lesson lists three steps on touch',document.querySelectorAll('.shopLesson li').length===3&&!$('[data-run="pay-seed"]'))

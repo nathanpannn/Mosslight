@@ -41,6 +41,7 @@ export function makeValleyUI(g){
   key=k;act=null;seq=[]
   if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+b('back','Close book')+'</footer></section>')
   if(k==='town')return townMenu(sub)
+  if(k==='paths')return paths()
   if(k==='book')return book()
   if(k==='companions')return friends()
   if(k==='pack')return pack()
@@ -53,9 +54,23 @@ export function makeValleyUI(g){
   render(heading('Orchard House','Little companions')+'<section><p>'+(v.unlocked()?'Blue and White will remember your choice. They always come back for a new round of hide-and-seek.':'Find Blue and White in a round of hide-and-seek at Orchard House to unlock companions.')+'</p><div class="friends">'+
   item('roam','Roam freely','Live in the orchard garden')+item('follow','Follow me · Visible','Come along outside and indoors')+item('hidden','Hidden','Hide both companions')+'</div><footer>'+action('book','Back to stories')+'</footer></section>','company/'+mode)
  }
+ function paths(){
+  const j=g.journal,active=j.enabled||j.override?j.guidance().title:'Free explore'
+  const option=(id,title,line)=>action('path/'+id,'<b>'+title+'</b><span>'+line+'</span>')
+  const choices=option('guide','Guided walk','Follow the paw prints. Learn one action at a time.')+
+   option('free','Free explore','Hide directions. Keep all discoveries and progress.')+
+   option('garden',j.marks.has('farm')?'Tend your garden':'Grow berries',j.marks.has('farm')?'Check your plots and crops.':'Find seeds, build a fence and pick fruit.')+
+   option('village','Woodland Village','Walk south and build a cottage with 12 starter logs.')+
+   option('stories','Meet a friend','Choose a story to follow through the valley.')+
+   option('photos','Take a photo','Find a seasonal subject and keep a postcard.')
+  render(heading(j.count+' of '+j.chapters.length+' chapters   ·   '+g.village.score()+' Heart Tree growth','Choose a path')+
+   '<section><p class="line">Now · '+active+' &nbsp; · &nbsp; '+g.seeds+' spirit seeds</p><div class="friends paths">'+choices+'</div><footer>'+
+   action('book','All stories')+b('back','Resume')+'</footer></section>','path/guide')
+ }
  function book(){
   const saved=people.filter(p=>v.done(p.i)).length
   let html=heading('The Forgotten Spirits   ·   '+saved+' of 6 stories complete','The Living Valley')+'<section>'
+  if(!g.inside&&!v.zone)html+='<div class="row">'+b('paths','Choose a path')+'<span>'+(g.journal.enabled||g.journal.override?'Now · '+g.journal.guidance().title:'Free explore')+'</span></div>'
   html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
   if(v.ready())html+='<div class="row">'+b('peak',s.festival?'Relight the festival':finale[1],g.inside)+(s.festival?b('sky','Cloud Orchard',g.inside):'')+'</div>'
@@ -170,6 +185,15 @@ export function makeValleyUI(g){
  function handle(id){
   const [name,val]=id.split('/'),i=Number(val)
   switch(name){
+   case 'paths':return open('paths')
+   case 'path':
+    if(val==='stories')return open('book')
+    close()
+    if(val==='photos')return g.photos.open()
+    if(val==='garden'&&g.journal.marks.has('farm'))return g.satchel.open('garden')
+    g.journal.follow(val)
+    if(val!=='village')g.message(val==='free'?'Free explore · Choose a path to resume':g.journal.guidance().title)
+    return
    case 'walkVillage':close();return g.select(7)
    case 'village':close();if(g.village.enter())open('town');return
    case 'town':return townMenu(val)

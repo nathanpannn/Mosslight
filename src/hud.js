@@ -225,7 +225,12 @@ export function makeHud(canvas,g){
  function journal(){
   const j=g.journal,compact=W<885,ww=compact?624:842,hh=compact?769:582
   const current=j.current
-  sheet(ww,hh,'The waking valley',j.count+' of '+j.chapters.length+' chapters   ·   Explore in any order. Your discoveries are saved.')
+  sheet(ww,hh,'The waking valley',j.count+' of '+j.chapters.length+' chapters   ·   Explore in any order.')
+  if(!g.inside){
+   box(ww-211,31,175,40,18,washGreen,line)
+   label('Choose a path',ww-124,51,16,moss,'bold','center')
+   zone(ww-211,31,175,40,()=>g.valley.open('paths'))
+  }
   const x=37,dy=compact?48:32
   j.chapters.forEach(([k,title,tip],i)=>{
    const y=110+i*dy,done=j.marks.has(k),on=current?.[0]===k
@@ -466,7 +471,7 @@ export function makeHud(canvas,g){
   if(control==='Craft')zone(x,y-47,w,94,()=>g.satchel.open('craft'))
   lowerLeft(true);pocket()
   page(W-248,24,224,36,18)
-  label('Skip tips',W-194,42,15,ink,'600','center')
+  label('Free explore',W-194,42,14,ink,'600','center')
   zone(W-248,24,102,36,()=>{g.journal.toggle();g.message('Press K, then E to bring tips back.')})
   key('Esc',W-137,42,36);label('Settings',W-92,42,15,ink)
   zone(W-143,24,119,36,()=>g.press('Escape'))
@@ -530,7 +535,13 @@ export function makeHud(canvas,g){
   if(g.inside)return indoor()
   const mid=W*.5
   const first=g.journal.firstSteps?.(choices(g)[0])
-  if(first){bookButton(24,24);return beginner(first)}
+  if(first){
+   bookButton(24,24)
+   page(24,72,185,38,17)
+   label('Choose a path',116,91,16,moss,'bold','center')
+   zone(24,72,185,38,()=>g.valley.open('paths'))
+   return beginner(first)
+  }
   if(!g.rest)bookButton(W-380,25)
   if(g.rest){
    p.save();p.shadowColor=ink;p.shadowBlur=7*scale

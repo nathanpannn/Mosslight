@@ -61,7 +61,7 @@ function journal(g) {
   const hintLabel = g.farm.pin||j.override ? 'Follow chapter' : j.enabled ? 'Hide hints' : 'Show hints'
   return [
     'Quest journal', `${j.count} / ${j.chapters.length} chapters complete`,
-    `<ol class="mp-steps">${chapters}</ol>`,
+    (g.inside?'':button('paths','Choose a path','mp-active'))+`<ol class="mp-steps">${chapters}</ol>`,
     button('hints', hintLabel) + button('close','Resume','mp-active')
   ]
 }
@@ -213,6 +213,7 @@ export function makePanels(g, press, refresh) {
       const change=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
       change.catch(()=>{g.message('Fullscreen unavailable in this browser');refresh()})
     }
+    else if(kind==='paths'){g.panel='';sync();g.valley.open('paths');return}
     else if(kind==='action') g.action(arg)
     else if(kind==='go') g.select(arg==='6'?-1:Number(arg))
     else if(kind==='floor') g.home.plan=Number(arg)
