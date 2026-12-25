@@ -57,7 +57,7 @@ jobs:
             throw 'Unexpected WebView2 SDK checksum'
           }
           [IO.Compression.ZipFile]::ExtractToDirectory($package, "$env:NUGET_PACKAGES/microsoft.web.webview2/$sdk")
-          .\desktop\build.cmd $env:VERSION
+          .\desktop\build.cmd $env:VERSION test
           if ($LASTEXITCODE) { throw 'Windows build failed' }
           $app = Get-Item "desktop/out/Mosslight-v$env:VERSION-alpha-win-x64.exe"
           if ($app.VersionInfo.ProductVersion -ne "$env:VERSION-alpha") { throw 'Wrong Windows version' }

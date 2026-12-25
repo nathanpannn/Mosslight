@@ -8,6 +8,16 @@ Use **F11** for fullscreen, **Esc** for settings and **F1** for WebView2 SDK not
 
 The app serves the embedded game from memory. Progress and preferences live in the app profile under `%LOCALAPPDATA%\Mosslight\WebView2`. You can move the executable without moving your save. The browser edition uses separate storage.
 
+## Updates
+
+If you have an older copy, download the Windows app from v0.4.0-alpha or later once. You can rename it to **Mosslight.exe** and keep using that file or a shortcut to it. The title bar shows the version actually running.
+
+On each normal launch, the app checks the public Mosslight GitHub releases. If a new Windows alpha is available, choose **Update and play** to download, verify and start it, or **Play current version** to skip. The check times out after a few seconds. Offline play uses the last verified version available on this PC. No GitHub login or administrator rights are needed.
+
+The app accepts Windows x64 releases from this project's GitHub Actions publisher. It checks the download size, SHA-256 digest from GitHub and embedded product version. The build remains unsigned. Two update slots and a Windows-protected version record live in `%LOCALAPPDATA%\Mosslight\Updates`, separate from the save folder. Only the update check and approved download use GitHub. Save files stay local.
+
+Hold **Shift** while opening the original file to bypass the updater and run its bundled version. Running as administrator also bypasses updates. If you need to reset the updater, close the game and rename just the **Updates** folder. Keep the **WebView2** folder for your saves.
+
 ## Build from source
 
 Use Visual Studio 2022 with the x64 C++ build tools and Windows SDK. Restore Microsoft.Web.WebView2 1.0.4370.26 to the NuGet global packages folder. One way is to use the .NET SDK from this folder in PowerShell.
@@ -23,3 +33,5 @@ The script embeds the repository's **Mosslight.html**, the app icon and the SDK 
 If you edit the game source, run `npm ci`, `npm test` and `npm run build` from the repository root before running `desktop\build.cmd`.
 
 The default version comes from `version.txt`. To reproduce the version number of a particular tag, check out that tag and pass the numeric part to the build script, for example `.\build.cmd 0.3.0`.
+
+Run `.\build.cmd 0.4.0 test` to include the native updater tests. They use a temporary directory under **out** and launch a copy of the test program. For a separate online check, run `.\out\update-tests.exe --live` from this folder. It checks the current Windows release without executing the download.

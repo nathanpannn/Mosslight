@@ -1,17 +1,20 @@
 // The game runs at a stable, private origin so that moving the executable
 // between folders does not disconnect it from its local save.
 #include <windows.h>
+#include <roapi.h>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <wrl.h>
 #include <string>
 #include <algorithm>
 #include "WebView2.h"
+#include "updates.h"
 
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
 constexpr wchar_t page[] = L"https://mosslight.invalid/index.html";
-constexpr wchar_t title[] = L"Mosslight  ·  The Living Valley";
+static const std::wstring windowTitle = L"Mosslight  ·  The Living Valley  ·  " + updates::version();
+static const wchar_t* title = windowTitle.c_str();
 constexpr UINT toggleScreen = WM_APP + 1, notices = WM_APP + 2, failed = WM_APP + 3;
 static HWND window;
 static ComPtr<ICoreWebView2Controller> controller;
@@ -228,7 +231,7 @@ static HRESULT start() {
         }).Get());
 }
 
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // Reopen a running game instead of writing to one save from two windows.
     if (HWND existing = FindWindow(L"MosslightWindow", nullptr)) {
@@ -236,7 +239,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         SetForegroundWindow(existing);
         return 0;
     }
-    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 1;
+    if (FAILED(RoInitialize(RO_INIT_SINGLETHREADED))) return 1;
+    if (updates::onLaunch(args)) {
+        RoUninitialize();
+        return 0;
+    }
     WNDCLASS wc{};
     wc.hInstance = instance;
     wc.lpfnWndProc = procedure;
@@ -265,6 +272,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     }
     UnregisterClass(wc.lpszClassName, instance);
     DeleteObject(wc.hbrBackground);
-    CoUninitialize();
+    RoUninitialize();
     return 0;
 }

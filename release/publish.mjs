@@ -29,7 +29,7 @@ function description(repo, tag, files, notes) {
     '[**Play on mobile**](https://nathanpannn.github.io/Mosslight/) · [Touch guide](' + url + '/tree/' + tag + '/mobile) · [Game guide](' + url + '/tree/' + tag + ')',
     notes,
     '## Downloads',
-    '- [Windows x64](' + links[0] + ') — Run the unsigned app on Windows 10 or 11 with Microsoft Edge WebView2. Press F11 for fullscreen.\n' +
+    '- [Windows x64](' + links[0] + ') — Run the unsigned app on Windows 10 or 11 with Microsoft Edge WebView2. It checks for updates at startup. Choose **Update and play** to install them. [Windows guide](' + url + '/tree/' + tag + '/desktop#updates)\n' +
     '- [Desktop browser](' + links[1] + ') — Open the offline file in a WebGL 2 browser.\n' +
     '- [Mobile browser](' + links[2] + ') — Open in a WebGL 2 browser or use the play link if your phone previews the file. Select **Settings → Graphics → Ultra** for adaptive resolution.',
     'Progress is saved locally. The app, website and downloaded games can have separate saves.'

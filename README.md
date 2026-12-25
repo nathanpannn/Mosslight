@@ -2,7 +2,7 @@
 
 [Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Download the newest alpha](https://github.com/nathanpannn/Mosslight/releases) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
 
-The newest release has three downloads. Choose the **win-x64.exe** app for Windows, **Mosslight.html** for desktop browsers or **Mosslight-Mobile.html** for touch controls. Reopen the play link for the current online game. Downloaded copies stay at their original version.
+The newest release has three downloads. Choose the **win-x64.exe** app for Windows, **Mosslight.html** for desktop browsers or **Mosslight-Mobile.html** for touch controls. The [Windows app](desktop/README.md#updates) checks for updates at startup from v0.4.0-alpha onward. Downloaded HTML files stay at their original version. Reopen the play link for the current online game.
 
 On a phone, tap **Stories** to visit a new friend or **Items** for the inventory, crafting, farm plots, barber and Acorn Shop. Drag the paw stick to walk and swipe the scenery to look around. Open **Settings → Graphics → Ultra** for adaptive resolution. Progress stays in the current browser or app profile.
 
