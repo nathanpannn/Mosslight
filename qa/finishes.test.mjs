@@ -2,6 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {joinery} from '../src/finishes.js'
 import {assembly} from '../src/magic.js'
+import {footprint} from '../src/furnitureArt.js'
+import {furniture} from '../src/cottageFurniture.js'
+
+test('Every furniture footprint fades before the boundary, with dark spots under the feet',()=>{
+ for(const kind of Object.keys(furniture)){
+  const {image:{data,width:n}}=footprint(kind)
+  const alpha=(x,y)=>data[(x+y*n)*4+3]
+  assert.ok(alpha(32,32)>50)
+  for(let i=0;i<n;i++)assert.ok(alpha(i,0)<8&&alpha(0,i)<8)
+  if(kind==='table')assert.ok(alpha(47,47)>alpha(32,32))
+ }
+})
 
 test('Rotating a beam preserves local grain and one-off material overrides end after one piece',()=>{
  const mat=joinery(null),a=assembly(mat)

@@ -112,7 +112,7 @@ function shell(material,paint,style){
 
 // Shared cutaway room. Keep only the active finishes in GPU memory.
 export function dwellingArt(g,grains,halo){
- const world=new T.Scene(),h=g.village.dwelling,mat=joinery(grains)
+ const world=new T.Scene(),h=g.village.dwelling,mat=joinery(grains,false,true)
  world.background=new T.Color(0x393235)
  const fill=new T.HemisphereLight(0xfff5dc,0xe5a48a,1.48)
  const sun=new T.DirectionalLight(0xffe8c3,2.2)
@@ -140,10 +140,13 @@ export function dwellingArt(g,grains,halo){
    mesh=shell(mat,colours[paint],style)
    world.add(mesh);current=key
   }
+  mat.userData.update({options:{season:1},mode:g.mode,twilight:g.twilight,rain:0,wet:0})
   furnishings()
-  mat.userData.update({options:{season:1},mode:g.mode,rain:0,wet:0})
-  sun.intensity=g.mode===2?.91:g.mode===1?1.62:2.2
-  fill.intensity=g.mode===2?.97:1.48
+  const dusk=mat.userData.dusk.value
+  sun.intensity=2.04-1.08*dusk
+  fill.intensity=1.39-.38*dusk
+  fill.color.setHex(0xfff5dc).lerp(moon,dusk)
+  sun.color.setHex(0xffe8c3).lerp(moon,dusk*dusk)
   fire.intensity=12+.8*sin(13*time)+.73*sin(7*time)
   for(const [i,m] of tongues.entries()){
    const y=.23+.35*sin(i*.39)+.139*sin(time*8+i*5)
@@ -154,5 +157,6 @@ export function dwellingArt(g,grains,halo){
   camera.position.set(x,1+8.45*zoom,z+10.37*zoom)
   camera.lookAt(x,1,z-.28);camera.updateMatrixWorld();g.arm=13
  }
+ const moon=new T.Color(0x9fbcff)
  return {world,update}
 }

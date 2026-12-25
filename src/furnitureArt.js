@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {assembly} from './magic.js'
 import {rod,bud} from './villageArt.js'
-import {spots} from './cottageFurniture.js'
+import {spots,furniture} from './cottageFurniture.js'
 const {PI,cos,sin}=Math
 const dark=0x532f25,wood=0x99542d,rim=0xc98247,gold=0xe8ac4e,ivory=0xffe5b1,ink=0x30252a
 const blue=0x408484,rose=0xb54539,moss=0x658449
@@ -15,10 +16,10 @@ function model(kind,mat){
   legs(w-.16,.49,.36)
   box(dark,0,.354,0,2*w,.181,1.241)
   a.surface('cloth')
-  box(c,0,.944,-.508,w*2,.985,.251,-.16)
+  a.add(new RoundedBoxGeometry(w*2,.985,.29,2,.136),c,0,.944,-.508,1,1,1,-.16)
   ball(c,0,1.41,-.585,w,.208,.164)
   for(const s of [-1,1]){
-   box(c,s*(w-.127),.604,.017,.254,.498,1.248)
+   a.add(new RoundedBoxGeometry(.26,.498,1.248,1,.085),c,s*(w-.127),.604,.017,1,1,1)
    cylinder(c,s*(w-.127),.846,.017,.141,1.23,.141,PI/2)
    ball(0xffcb6b,s*(w-.127),.832,.641,.084,.084,.024)
    for(let j=0;j<2;j++)bud(a,ivory,s*(w-.29),1.05+j*.246,-.397-j*.048,.037)
@@ -26,8 +27,9 @@ function model(kind,mat){
   const seats=chair?1:2
   for(let j=0;j<seats;j++){
    const width=(w-.25)/seats,x=seats===1?0:(j?1:-1)*width
-   box(c,x,.556,.131,2*width-.02,.234,1.069)
-   ball(c,x,.651,.11,width,.097,.544)
+   a.add(new RoundedBoxGeometry(2*width-.02,.285,1.069,2,.127),c,x,.571,.131,1,1,1)
+   ball(c,x,.672,.11,width,.093,.544)
+   rod(a,chair?0xffbe73:0xacc960,[x-width+.11,.557,.663],[x+width-.11,.557,.663],.015)
   }
   ball(chair?ivory:gold,-w*.39,.945,-.184,.35,.331,.155,-.21,0,.32)
   bud(a,rose,-w*.39,.95,-.032,.075)
@@ -73,7 +75,9 @@ function model(kind,mat){
   ball(ivory,0,.833,-.673,.722,.156,.36)
   for(let j=0;j<4;j++)for(let k=-2;k<=2;k++){
    const x=k*.348,z=-.144+j*.366
-   box([blue,0x77abb2,ivory,0xcc6143][(j+k+4)%4],x,.788,z,.345,.143,.361)
+   const swatch=[blue,0x77abb2,ivory,0xcc6143][(j+k+4)%4]
+   a.add(new RoundedBoxGeometry(.349,.154,.37,1,.04),swatch,x,.784,z,1,1,1)
+   if(j===3)box(swatch,x,.663,1.136,.34,.25,.046)
    if((j+k)%2===0)box(gold,x,.866,z,.15,.012,.15,0,PI/4)
   }
   box(ivory,0,.862,-.286,1.72,.033,.158)
@@ -117,11 +121,28 @@ function model(kind,mat){
  }
  return a.done()
 }
+// A single softened occlusion footprint per design. The legs rotate with the
+// model, including on a rug, without four extra transparent draws per chair.
+export function footprint(kind){
+ const {w,d}=furniture[kind],n=64,bytes=new Uint8Array(n*n*4)
+ const feet={chair:[.575,.49],sofa:[.95,.49],table:[.804,.492],bed:[.69,1]}[kind]
+ const round=kind==='plant'||kind==='lamp'
+ for(let i=0;i<n*n;i++){
+  const x=Math.abs(((i%n+.5)/n-.5)*w*3.5),z=Math.abs(((Math.floor(i/n)+.5)/n-.5)*d*3.5)
+  const r=round?Math.hypot(x/w,z/d):Math.hypot(x/w,Math.max(0,z/d-.7))*.5+Math.max(x/w,z/d)*.5
+  const leg=feet?Math.exp(-46*((x-1.05*feet[0])**2+(z-1.05*feet[1])**2)):0
+  const shade=(feet?.39:.73)*Math.exp(-1.17*r**4)+.65*leg
+  bytes.set([255,255,255,Math.round(255*Math.min(1,shade))],i*4)
+ }
+ const t=new T.DataTexture(bytes,n,n)
+ t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true
+ return t
+}
 export function furnishingArt(world,g,mat,halo){
  const {dwelling:h}=g.village,library=new Map(),objects=[]
  const pool=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  const warm=new T.MeshBasicMaterial({map:halo,color:0xffab41,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false})
- const shade=new T.MeshBasicMaterial({map:halo,color:0x331b17,transparent:true,opacity:.66,depthWrite:false})
+ const shadows=new Map()
  // Reuse geometry across cottages. A separate low-opacity material keeps
  // tall furniture from hiding the player along the camera's line of sight.
  const clear=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.17,depthWrite:false})
@@ -139,8 +160,9 @@ export function furnishingArt(world,g,mat,halo){
     const light=new T.Sprite(lampGlow)
     light.position.y=1.845;light.scale.set(3.6,3.6,1);o.add(light)
    }
-   const contact=new T.Mesh(pool,shade)
-   contact.position.y=.014;contact.scale.set(3.6,1,2.96);o.add(contact)
+   if(!shadows.has(kind))shadows.set(kind,new T.MeshBasicMaterial({map:footprint(kind),color:0x240f17,transparent:true,opacity:.73,depthWrite:false}))
+   const contact=new T.Mesh(pool,shadows.get(kind))
+   contact.position.y=.014;contact.scale.set(furniture[kind].w*3.5,1,furniture[kind].d*3.5);o.add(contact)
    objects[i]=o;world.add(o)
   }
  }
@@ -148,7 +170,7 @@ export function furnishingArt(world,g,mat,halo){
  let last='',home
  return ()=>{
   const layout=h.room().layout||[],p=g.valley.pos
-  warm.opacity=g.mode===2?.61:.25
+  warm.opacity=(.24+.33*mat.userData.dusk.value)/Math.max(1,Math.sqrt(layout.filter(item=>item?.kind==='lamp').length*.43))
   if(home!==h.plot()||last!==g.village.revision){
    home=h.plot();last=g.village.revision;refresh(layout)
   }

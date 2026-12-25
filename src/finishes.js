@@ -14,13 +14,15 @@ export const reliefNormal=`
 
 // Shared by opaque and camera-faded batches. Colours remain free for dyes.
 const finishes=Object.freeze({matte:0,wood:1,cloth:2,stone:3,brass:4,glass:5,glaze:6,paper:7})
-export function joinery(grains,clear=false){
+export function joinery(grains,clear=false,interior=false){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,transparent:clear,opacity:clear?.032:1,depthWrite:!clear})
  mat.userData.finishes=finishes
  const damp={value:0},night={value:0},snow={value:0}
+ mat.userData.dusk=night
+ if(interior)mat.defines.COTTAGE_ROOM=1
  mat.userData.update=g=>{
   damp.value=Math.max(g.wet,g.rain*.6)
-  night.value=[.065,.66,1][g.mode]
+  night.value=g.twilight??[.065,.66,1][g.mode]
   snow.value=g.options.season===2?1:0
  }
  mat.customProgramCacheKey=()=> 'valley-joinery'
@@ -71,7 +73,24 @@ export function joinery(grains,clear=false){
     float skyBand=smoothstep(-.13,.26,reflection.y+.08*reflection.x);
     vec3 softSky=mix(vec3(.12,.083,.05),vec3(.51,.76,1.),skyBand);
     outgoingLight+=softSky*(.12+rim*.64)*(.95-.69*lamplight)*(pane+.27*polish);
-    outgoingLight+=vec3(2.9,1.23,.245)*luminous*lamplight;
+    #ifdef COTTAGE_ROOM
+     // Project light from the two rear windows across the boards and bedding.
+     vec3 at=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+     float depth=max(0.,at.z+5.31);
+     vec2 windowUV=vec2(abs(at.x-depth*.19)-3.99,at.y+.565*depth-2.91);
+     vec2 cell=abs(fract(windowUV/vec2(.85,.661)+.5)-.5);
+     float softness=.023+.014*depth;
+     vec2 frame=smoothstep(vec2(.018),vec2(.053+softness),cell);
+     float lightPatch=(1.-smoothstep(1.07,1.38,abs(windowUV.x)))*(1.-smoothstep(1.1,1.33,abs(windowUV.y)));
+     float lit=lightPatch*(.24+.76*frame.x*frame.y)*slope*smoothstep(.16,1.18,depth);
+     outgoingLight+=mix(vec3(1.37,.94,.43),vec3(.103,.213,.56),lamplight)*lit*(diffuseColor.rgb+.047);
+     vec3 outsideTint=mix(vec3(1.68,1.41,.91),vec3(.046,.139,.367),lamplight);
+     float canopy=smoothstep(.21,.86,grain.r*.46+grain.g*.58+.33*(at.y-2.8));
+     outgoingLight=mix(outgoingLight,outsideTint*(.47+.63*canopy)+.072*outgoingLight,pane);
+     outgoingLight+=vec3(2.3,1.08,.21)*(luminous-pane)*lamplight;
+    #else
+     outgoingLight+=vec3(2.9,1.23,.245)*luminous*lamplight;
+    #endif
     #include <opaque_fragment>
    `)
  }

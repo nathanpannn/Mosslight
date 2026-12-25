@@ -137,13 +137,19 @@ function project(p,material){
     const x=side*(1.26+d*.801+.105),y=3.464-d*.599+.141
     for(let i=-4;i<=4;i++){
      const tint=.79+.25*(.5+.5*sin(j*14.83+i*73.1))
-     box(roof.clone().multiplyScalar(tint),x,y,.46*i,.432,.089,.448,0,0,-side*.579)
+     a.as('stone').box(roof.clone().multiplyScalar(tint),x,y,.46*i,.432,.089,.448,0,0,-side*.579)
     }
    }
    for(const z of [-2.086,2.086])box(r===3?gold:ink,side*1.356,3.586,z,3.47,.202,.129,0,0,-side*.642)
    box(wood,side*2.56,2.494,0,.168,.284,4.25)
+   for(let j=-3;j<=3;j++){
+    box(wood,side*2.303,2.372,j*.623,.67,.121,.137,0,0,-side*.4)
+    a.as('brass').cylinder(gold,side*2.651,2.509,j*.623,.04,.038,.04,0,0,PI/2)
+   }
   }
   box(ink,0,4.495,0,.349,.24,4.41)
+  for(let j=-5;j<=5;j++)a.as('stone').cylinder(c,0,4.598,j*.393,.193,.38,.193,PI/2)
+  for(const s of [-1,1])a.as('brass').cylinder(gold,0,4.601,s*2.172,.103,.053,.103,PI/2)
   box(c,0,1.262,1.722,1.035,1.875,.135)
   box(wood,0,2.259,1.774,1.218,.148,.27)
   for(const side of [-1,1]){
