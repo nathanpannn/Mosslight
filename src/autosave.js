@@ -1,6 +1,7 @@
 import {records,exportSave,parseSave} from './saveFile.js'
 
 const marker='mosslight.commit.v1'
+const previous='mosslight.previous.v1'
 const slots=['mosslight.backup.0','mosslight.backup.1']
 const keys=new Set(Object.values(records))
 const conflict='Another window saved this valley. Export this session before reloading.'
@@ -64,7 +65,7 @@ export function protect(raw,now=Date.now){
    if('redo' in stamp){
     if(!stamp.redo||typeof stamp.redo!=='object'||Array.isArray(stamp.redo))throw SyntaxError()
     for(const [k,v] of Object.entries(stamp.redo)){
-     if(!keys.has(k)||typeof v!=='string')throw SyntaxError()
+     if((k!==previous&&!keys.has(k))||typeof v!=='string')throw SyntaxError()
      JSON.parse(v)
     }
     complete()
@@ -113,9 +114,10 @@ export function protect(raw,now=Date.now){
   // Only a player-confirmed restore may supersede damaged local data.
   check()
   if(!blocked)complete()
-  write('mosslight.previous.v1',backup)
+  // Commit the recovery copy and every incoming record in the same atomic
+  // marker. Quota errors and interruptions can no longer lose the older copy.
   const next={v:1,revision:(stamp.revision||0)+1,at:now(),id:Math.random().toString(36).slice(2),
-   redo:Object.fromEntries(Object.entries(records).map(([field,key])=>[key,JSON.stringify(file[field])]))}
+   redo:{[previous]:backup,...Object.fromEntries(Object.entries(records).map(([field,key])=>[key,JSON.stringify(file[field])]))}}
   const text=JSON.stringify(next)
   check();write(marker,text)
   last=text;stamp=next;staged.clear();queued=false;blocked=false

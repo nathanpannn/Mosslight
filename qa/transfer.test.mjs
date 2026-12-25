@@ -241,3 +241,38 @@ test('A failed write at any stage restores all original records and the recovery
  }
  assert.throws(()=>installSave(null,full,empty),/storage/)
 })
+
+test('Full journal and 9,999 furniture pieces survive import interruption at every record',()=>{
+ const g=boot(storage()),kinds=['chair','table','sofa','bookcase','bed','plant','lamp','chest','clock']
+ g.village.s.furniture=Object.fromEntries(kinds.map(k=>[k,1111]))
+ // Storage-only payload. Browser tests cover decoding and retakes with actual camera JPEGs.
+ for(const c of chapters.flat())g.album.keep(c.id,'data:image/jpeg;base64,/9j/'+('A'.repeat(54960)))
+ const make=i=>{
+  g.seeds=i;g.farm.wood=i;g.valley.bag.coin=i;g.home.game.best=i
+  g.options.volume=i;g.journal.enabled=!!(i%2)
+  g.album.keep(chapters[0][0].id,'data:image/jpeg;base64,/9j/'+String(i).repeat(54960))
+  return exportSave(g,i*1000)
+ }
+ const oldest=make(1),before=make(2),after=make(3)
+ assert.ok(after.length>650000)
+ const base=storage()
+ installSave(protect(base),before,oldest)
+ for(let stop=1;stop<=10;stop++){
+  const raw=storage(new Map(base.map)),write=raw.setItem
+  let count=0
+  raw.setItem=(k,v)=>{if(++count>=stop)throw Error('simulated interruption');write(k,v)}
+  const target=protect(raw)
+  if(stop===1)assert.throws(()=>installSave(target,after,before),/storage/)
+  else installSave(target,after,before)
+  raw.setItem=write
+  const fresh=protect(raw),live=boot(fresh)
+  assert.equal(count,stop)
+  assert.equal(live.seeds,stop===1?2:3)
+  assert.equal(live.farm.wood,live.seeds);assert.equal(live.valley.bag.coin,live.seeds)
+  assert.equal(live.options.volume,live.seeds);assert.equal(live.home.game.best,live.seeds)
+  assert.equal(parseSave(recovery(fresh)).progress.seeds,stop===1?1:2)
+  assert.equal(live.album.count,12)
+  assert.deepEqual(live.village.s.furniture,g.village.s.furniture)
+  assert.equal(fresh.pending,false)
+ }
+})
