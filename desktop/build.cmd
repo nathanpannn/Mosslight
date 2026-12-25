@@ -31,6 +31,13 @@ if /i "%~2"=="test" (
   cl.exe /nologo /W4 /O1 /MT /EHsc /std:c++20 /utf-8 /DUNICODE /D_UNICODE ^
     updates.test.cpp /Foout\updates.test.obj /Feout\update-tests.exe out\Mosslight.res user32.lib /link /MANIFEST:EMBED || goto fail
   out\update-tests.exe || goto fail
+  powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $app=Start-Process -FilePath '.\out\Mosslight-v%GAME_VERSION%-win-x64.exe' -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru; $handle=$app.Handle; if(-not $app.WaitForExit(115000)){$app.Kill();throw 'Startup timeout'}; exit $app.ExitCode"
+  if errorlevel 1 (
+    if not "%GITHUB_ACTIONS%"=="true" goto fail
+    echo ::warning::The runner could not verify a WebView2 frame. Check this build on a WebGL 2 Windows machine.
+  ) else (
+    echo OK  clean Windows profile rendered the embedded game
+  )
 )
 popd
 exit /b 0

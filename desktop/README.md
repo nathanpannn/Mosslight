@@ -35,3 +35,5 @@ If you edit the game source, run `npm ci`, `npm test` and `npm run build` from t
 The default version comes from `version.txt`. To reproduce the version number of a particular tag, check out that tag and pass the numeric part to the build script, for example `.\build.cmd 0.5.0`.
 
 Run `.\build.cmd 0.5.0 test` to include the native updater tests. They use a temporary directory under **out** and launch a copy of the test program. For a separate online check, run `.\out\update-tests.exe --live` from this folder. It checks the current Windows release without executing the download.
+
+The test build also starts the packaged game with `--smoke-test` in a hidden window. It uses a new temporary WebView2 profile and skips the updater. Exit code 0 confirms that Mosslight drew the first frame and the WebGL 2 context passed its error check. Code 2 indicates a startup timeout or window failure, and 3 indicates a WebView2 or navigation failure. Hosted runners without a working graphics runtime report a warning. A local test build treats either failure as an error.

@@ -22,6 +22,38 @@ static ComPtr<ICoreWebView2> web;
 static ComPtr<ICoreWebView2Environment> environment;
 static WINDOWPLACEMENT saved = {sizeof(WINDOWPLACEMENT)};
 static bool fullscreen = false;
+static bool checking = false;
+static bool pendingCheck = false;
+static int checkResult = 2;
+static ULONGLONG deadline = 0;
+
+// The package check gets its own profile, window class and bounded lifetime.
+// It only passes once the embedded game renders a frame with a live context.
+static void checkFrame() {
+    if (GetTickCount64() >= deadline) {
+        PostMessage(window, WM_CLOSE, 0, 0);
+        return;
+    }
+    if (!web || pendingCheck) return;
+    pendingCheck = true;
+    HRESULT status = web->ExecuteScript(
+        LR"JS((()=>{
+            const c=document.querySelector('#world'),s=document.querySelector('#splash');
+            if(!c||!s||!s.hidden||c.width<1||c.height<1)return false;
+            const gl=c.getContext('webgl2');
+            return !!gl&&!gl.isContextLost()&&gl.getError()===0;
+        })())JS",
+        Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+            [](HRESULT hr, LPCWSTR result) -> HRESULT {
+                pendingCheck = false;
+                if (window && SUCCEEDED(hr) && result && !wcscmp(result,L"true")) {
+                    checkResult = 0;
+                    PostMessage(window, WM_CLOSE, 0, 0);
+                }
+                return S_OK;
+            }).Get());
+    if (FAILED(status)) pendingCheck = false;
+}
 
 struct Resource {
     const BYTE* data;
@@ -111,7 +143,11 @@ static LRESULT CALLBACK procedure(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case notices:
         DialogBox(GetModuleHandle(nullptr), MAKEINTRESOURCE(104), hwnd, about);
         return 0;
+    case WM_TIMER:
+        if (checking && wp == 1) { checkFrame(); return 0; }
+        break;
     case failed:
+        if (checking) { checkResult = 3; DestroyWindow(hwnd); return 0; }
         MessageBox(hwnd, L"Mosslight couldn't start the game view.\n\n"
             L"Check that the Microsoft Edge WebView2 Runtime is installed and your local "
             L"save folder is writable. You can also open Mosslight.html from the release "
@@ -207,14 +243,24 @@ static HRESULT controllerReady(HRESULT status, ICoreWebView2Controller* view) {
 }
 
 static HRESULT start() {
-    PWSTR local = nullptr;
-    HRESULT hr = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
-    if (FAILED(hr)) return hr;
-    std::wstring folder = std::wstring(local) + L"\\Mosslight";
-    CoTaskMemFree(local);
-    if (!CreateDirectory(folder.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
-        return HRESULT_FROM_WIN32(GetLastError());
-    folder += L"\\WebView2";
+    std::wstring folder;
+    if (checking) {
+        wchar_t temp[MAX_PATH + 1]{};
+        DWORD n = GetTempPathW(MAX_PATH + 1, temp);
+        if (!n || n > MAX_PATH) return E_FAIL;
+        folder = std::wstring(temp) + L"Mosslight-QA-" + std::to_wstring(GetCurrentProcessId())
+            + L"-" + std::to_wstring(GetTickCount64());
+        if (!CreateDirectory(folder.c_str(), nullptr)) return HRESULT_FROM_WIN32(GetLastError());
+    } else {
+        PWSTR local = nullptr;
+        HRESULT hr = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
+        if (FAILED(hr)) return hr;
+        folder = std::wstring(local) + L"\\Mosslight";
+        CoTaskMemFree(local);
+        if (!CreateDirectory(folder.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
+            return HRESULT_FROM_WIN32(GetLastError());
+        folder += L"\\WebView2";
+    }
     return CreateCoreWebView2EnvironmentWithOptions(nullptr, folder.c_str(), nullptr,
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
         [](HRESULT status, ICoreWebView2Environment* env) -> HRESULT {
@@ -234,20 +280,24 @@ static HRESULT start() {
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // Reopen a running game instead of writing to one save from two windows.
-    if (HWND existing = FindWindow(L"MosslightWindow", nullptr)) {
+    // Windows PowerShell can put a space after the last argument.
+    std::wstring command(args);
+    command.erase(command.find_last_not_of(L" \r\n\t") + 1);
+    checking = command == L"--smoke-test";
+    if (HWND existing = FindWindow(L"MosslightWindow", nullptr); existing && !checking) {
         if (IsIconic(existing)) ShowWindow(existing, SW_RESTORE);
         SetForegroundWindow(existing);
         return 0;
     }
     if (FAILED(RoInitialize(RO_INIT_SINGLETHREADED))) return 1;
-    if (updates::onLaunch(args)) {
+    if (!checking && updates::onLaunch(args)) {
         RoUninitialize();
         return 0;
     }
     WNDCLASS wc{};
     wc.hInstance = instance;
     wc.lpfnWndProc = procedure;
-    wc.lpszClassName = L"MosslightWindow";
+    wc.lpszClassName = checking ? L"MosslightTestWindow" : L"MosslightWindow";
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hIcon = LoadIcon(instance, MAKEINTRESOURCE(1));
     wc.hbrBackground = CreateSolidBrush(RGB(28, 49, 42));
@@ -262,7 +312,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
         (work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2,
         width, height, nullptr, nullptr, instance, nullptr);
     if (window) {
-        ShowWindow(window, show);
+        if (checking) {
+            deadline = GetTickCount64() + 90000;
+            if (!SetTimer(window, 1, 500, nullptr)) PostMessage(window, failed, 0, 0);
+        } else ShowWindow(window, show);
         if (FAILED(start())) PostMessage(window, failed, 0, 0);
         MSG event{};
         while (GetMessage(&event, nullptr, 0, 0) > 0) {
@@ -273,5 +326,5 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     UnregisterClass(wc.lpszClassName, instance);
     DeleteObject(wc.hbrBackground);
     RoUninitialize();
-    return 0;
+    return checking ? checkResult : 0;
 }
