@@ -392,11 +392,11 @@ export function follow(g,cam,dt,snap=false){
  const tilt=-.14*approach-.39*uphill
  focus.y+=2.7*approach
  g.slopePitch=mix(g.slopePitch||0,tilt,snap?1:1-Math.exp(-4*dt))
- // Open a sight line beside the character for the ground trail. Test the
- // actual offset boom against obstacles and keep movement aligned with view.
+ // Phone controls keep the wider sight line to the paw trail. Desktop movement
+ // and the clearance probe share the same axis, even during guided quests.
  const guiding=!g.farm?.placing&&g.options?.footprints&&!g.free&&!g.groupPhoto&&!g.swim&&!g.glide&&mt>17&&(g.journal?.current||g.journal?.override)
- const side=guiding?.255*clamp((cam.aspect-.67)/.86,0,1)*clamp(g.options.fov/54,.8,1)*clamp((g.zoom-4)/4,0,1):0
- g.shoulder=mix(g.shoulder||0,side,snap?1:1-Math.exp(-5*dt))
+ const side=g.stick&&guiding?.255*clamp((cam.aspect-.67)/.86,0,1)*clamp(g.options.fov/54,.8,1)*clamp((g.zoom-4)/4,0,1):0
+ g.shoulder=g.stick?mix(g.shoulder||0,side,snap?1:1-Math.exp(-5*dt)):0
  const gardenView=!g.valley?.step()&&guiding&&g.journal?.enabled&&g.farm?.task&&!g.journal.override&&!g.farm.pin
  const detail=gardenView?(g.farm.task==='fence'?g.farm.nearby():g.journal.destination()):null
  const close=detail?ease(6,2.4,distance(detail,p)):0

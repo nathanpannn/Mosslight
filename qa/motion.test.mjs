@@ -188,6 +188,23 @@ test('paused simulation freezes and inaccessible storage does not stop play',()=
  assert.equal(g.mode,1);assert.equal(g.mute,true)
 })
 
+test('third person stays horizontally centred on PC with the tutorial trail on or off',()=>{
+ const g=at(sim(),0,48)
+ g.options={footprints:true,fov:54}
+ g.journal={current:['cross'],enabled:true}
+ const cam=new PerspectiveCamera(54,16/9,.067,708)
+ for(const aspect of [4/3,16/9,21/9]){
+  cam.aspect=aspect;cam.updateProjectionMatrix()
+  for(const angle of [0,.52,1.72,-2.4])for(const enabled of [false,true]){
+   g.aim=angle;g.options.footprints=enabled
+   follow(g,cam,1/60,true)
+   assert.ok(Math.abs(g.p.clone().project(cam).x)<1e-6)
+  }
+ }
+ g.stick={x:0,z:0}
+ follow(g,cam,1/60,true)
+ assert.ok(g.shoulder>0,'touch layout keeps its trail framing')
+})
 test('camera pulls in before a solid, releases smoothly and stays above terrain',()=>{
  const o={x:0,z:52,r:1,h:8},g=sim({solids:[o]}),cam=new PerspectiveCamera()
  follow(g,cam,1/60,true)
