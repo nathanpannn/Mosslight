@@ -1,5 +1,6 @@
 import {clamp,mix,distance,ease,PI,TAU,V,sites,lifts,beacons,summit,nest,destinations} from './land.js'
 
+import {villageOrigin} from './villageMap.js'
 import {readWardrobe} from './tailor.js'
 import {makePickups} from './pickups.js'
 import {choices,actionsForMenu} from './actions.js'
@@ -414,6 +415,16 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
 
 // Spring arm with a swept clearance probe. Camera yaw is independent of movement.
 export function follow(g,cam,dt,snap=false){
+ if(g.blossomView){
+  const elapsed=g.time-g.blossomView.start
+  if(g.valley.zone==='village'&&elapsed<7&&g.speed<.36){
+   const q=Math.min(1,Math.max(0,elapsed/2.7)),f=q*q*(3-2*q)
+   const {x,y,z}=villageOrigin
+   cam.position.set(x+f*8,y+4+f*22,z+5+f*26)
+   cam.lookAt(x,y+6+f*9,z-9);cam.updateMatrixWorld();g.arm=25;return true
+  }
+  g.blossomView=null;g.arm=null
+ }
  let p=g.p
  if(g.valley?.flight){
   const yaw=g.aim

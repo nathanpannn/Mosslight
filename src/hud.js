@@ -527,6 +527,11 @@ export function makeHud(canvas,g){
   if(g.panel==='settings'||g.panel==='valley'||g.panel==='satchel'||g.panel==='album')return
   if(g.panel==='actions'){actions();return}
   if(g.panel){if(g.panel==='map')g.inside?plan():map();else if(g.panel==='journal')journal();else guide();return}
+  if(g.blossomView)return
+  if(!g.free&&g.skillCue?.until>g.time){
+   box(W*.5-133,H*.29,266,31,13,shade)
+   label(g.skillCue.label,W*.5,H*.29+15,15,white,'bold','center')
+  }
   if(g.valley?.zone||g.valley?.flight)return away(camera)
   if(g.farm?.placing){
    const x=W*.5,y=H-81,err=g.farm.error

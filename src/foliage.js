@@ -143,7 +143,7 @@ export function leafPattern(side=256){
 function materials(autumn,calendar={value:1}){
   const time={value:0},foot={value:new T.Vector2()},tracks={value:new T.Vector4()};
   const grain={value:null},tier={value:0},target={value:new T.Vector3()},viewDepth={value:8};
-  const beds=Array.from({length:13},()=>new T.Vector2(500,500))
+  const beds=Array.from({length:14},()=>new T.Vector2(500,500))
   const lane={value:0,points:Array.from({length:13},()=>new T.Vector2(500,500))};
   const patch=(mat,grass,shadow,blooms=false)=>{
     mat.customProgramCacheKey=()=> 'meadow-4-'+grass+'-'+shadow+'-'+blooms;
@@ -152,7 +152,7 @@ function materials(autumn,calendar={value:1}){
       s.uniforms.calendar=calendar;
       s.vertexShader='uniform float calendar;\n'+s.vertexShader
       s.uniforms.beds={value:beds}
-      s.vertexShader='uniform vec2 beds[13];\n'+s.vertexShader
+      s.vertexShader='uniform vec2 beds[14];\n'+s.vertexShader
       s.vertexShader='uniform float autumn;\n'+s.vertexShader
       if(grass){
         s.uniforms.trailOn=lane;s.uniforms.paws={value:lane.points}
@@ -179,6 +179,7 @@ function materials(autumn,calendar={value:1}){
         if(clearance<4.84)transformed*=smoothstep(2.98,4.84,clearance);
        }
       #endif
+      ${grass?'transformed *= .14+.86*smoothstep(1.95,3.3,length(wpos.xz-beds[13]));':''}
       float windWave = sin(wpos.x*0.62 + wpos.z*0.39 - windClock*1.61);
       float windTip = sin(wpos.x*1.79 - wpos.z*0.91 - windClock*3.36);
       vec3 drift = vec3(0.081*windWave+0.021*windTip,0.003*windTip,0.032*windTip);

@@ -7,7 +7,8 @@ export function wake(scene,color,size=1,y=.048){
   return {ring,life:0}
  })
  let clock=0,n=0,lastX,lastZ
- return (dt,p,moving=true)=>{
+ return (dt,p,moving=true,active=true)=>{
+  if(!active){for(const q of pool){q.life=0;q.ring.visible=false}return}
   if(lastX===undefined||Math.hypot(p.x-lastX,p.z-lastZ)>4)for(const q of pool)q.life=0
   lastX=p.x;lastZ=p.z;clock-=dt
   if(clock<=0){

@@ -297,7 +297,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   else if(!g.grounded&&!g.swim)setButton(jump,'Glide','glide','Hold to glide')
   else setButton(jump,g.swim?'Leap':'Jump','leap',g.swim?'Leap from water':'Jump or hold to glide')
   const planting=!special&&primary?.id==='replant'&&!f.proposal?.stump
-  const msg=g.toastTime>0?g.toast:planting?primary.label:g.greeting?g.greeting.title+' · '+g.greeting.text:''
+  const msg=g.toastTime>0?g.toast:g.skillCue?.until>g.time?g.skillCue.label:planting?primary.label:g.greeting?g.greeting.title+' · '+g.greeting.text:''
   toast.hidden=!msg
   if(msg)text(toast,msg)
   marker(camera,hints||v.step()||f.pin)

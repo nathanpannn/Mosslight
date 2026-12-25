@@ -326,7 +326,9 @@ export function valleyArt(scene,g,hero,halo,party,grains){
    if(key==='market')root.visible&&=v.done(0)
    if(key==='cabin'||key==='stall')root.visible&&=v.steps[key==='cabin'?1:3]===3
    if(i>=0){
-    root.position.set(x,y+.023*Math.sin(time*2+i),z)
+    const outing=g.village.social
+    const arrive=outing.away(i)?Math.min(1,Math.max(.01,(time-outing.current.start)*1.31)):outing.atHome(i)
+    root.position.set(x,y+.023*Math.sin(time*2+i)-1.33*(1-arrive),z)
     root.rotation.y=Math.atan2(g.p.x-x,g.p.z-z)
     if(i===3){
      sophie.visible=v.steps[3]>=5;q.elder.visible=!sophie.visible

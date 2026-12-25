@@ -22,6 +22,7 @@ export function spot(t,x,z,key,name,r=1.4){
  const p=t.v.safe(x,z,r,850)||t.v.safe(x,z,.7,1200)
  return {...(p||{x,z,y:t.g.terrain.floor(x,z)}),key:'field:'+key,name}
 }
+export const visitors=['Moonbeam stag','Silver brush','Snowdrop rabbits','Pearl drake','Mint frog','Ivory owl','Star lanterns']
 const fresh=()=>({time:0,nests:habitats.map(()=>({seen:false,station:false,trust:0,next:0}))})
 const valid=s=>!!s&&sane(s.time)&&listOf(s.nests,habitats.length,p=>!!p&&typeof p.seen==='boolean'&&typeof p.station==='boolean'&&whole(p.trust,3)&&sane(p.next))
 export const wildlife={key:'wildlife',fresh,valid,create(t,s){
@@ -37,7 +38,7 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
   else if(op==='build'&&n.seen&&!n.station&&v.pay({wood:2})){n.station=true;t.notice='Feeder ready. Leave fruit three times to restore this habitat.'}
   else if(op==='feed'&&n.station&&n.trust<3&&s.time>=n.next&&v.pay({fruit:1})){
    n.next=s.time+30;n.trust++;t.skills?.earn('care',4)
-   if(n.trust===3){v.pay(null,{coin:4});t.notice='Habitat restored! A rare visitor has joined the sanctuary.'}
+   if(n.trust===3){v.pay(null,{coin:4});t.notice='Habitat restored! Look for '+visitors[i]+'.'}
    else t.notice='You left a treat. Come back in 30 seconds of play.'
   }else return false
   t.save();return true
@@ -53,7 +54,7 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
   const intro=card('Sanctuary   ·   '+count()+' / 7 restored','Visit a habitat, then use Interact near its sign. Observe an animal, build a feeder and earn trust. Change time or rain in Settings to find shy animals.')
   return intro+habitats.map(([name,,,hint],k)=>{
    const n=s.nests[k],wait=Math.max(0,Math.ceil(n.next-s.time)),local=detail&&k===i
-   return card(name+'   ·   '+(active(k)?'Active':'Resting'),hint+' '+(n.trust===3?'Rare visitor unlocked.':n.station?'Trust '+n.trust+' / 3':n.seen?'Observed.':''),
+   return card(name+'   ·   '+(active(k)?'Active':'Resting'),hint+' '+(n.trust===3?'Look for '+visitors[k]+'.':n.station?'Trust '+n.trust+' / 3':n.seen?'Observed.':''),
     row(local?(!n.seen?btn('look:'+k,'Observe',!active(k)):!n.station?primary('build:'+k,'Build feeder · 2 wood',g.farm.wood<2):n.trust<3?primary('feed:'+k,wait?'Return in '+wait+'s':'Leave 1 fruit',wait||!v.count('fruit')):''):'',button('guardian:pin:wild'+k,'Walk'),btn('go:'+k,'Visit habitat')))
   }).filter((_,k)=>!detail||k===i).join('')+(detail?btn('all','All habitats'):'')
  }

@@ -88,6 +88,8 @@ export function makeValley(g,store){
   if(v.zone==='dwelling')return g.village.dwelling.near()
   if(v.zone==='loft')return pos.z< -1.42?{key:'read',name:'Read the tree’s story',x:0,z:-3}:null
   if(v.zone==='village')return g.village.near()
+  if(v.zone==='castle'&&g.village?.social?.hearth()&&g.village.s.social.shared!==g.village.social.current.round)
+   return {...points.calcifer,key:'field:social:meet',name:'Share hearth supper'}
   if(g.inside||v.flight||g.free||g.rest||g.farm.placing)return
   let win,rank=Infinity
   const p=v.zone?pos:g.p,priority=goal()

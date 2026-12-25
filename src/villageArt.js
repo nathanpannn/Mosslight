@@ -431,7 +431,9 @@ export function villageWorld(g,halo,grains){
    o.material=tall&&covers(l.x,l.z,3.06,s.plots[i].trim?.[0]==='3'?6.1:4.95)?veil:solid
   }
   for(const r of t.residents){
-   const trip=t.neighbours.at(r.id)
+   const trip=t.neighbours.at(r.id),fade=t.social.atHome(r.id)
+   r.root.visible=fade>0
+   r.root.scale.setScalar(Math.max(.01,fade))
    r.position.set(trip.x,.037+(trip.moving?.076:.013)*Math.abs(sin(n*(trip.moving?7:2)+r.id)),trip.z)
    const facing=trip.moving?trip.yaw:distance(r.position,v.pos)<3?Math.atan2(v.pos.x-trip.x,v.pos.z-trip.z):cos(n*.45+r.id)*.63
    const gap=facing-r.root.rotation.y

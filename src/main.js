@@ -132,6 +132,11 @@ export function boot(qa=false){
  const satchel=makeSatchel(g,hero,presence)
  const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
  const ui=makeHud(hud,g),lens=makeLens(renderer,camera,sky,tex)
+ g.treePhoto=()=>{
+  simulate(0);draw()
+  const link=document.createElement('a');link.download='Mosslight - Heart Tree.jpg'
+  link.href=stage.toDataURL('image/jpeg',.96);link.click()
+ }
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
  let painted='',width=innerWidth,height=innerHeight

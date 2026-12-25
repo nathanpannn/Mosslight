@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {valleyGuide,validTrail} from './valleyGuide.js'
+import {rod} from './villageArt.js'
 import {assembly} from './magic.js'
 import {villageOrigin} from './villageMap.js'
 import {distance,falls,rng} from './land.js'
@@ -43,20 +44,36 @@ export const guardian={key:'guardian',fresh,valid,create(t,s){
   if(op==='seal')seal(+a)
   if(op==='tree'&&t.enter()){v.pos.set(0,0,-5);t.route.arrived();close();return}
   if(op==='bloom'&&blossom()){close();return}
+  if(s.bloom&&(op==='view'||op==='postcard')){
+   if(v.zone!=='village'&&!t.enter())return
+   close();v.pos.set(0,0,-5);t.route.arrived()
+   g.blossomView={start:g.time-(op==='postcard'?3:0)}
+   if(op==='postcard')g.treePhoto?.()
+   return
+  }
   const near=v.zone==='village'&&Math.hypot(v.pos.x,v.pos.z+9)<=6
   return card(s.bloom?'Guardian of the Valley':'Prosperity · '+rank()+' / 7',s.bloom?'The Heart Tree will flower forever. The valley is yours to explore.':ready()?'Claim each seal for eight coins. Bring all seven to the Heart Tree.':'Grow the Heart Tree to Ancient Heart first · '+t.score()+' / 90. Earlier work counts.',
-   s.bloom?'':row(s.seals===127&&near?primary('bloom','Bring the blossom home'):primary('tree','Visit Heart Tree')))+
+   s.bloom?row(primary('view','Watch the blossom'),btn('postcard','Save tree postcard')):row(s.seals===127&&near?primary('bloom','Bring the blossom home'):primary('tree','Visit Heart Tree')))+
    (!ready()?trail.growth(ctx):'')+goals().map(([name,n,max,hint],i)=>card((s.seals&(1<<i)?'✓ ':'')+name+' · '+Math.min(n,max)+' / '+max,hint,
     row(btn('activity:'+i,'Open activity'),s.seals&(1<<i)?'':btn('pin:'+(s.trail==='goal'+i?'':'goal'+i),s.trail==='goal'+i?'Unpin':'Pin goal'),ready()&&!(s.seals&(1<<i))?primary('seal:'+i,'Claim seal',n<max):''))).join('')+help
  }
  function art(scene){
   const crown=new T.Group(),spray=new T.Group(),flowers=new T.Group(),rand=rng(94)
   scene.add(crown,flowers,spray);crown.position.set(villageOrigin.x,villageOrigin.y,villageOrigin.z-9)
-  const a=assembly(new T.MeshStandardMaterial({vertexColors:true,emissive:0xe95398,emissiveIntensity:.46}))
-  a.cylinder(0x834344,0,12,0,1.06,16,1.06)
-  for(let j=0;j<92;j++){
-   const u=j*2.4,r=rand()*12
-   a.add(new T.IcosahedronGeometry(2),j%2?0xffc9dd:0xff81b5,Math.sin(u)*r,26-r*.56+rand()*3,Math.cos(u)*r,4.74,3.24,4.6)
+  const a=assembly(new T.MeshStandardMaterial({vertexColors:true,roughness:.9}))
+  const bloom=[0xf89eb4,0xffd3d1,0xf9bcbe,0xe97b95,0xfac5ab,0xffe3d3]
+  rod(a,0x683d30,[0,4,0],[.4,19,0],1.41,.66)
+  for(let j=0;j<23;j++){
+   const u=j*2.4,r=12-j*.44,x=Math.sin(u)*r,z=Math.cos(u)*r,y=25-r*.61+rand()*2
+   const joint=[x*.55,y-5,z*.42]
+   rod(a,0x81503e,[0,y-10,0],joint,.66,.39)
+   rod(a,0x875342,joint,[x,y,z],.45,.15)
+   for(let k=0;k<17;k++){
+    const v=k*2.41,d=rand()*3.35,xx=x+Math.sin(v)*d,zz=z+Math.cos(v)*d,yy=y+rand()*1.4-d*.49
+    const w=.83+rand()*1.03
+    a.add(new T.DodecahedronGeometry(),k%9?bloom[Math.floor(rand()*6)]:0xa1435e,xx,yy,zz,w,w*.72,w*.87,v,d,.08)
+    for(let l=0;l<3;l++)a.add(new T.IcosahedronGeometry(),bloom[(l+k)%6],xx+Math.cos(l*2.1)*w,yy-.36,zz+Math.sin(l*2.1)*w,.47,.41,.5)
+   }
   }
   crown.add(a.done())
   for(let i=0;i<7;i++){

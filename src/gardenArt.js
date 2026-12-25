@@ -143,7 +143,9 @@ export function makeGardenArt(scene,g,foliage,species){
    scene.remove(m.group);m.bed.geometry.dispose();m.rails.geometry.dispose();models.delete(b)
   }
   const positions=foliage.beds
-  for(let i=0;i<positions.length;i++){
+  const nearby=g.village?.wildlife?.sites.find(q=>Math.hypot(q.x-g.p.x,q.z-g.p.z)<18)
+  positions[13]?.set(nearby?.x??500,nearby?.z??500)
+  for(let i=0;i<13;i++){
    const b=farm.beds[i]||(i===12&&farm.placing?farm.preview:null)
    positions[i].set(b?.x??500,b?.z??500)
   }

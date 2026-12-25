@@ -175,3 +175,13 @@ test('Net timber, safe undo, pantry varieties and private loft survive a reload'
  assert.ok(arrange(g.village,'craft',1,'chair'));assert.ok(h.floor())
  assert.ok(!h.room().layout);assert.equal(load().s.estate.loft.room.layout[1].kind,'chair')
 })
+
+test('Completed castle stories open a supper for two with memories and single payouts',()=>{
+ const {g,s,v,social,load}=start()
+ v.steps[4]=stories[4].length;v.steps[5]=stories[5].length;g.mode=2
+ social.tick();assert.deepEqual(social.current.ids,[4,5]);assert.ok(!social.join())
+ assert.ok(v.go(v.points.calcifer));assert.ok(social.hearth())
+ assert.ok(social.join());assert.ok(!social.join());s.wildlife.time+=101;social.tick()
+ assert.ok(social.join());assert.match(g.village.notice,/crispy/)
+ assert.equal(load().s.social.hearth,2)
+})

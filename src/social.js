@@ -10,32 +10,41 @@ const meetings=[
  ['Market morning',43,73,'Wrap a parcel','cloth'],
  ['Forest picnic',-49,59,'Share lunch','meal'],
  ['Embers after dark',-20,40,'Toast fruit','tea'],
- ['Rain shelter',79,56,'Trade rainy-day stories','herb']
+ ['Rain shelter',79,56,'Trade rainy-day stories','herb'],
+ ['Hearth supper',-8,-5,'Toast a marshmallow','meal']
 ]
-const fresh=()=>({shared:-1,visits:0,bonds:Array(16).fill(0)})
-const valid=s=>!!s&&(s.shared===-1||whole(s.shared,1e9))&&whole(s.visits)&&listOf(s.bonds,16,n=>whole(n,5))
+const fresh=()=>({shared:-1,visits:0,hearth:0,memory:Array(17).fill(0),bonds:Array(16).fill(0)})
+const valid=s=>!!s&&(s.shared===-1||whole(s.shared,1e9))&&whole(s.visits)&&(s.hearth===undefined||whole(s.hearth,5))&&(s.memory===undefined||listOf(s.memory,17,n=>whole(n,7)))&&listOf(s.bonds,16,n=>whole(n,5))
 export const social={key:'social',fresh,valid,create(t,s){
  const {g,v}=t
- const sites=meetings.map(([name,x,z],i)=>spot(t,x,z,'social:meet',name,2.55))
+ s.memory??=Array(17).fill(0);s.hearth??=0
+ const departed=new Map()
+ const away=j=>!!current?.ids.includes(j)
+ const atHome=j=>away(j)?0:Math.min(1,Math.max(0,(g.time-(departed.get(j)??-5))*1.31))
+ const fireside=()=>g.mode===2&&v.done(4)&&v.done(5)
+ const level=k=>k===16?s.hearth:s.bonds[k]
+ const recall=['Remember chasing that last ripple?','That pressed flower is still in my book.','I kept the ribbon from our parcel.','We should bring that picnic blanket again.','The smoke smelled of apples.','I still hear the rain on that roof.','That last marshmallow did get a little crispy.']
+ const sites=meetings.map(([name,x,z],i)=>i===6?v.points.castleGate:spot(t,x,z,'social:meet',name,2.55))
  const round=()=>Math.floor(t.s.wildlife.time/100)-(t.guardian?.grace('friends')?1:0)
  let current=null,last=-1
  function tick(){
-  const now=round(),i=g.rain>.22?5:g.mode===2?4:now%4
-  const available=[0,1,2,3].filter(j=>v.done(j))
+  const now=round(),i=fireside()?6:g.rain>.22?5:g.mode===2?4:now%4
+  const available=i===6?[4,5]:[0,1,2,3].filter(j=>v.done(j))
   const code=now*100+i*10+available.length
   if(last!==code){
    if(current&&distance(g.p,current.at)<6&&!v.zone&&now===current.round)return
    last=code
    if(current)for(const j of current.ids){
     const q=v.points[v.peopleKeys[j]]
+    departed.set(j,g.time)
     Object.assign(q,{x:q.home.x,y:q.home.y,z:q.home.z,outing:false})
    }
    current=null
    if(!available.length)return
    const j=now%available.length,k=(j+1+Math.floor(now/available.length)%Math.max(1,available.length-1))%available.length
    const ids=[...new Set([available[j],available[k]])].sort((a,b)=>a-b)
-   const pair=ids[0]*4+ids.at(-1)
-   current={round:now,ids,pair,i,at:sites[i],names:ids.map(n=>people[n].name).join(' & ')}
+   const pair=i===6?16:ids[0]*4+ids.at(-1)
+   current={round:now,start:g.time,ids,pair,i,at:sites[i],names:ids.map(n=>people[n].name).join(' & ')}
    if(!g.inside&&!v.zone)g.message(current.names+' invited you · Living world → Friends',4)
   }
   if(!current)return
@@ -43,28 +52,38 @@ export const social={key:'social',fresh,valid,create(t,s){
   ids.forEach((j,k)=>{
    const q=v.points[v.peopleKeys[j]],a=t.s.wildlife.time*.52+k*Math.PI
    const x=at.x+(k?1.21:-1.21)+Math.cos(a)*.31,z=at.z+Math.sin(a)*.54
-   q.outing=true;q.x=x;q.z=z;q.y=g.terrain.floor(x,z)
+   q.outing=true
+   if(current.i===6){
+    if(j===5){q.x=-5.95;q.z=-4.1;q.y=0}
+   }else{q.x=x;q.z=z;q.y=g.terrain.floor(x,z)}
   })
  }
- const outside=()=>current&&closest(g,[current.at],3.8)
+ const outside=()=>current&&current.i!==6&&closest(g,[current.at],3.8)
+ const hearth=()=>current?.i===6&&v.zone==='castle'&&distance(v.pos,v.points.calcifer)<3.84
+ const together=()=>current?.i===6?hearth():!v.zone&&outside()
  function join(){
-  if(v.zone||g.inside||!outside()||s.shared===round()||current.round!==round())return false
+  if(g.inside||!together()||s.shared===round()||current.round!==round())return false
   const {pair,i,names}=current
-  s.shared=round();s.bonds[pair]=Math.min(5,s.bonds[pair]+1);s.visits=Math.min(999999,s.visits+1)
-  v.pay(null,{[meetings[i][4]]:1,coin:s.bonds[pair]===5?3:1})
-  t.notice=names+' left you a keepsake and '+(s.bonds[pair]===5?'three coins.':'a coin.')
+  s.shared=round()
+  const lastMeeting=s.memory[pair]
+  if(pair===16)s.hearth=Math.min(5,s.hearth+1)
+  else s.bonds[pair]=Math.min(5,s.bonds[pair]+1)
+  s.memory[pair]=i+1
+  s.visits=Math.min(999999,s.visits+1)
+  v.pay(null,{[meetings[i][4]]:1,coin:level(pair)===5?3:1})
+  t.notice=names+' left you a keepsake and '+(level(pair)===5?'three coins.':'a coin.')+(level(pair)>=2&&lastMeeting?' “'+recall[lastMeeting-1]+'”':'')
   g.cheer=1.4;t.skills?.earn(i===0?'fishing':'exploration',5);t.save();return true
  }
  function page({row,card,primary,btn,visit,button},op){
   tick()
-  if(!current)return card('Meet the neighbours','Finish a story for Chihiro, No-Face, Haku or Sophie. They will invite you out to fish, shop or share a meal.')
-  if(op==='go'&&visit(current.at))return
+  if(!current)return card('Meet the neighbours','Finish a story for Chihiro, No-Face, Haku or Sophie. Finish both castle stories for evening suppers. They will invite you out to fish, shop or share a meal.')
+  if(op==='go'&&visit(current.i===6?v.points.calcifer:current.at))return
   if(op==='join')join()
   const {names,i,pair}=current,ready=s.shared!==round()
-  return card(meetings[i][0]+' with '+names,'Together '+s.bonds[pair]+' / 5 · '+s.visits+' outings. Next · '+meetings[g.rain>.22?5:g.mode===2?4:(round()+1)%4][0]+' in '+(t.guardian.grace('friends')||Math.ceil(100-t.s.wildlife.time%100))+'s. '+(ready?'Visit the gathering to take part.':'You joined this gathering. Another invitation arrives soon.'),
-   row(outside()&&!v.zone?primary('join',meetings[i][3],!ready):button('guardian:pin:friends','Walk')+primary('go','Join friends')))+
+  return card(meetings[i][0]+' with '+names,(i===6?'Meet at the hearth inside the castle. ':'')+'Together '+level(pair)+' / 5 · '+s.visits+' outings. Next · '+meetings[fireside()?6:g.rain>.22?5:g.mode===2?4:(round()+1)%4][0]+' in '+(t.guardian.grace('friends')||Math.ceil(100-t.s.wildlife.time%100))+'s. '+(ready?'Visit the gathering to take part.':'You joined this gathering. Another invitation arrives soon.'),
+   row(together()?primary('join',meetings[i][3],!ready):button('guardian:pin:friends','Walk')+primary('go','Join friends')))+
    card('Around the valley','Plans change every 100 seconds of play. Look for the campfire after dark or a shared canopy in the rain. Close friends leave extra coins.')+
-   s.bonds.map((n,j)=>n?card([...new Set([people[Math.floor(j/4)].name,people[j%4].name])].join(' & '),'♥'.repeat(n)):'').join('')
+   [...s.bonds,s.hearth].map((n,j)=>n?card(j===16?'Calcifer & Howl':[...new Set([people[Math.floor(j/4)].name,people[j%4].name])].join(' & '),'♥'.repeat(n)+(n>=2&&s.memory[j]?' “'+recall[s.memory[j]-1]+'”':'')):'').join('')
  }
  function art(scene){
   const root=new T.Group();scene.add(root)
@@ -91,7 +110,7 @@ export const social={key:'social',fresh,valid,create(t,s){
    a.ball(0xffffff,0,0,0,.33,.092,.25);a.box(0xffffff,.14,-.22,.17,.16,.47,.095)
    const o=a.done();root.add(o);return o})
   return ()=>{
-   root.visible=!!current&&distance(g.p,current.at)<55
+   root.visible=!!current&&current.i!==6&&distance(g.p,current.at)<55
    if(!root.visible)return
    const {at,i,ids}=current
    root.position.copy(at);props.forEach((p,j)=>p.visible=j===i)
@@ -106,5 +125,5 @@ export const social={key:'social',fresh,valid,create(t,s){
    })
   }
  }
- return {id:'social',label:'Friends',page,tick,art,join,outside,get current(){return current}}
+ return {id:'social',label:'Friends',page,tick,art,join,outside,hearth,away,atHome,get current(){return current}}
 }}

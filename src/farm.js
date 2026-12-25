@@ -228,9 +228,10 @@ export function makeFarm(g,store,burst=()=>{}){
    b.water=true;announce('Watered   ·   Growing twice as fast',b)
   }else if(id==='pick'){
    g.village?.skills?.earn('farming',5)
-   if(g.village?.skills?.master('farming'))f.seeds[(b.crop+1)%3]=Math.min(99999,f.seeds[(b.crop+1)%3]+2)
+   const other=(b.crop+1)%3,bonus=g.village?.skills?.master('farming')?Math.min(2,99999-f.seeds[other]):0
+   if(bonus>0)f.seeds[other]+=bonus
    f.fruit[b.crop]+=3;f.seeds[b.crop]++;f.picked=true;f.chosen=b.crop;highlight(6+b.crop)
-   announce('+3 '+crops[b.crop].fruit.toLowerCase()+'   ·   +1 seed',b)
+   announce('+3 '+crops[b.crop].fruit.toLowerCase()+'   ·   +1 seed'+(bonus>0?'   ·   +'+bonus+' '+crops[other].name+' seeds':''),b)
    b.crop=-1;b.age=0;b.water=false
    if(f.pin===b)f.pin=null
   }else if(id==='unfence'){

@@ -18,8 +18,9 @@ export const skills={key:'skills',fresh,valid,create(t,s){
  let walk=0
  function earn(k,n){
   if(!Object.hasOwn(trades,k)||!whole(n,200)||!n||master(k))return false
-  const before=level(k)
+  const before=level(k),old=s[k]
   s[k]=Math.min(190,s[k]+n)
+  g.skillCue={until:g.time+2.2,label:trades[k][0]+'  +'+(s[k]-old)+' XP  ·  '+(master(k)?'Mastered':s[k]%10+' / 10')}
   if(level(k)>before){
    const milestones=Math.floor(level(k)/5)-Math.floor(before/5)
    if(milestones>0)v.pay(null,{coin:3*milestones})
@@ -39,7 +40,7 @@ export const skills={key:'skills',fresh,valid,create(t,s){
   }
   return card('Level total · '+total()+' / 140','Practice any skill. Every five levels earns three coins. Reach level 20 to unlock its specialty.')+
    Object.entries(trades).map(([k,[name,hint,prize]])=>card(name+' · '+level(k)+' / 20',
-    (master(k)?'Mastered. ':hint+' · '+(s[k]%10)+' / 10 XP. ')+prize+'.',
+    (master(k)?'Mastered. ':hint+' · '+(s[k]%10)+' / 10 XP · '+(Math.ceil((level(k)+1)/5)*5*10-10-s[k])+' XP to level '+(Math.ceil((level(k)+1)/5)*5)+'. ')+prize+'.',
     k==='cooking'&&master(k)?btn('soup','Star soup · 1 herb + 1 star',!v.count('herb')||!v.count('star')):'')).join('')
  }
  return {id:'skills',label:'Skills',earn,level,master,total,tick,page}
