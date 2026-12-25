@@ -1,3 +1,4 @@
+import {inClearing} from './villageMap.js'
 import * as T from 'three';
 
 const TAU = Math.PI * 2, { sin, cos, sqrt, max, min } = Math;
@@ -678,7 +679,7 @@ function hedges(scene,t,m,trees){
     for(let i=0;i<n;i++){
       const q=(i/(n-1)-.5)*len;
       const u=x+cos(heading)*q+r()*.72-.36,v=z+sin(heading)*q+r()*.72-.36;
-      if(Math.hypot(u,v-48)<10||t.wet(u,v)||t.path(u,v)>.035||t.slope(u,v)>.89)continue;
+      if(inClearing(u,v)||Math.hypot(u,v-48)<10||t.wet(u,v)||t.path(u,v)>.035||t.slope(u,v)>.89)continue;
       if(t.shore&&t.shore(u,v)<1)continue;
       if(t.deck&&t.deck(u,v)>-99)continue;
       let f=size*(.57+.67*r())*(1-.55*Math.abs(i/(n-1)-.5));
@@ -781,7 +782,7 @@ function meadowTiles(scene,t,m) {
     const n=22;
     for(let id=0;id<n*n;id++){
       const x=x0+((id%n)+r())*tileSize/n,z=z0+(Math.floor(id/n)+r())*tileSize/n;
-      if(x*x+z*z>159*159||t.wet(x,z)||Math.hypot(x+10,z+112)<6.8)continue;
+      if(inClearing(x,z)||x*x+z*z>159*159||t.wet(x,z)||Math.hypot(x+10,z+112)<6.8)continue;
       const trail=t.path(x,z);
       if(trail>.04&&trail<.41&&edge()<.62&&(!t.shore||t.shore(x,z)>1.4)&&(!t.deck||t.deck(x,z)<-99)){
         const colour=c.setRGB(.95+edge()*.31,.81+edge()*.23,.61);
@@ -879,7 +880,7 @@ function meadowTiles(scene,t,m) {
 }
 
 export function makeFoliage(scene,terrain){
-  const m=materials(scene.userData.autumn||{value:0},scene.userData.calendar),trees=orchard(scene,terrain,m),cover=meadowTiles(scene,terrain,m);
+  const m=materials(scene.userData.autumn||{value:0},scene.userData.calendar),trees=orchard(scene,terrain.original||terrain,m),cover=meadowTiles(scene,terrain,m);
   const undergrowth=hedges(scene,terrain,m,trees);
   const update=(dt,time,playerPos)=>{
     m.foot.value.set(playerPos.x,playerPos.z);m.time.value=time;cover(playerPos);undergrowth(playerPos);

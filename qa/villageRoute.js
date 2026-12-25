@@ -1,7 +1,14 @@
 import {stories} from '../src/stories.js'
 import {exportSave,parseSave} from '../src/saveFile.js'
-export async function villageRoute({g,click,key,snap,check}){
+export async function villageRoute({g,click,key,snap,check,hold}){
  const t=g.village,v=g.valley,act=id=>click('[data-act="town/'+id+'"]')
+ await snap()
+ click('#ml-map');await snap();click('[data-do="go:7"]')
+ check('Choose village trail without a warp',t.tracking&&!v.zone&&g.journal.destination()?.name==='Woodland Village')
+ v.land(-13,93);g.aim=Math.PI;hold(45,true);await snap()
+ check('Walk under the arch with the stick',v.zone==='village'&&g.p.z>99&&!g.panel&&!t.tracking&&g.farm.wood===12)
+ g.aim=0;hold(55,true);await snap()
+ check('Walk out without a menu',!v.zone&&g.p.z<99)
  key('U');click('[data-act="village"]')
  check('Village plan',v.zone==='village'&&document.querySelectorAll('.v-map button').length===35)
  act('plot:16');act('build:16:home');await snap()

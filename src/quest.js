@@ -1,3 +1,4 @@
+import {gate} from './villageMap.js'
 import {beacons,distance,destinations} from './land.js'
 import {atPorch} from './home.js'
 
@@ -104,6 +105,7 @@ export function makeJournal(g,store,party){
   if(task==='fruit')return ['Tab','Growing berries · '+f.seconds(target)+'s','Wait or explore. Choose Inventory or Barber from Actions.',10]
  }
  function guidance(){
+  if(!g.inside&&g.village?.tracking&&j.override)return {title:gate.name,tip:'Follow the paw prints to the south gate',target:gate}
   const k=j.current?.[0],a=g.home.game
   let [title,tip,target]=[j.current?.[1]||'The valley is awake','All chapters complete',null]
   if(!g.inside&&(a.state==='seek'||a.state==='count'))return {title:'Ready or not',tip:'Return via the front door',target:{x:73,z:29.6}}
@@ -166,6 +168,7 @@ export function makeJournal(g,store,party){
   return {title,tip,target}
  }
  function destination(){
+  if(!g.inside&&g.village?.tracking&&j.override)return gate
   if(g.inside||g.farm?.pin)return guidance().target
   if(j.override&&g.marker>=0){
    if(g.marker===5&&!g.found&&!g.nearGiant&&g.p.y<55){

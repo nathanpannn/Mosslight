@@ -230,6 +230,7 @@ export function makeValleyUI(g){
   }
   if(g.panel||g.farm.placing||g.home.game.state==='count')return false
   if(v.zone==='village'){
+   if(code==='Space')return false
    if(code==='KeyU')open('town')
    if(code==='KeyE'&&v.near())open('town',v.near().key)
    if(code==='Tab'||code==='Escape')v.leave()

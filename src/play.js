@@ -33,6 +33,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  function eyeHeight(o){return o.base+o.h}
  function overlap(a,b,r){return (a.x-b.x)**2+(a.z-b.z)**2<r*r}
  function touching(pos,r,exclude=null){
+  if(g.village?.route.solid(pos.x,pos.z))return true
   for(let a of obstacles)if(!a.felled&&a!==exclude&&pos.y<eyeHeight(a)-.045&&overlap(pos,a,r+a.r))return true
   return false
  }
@@ -120,6 +121,14 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   return true
  }
  function select(i){
+  if(g.village){
+   g.village.tracking=i===7
+   if(i===7){
+    g.farm.pin=null;g.journal.override=true;g.marker=-1;g.panel=''
+    message('Follow the paw prints south to Woodland Village',3)
+    return
+   }
+  }
   if(g.farm)g.farm.pin=null
   if(g.journal)g.journal.override=i>=0&&!(i===5?g.found:g.activated.has(i))
   if(i<0){warp(-1);return}
@@ -218,7 +227,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(key==='KeyK'&&g.journal){g.panel=g.panel==='journal'?'':'journal';keys.clear();return}
   if(g.panel==='journal'&&(key==='Enter'||key==='KeyE')){
    if(g.farm?.pin)g.farm.pin=null
-   else if(g.journal.override)g.journal.override=false
+   else if(g.journal.override){g.journal.override=false;if(g.village)g.village.tracking=false}
    else g.journal.toggle()
    g.panel='';keys.clear();return
   }
@@ -233,9 +242,9 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    keys.clear();return
   }
   if(g.panel==='map'){
-   if(/^Digit[0-6]$/.test(key))select(+key.at(-1)-1)
-   if(key==='ArrowUp'||key==='KeyW')g.focus=(g.focus+6)%7
-   if(key==='ArrowDown'||key==='KeyS')g.focus=(g.focus+1)%7
+   if(/^Digit[0-7]$/.test(key))select(key==='Digit7'?7:+key.at(-1)-1)
+   if(key==='ArrowUp'||key==='KeyW')g.focus=(g.focus+7)%8
+   if(key==='ArrowDown'||key==='KeyS')g.focus=(g.focus+1)%8
    if(key==='Enter')select(g.focus===6?-1:g.focus)
    return
   }
@@ -326,7 +335,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
     dxStep*=fraction;dzStep*=fraction
    }
   }
-  p.x+=dxStep;p.z+=dzStep;resolve(lastX,lastZ)
+  p.x+=dxStep;p.z+=dzStep;g.village?.route.collide(lastX,lastZ);resolve(lastX,lastZ)
   let ground=floorAt(p.x,p.z,lastY)
   let water=ground<-.53
   if(water)ground=-.57
@@ -362,6 +371,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    else if(p.z>77)g.title='Hilltop Glades'
   }
   if(distance(nest,p)<54)g.title=distance(nest,p)<18?'Dreaming Peak':'Acorn Pass'
+  g.village?.route.walk()
   search()
  }
  return Object.assign(g,{actions,attack,tick,look,warp,select,press,search,restore,action,save,progress,touching,message})

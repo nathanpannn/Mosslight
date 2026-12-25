@@ -84,7 +84,7 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
  const f=g.farm,v=g.valley
  if(location.pathname==='/village'){
   try{
-   await villageRoute({g,click,key,snap,check})
+   await villageRoute({g,click,key,snap,check,hold})
    report.textContent='PASS · '+count+' village checks'
   }catch(e){report.textContent='FAIL · '+e.message;console.error(e.stack)}
   return

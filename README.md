@@ -10,7 +10,9 @@ Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware accelerat
 
 ## Woodland Village
 
-Step outdoors and open **Stories** on a phone or press **U** on desktop. Choose **Visit Woodland Village**. Select a green + to spend your starter timber on a cottage or wild garden. Blue tiles take bridges. The central path and crossing always stay open. Visit a project or select it on the plan to move, recolour, upgrade or dismantle it. Move residents out before dismantling their homes.
+Walk south from Sunbell Meadow and follow the lanterns through the Woodland Village arch. Tap the map on a phone or press **M** on desktop and choose **7 · Woodland Village** for a paw-print trail. You can walk in and out anywhere on the perimeter. **Stories → Visit Woodland Village** is still available for fast travel.
+
+Select a green + on the village plan to spend your starter timber on a cottage or wild garden. Blue tiles take bridges. The central path and crossing always stay open. Visit a project or select it on the plan to move, recolour, upgrade or dismantle it. Move residents out before dismantling their homes. Older farms in the new clearing move to nearby free soil. Displaced fence sections and loose building items go back into your inventory.
 
 While in the village, tap **Village** or press **U** for the plan. Walk up to a project, resident or discovery and tap **Visit** or press **E**. Use **Exit** or **Tab** to go back. Village days last two minutes of active play. Menus pause the clock. Crops and celebrations wait for you between sessions.
 

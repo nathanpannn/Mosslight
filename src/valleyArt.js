@@ -298,9 +298,23 @@ export function valleyArt(scene,g,hero,halo,party){
  const obj=new T.Object3D()
  const wild=fieldLife(g,scene,halo)
  let started=0,festivalNo=-1
- function update(){
+ let village
+ function update(dt,camera){
   wild()
   const time=g.time
+  if(!village){
+   village=villageWorld(g,halo)
+   scene.add(village.world)
+  }
+  village.world.visible=distance(g.p,village.world.position)<147
+  if(village.world.visible)village.update(dt,camera)
+  const pose=g.village.pose,u=pose?(time-pose.at)/2:1
+  const anim=v.zone==='village'&&u<1&&g.speed<.1
+  hero.root.rotation.x=anim&&pose.a==='bow'?Math.sin(Math.PI*u)*.61:0
+  if(anim&&pose.a==='dance'){
+   hero.root.rotation.y=g.heading+u*4*Math.PI
+   hero.root.position.y+=.33*Math.abs(Math.sin(u*Math.PI*4))
+  }
   for(const q of Object.values(v.points)){
    if(q.area||!q.root)continue
    const {root,key,x,y,z}=q,i=v.peopleKeys.indexOf(key)
@@ -358,18 +372,13 @@ export function valleyArt(scene,g,hero,halo,party){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='loft'||zone==='village'||g.village.forest.room()){
-   const place=worlds[zone]??=zone==='village'?villageWorld(g,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
+  if(zone==='loft'||g.village.forest.room()){
+   const place=worlds[zone]??=zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(1);hero.root.position.copy(v.pos)
-   hero.root.position.y=zone==='village'&&Math.abs(v.pos.z-7)<1.68&&Math.abs(v.pos.x)>2?.29:.04
-   const pose=g.village.pose,u=pose?(time-pose.at)/2:1
-   const anim=zone==='village'&&u<1&&g.speed<.1
-   hero.root.rotation.x=anim&&pose.a==='bow'?Math.sin(Math.PI*u)*.61:0
-   hero.root.rotation.y=g.heading+(anim&&pose.a==='dance'?u*4*Math.PI:0)
-   if(anim&&pose.a==='dance')hero.root.position.y+=.33*Math.abs(Math.sin(u*Math.PI*4))
-   g.vy=0;hero.update(dt,g);wear()
+   hero.root.position.y=.04
+   hero.root.rotation.set(0,g.heading,0);g.vy=0;hero.update(dt,g);wear()
    place.update(dt,camera);party.local(dt,camera,true);return
   }
   if(!worlds[zone]){

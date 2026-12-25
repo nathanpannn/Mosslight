@@ -1,4 +1,5 @@
 import {V, distance, destinations, clamp} from '../src/land.js'
+import {gate} from '../src/villageMap.js'
 import {choices} from '../src/actions.js'
 import {makePanels, valleyArt} from './panels.js'
 import {areas} from '../src/stories.js'
@@ -94,17 +95,18 @@ function compass(canvas,g){
   p.fillStyle='#75957b';p.fillRect(-96,-96,192,192)
   p.drawImage(valleyArt(g),(-160-g.p.x)*factor,(-160-g.p.z)*factor,320*factor,320*factor)
   p.lineWidth=4;p.strokeStyle='#183e36'
-  for(const [i,q] of destinations.entries()){
+  for(const [i,q] of [...destinations,gate].entries()){
+   const tracked=q===gate?g.village?.tracking:i===g.marker
    let x=(q.x-g.p.x)*factor,y=(q.z-g.p.z)*factor
    const r=Math.hypot(x,y)
    if(r>80){
-    if(i!==g.marker)continue
+    if(!tracked)continue
     x*=78/r;y*=78/r
    }
    if(r<15)continue
    p.fillStyle=(i===5?g.found:g.activated.has(i))?'#86f3b3':'#ffdd78'
    p.beginPath();p.moveTo(x,y-10);p.lineTo(x+9,y);p.lineTo(x,y+10);p.lineTo(x-9,y);p.closePath();p.stroke();p.fill()
-   if(i===g.marker){p.strokeStyle='#fffbea';p.lineWidth=2;p.beginPath();p.arc(x,y,14,0,Math.PI*2);p.stroke();p.lineWidth=4;p.strokeStyle='#183e36'}
+   if(tracked){p.strokeStyle='#fffbea';p.lineWidth=2;p.beginPath();p.arc(x,y,14,0,Math.PI*2);p.stroke();p.lineWidth=4;p.strokeStyle='#183e36'}
   }
   p.rotate(g.aim)
   p.fillStyle='#fffbd785';p.beginPath();p.moveTo(0,0);p.arc(0,0,68,-2.25,-.89);p.fill()

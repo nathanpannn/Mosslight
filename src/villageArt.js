@@ -2,6 +2,7 @@ import * as T from 'three'
 import {assembly} from './magic.js'
 import {figure} from './visitors.js'
 import {rng,distance} from './land.js'
+import {villageOrigin,villageLane} from './villageMap.js'
 import {lots} from './lots.js'
 const {sin,cos,PI}=Math
 export const wood=0x884126,grain=0xdf9b50,cream=0xffe4a0,ink=0x402e31,fern=0x4b893e,gold=0xffc545
@@ -127,51 +128,60 @@ function heart(){
  return a.done()
 }
 
+// All village meshes live in the field scene so approaching from any direction
+// uses the same sunlight, weather, camera, terrain and reflections as the valley.
 export function villageWorld(g,halo){
- const t=g.village,{s,v}=t,world=new T.Scene(),rand=rng(551)
- const light=new T.DirectionalLight(0xffebbb,2.62)
- light.position.set(-14,28,11);light.castShadow=true
- Object.assign(light.shadow.camera,{left:-36,right:36,top:34,bottom:-34,near:.3,far:98})
- light.shadow.camera.updateProjectionMatrix()
- light.shadow.mapSize.set(1024,1024);light.shadow.normalBias=.036
- const sky=new T.HemisphereLight(0xfffbdf,0x8fa5ac,1.62)
- world.add(light,sky);world.background=new T.Color(0xffdfac)
- world.fog=new T.Fog(0xffe6bb,25,68)
+ const t=g.village,{s,v}=t,world=new T.Group(),rand=rng(551)
+ world.name='Woodland Village';world.position.copy(villageOrigin)
  const add=(o,x=0,y=0,z=0)=>{world.add(o);o.position.set(x,y,z);return o}
- const banks=assembly(),leaves=assembly(),flowers=assembly()
- for(let j=0;j<148;j++){
-  const a=j*2.4,x=cos(a)*(31+rand()*11),z=sin(a)*(23+rand()*12)
-  if(Math.abs(x)<27&&Math.abs(z)<20||Math.abs(z-7)<2)continue
-  const h=3.51+rand()*5
-  rod(banks,wood,[x,0,z],[x,h,z],.52,.23)
-  for(let k=0;k<3;k++)bud(leaves,k%2?0xf7c650:0xa5c758,x+rand()*2-1,h-k*.61,z+rand()*2-1,2.451,2.22,2.45)
+ const banks=assembly()
+ for(const sign of [-1,1]){
+  banks.cylinder(wood,sign*3.35,2.75,-18.7,.203,5.6,.203)
+  banks.cylinder(grain,sign*3.35,.4,-18.7,.353,.77,.353)
+  banks.ball(cream,sign*2.82,4.1,-18.7,.36,.48,.36)
+  banks.cylinder(wood,sign*2.82,4.54,-18.7,.13,.57,.13)
  }
- for(let j=0;j<1070;j++){
-  const x=rand()*54-27,z=rand()*40-20
-  if(Math.abs(x)<1.54||Math.abs(z-7)<1.95)continue
-  bud(flowers,j%3?0x9ccd3d:0x558435,x,.07,z,.243,.15+rand()*.22,.19)
-  if(j%3===0)bud(flowers,j%2?cream:0xff9f74,x,.32,z,.128)
+ banks.box(wood,0,4.97,-18.7,8.31,.3,.52)
+ banks.box(0x336750,0,5.28,-18.7,8.62,.33,1.19)
+ banks.box(grain,0,4.34,-18.7,4.92,1.12,.26)
+ const canvas=document.createElement('canvas')
+ canvas.width=768;canvas.height=156
+ const pen=canvas.getContext('2d')
+ pen.fillStyle='#264538';pen.fillRect(0,0,768,156)
+ pen.strokeStyle='#ffe1a2';pen.lineWidth=4;pen.strokeRect(10,10,748,136)
+ pen.font='bold 69px Georgia';pen.textAlign='center';pen.fillStyle='#fff0ce'
+ pen.fillText('Woodland Village',384,99)
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ const board=new T.Mesh(new T.PlaneGeometry(4.8,1),new T.MeshBasicMaterial({map}))
+ for(const sign of [-1,1]){
+  const o=add(board.clone(),0,4.34,-18.7+sign*.143)
+  o.rotation.y=sign<0?PI:0
+ }
+ for(let z=62;z<96;z+=10){
+  for(const side of [-1,1]){
+   const x=villageLane(z)+side*2.94,u=x-villageOrigin.x,w=z-villageOrigin.z,y=g.terrain.floor(x,z)-villageOrigin.y
+   banks.cylinder(wood,u,y+1.38,w,.09,2.76,.09)
+   banks.box(wood,u,y+2.73,w,.97,.101,.16)
+   banks.ball(0xffbb53,u-side*.322,y+2.31,w,.201,.328,.201)
+  }
  }
  for(let j=0;j<136;j++){
-  const x=rand()*62-31
+  const x=rand()*51.4-25.7
+  if(Math.abs(x)<1.45||Math.abs(x-7*Math.round(x/7))<1.41)continue
   for(const k of [-1,1])bud(banks,j%3?0x778671:0xaeb48a,x,-.213,7+k*1.63,.694,.38,.448)
  }
- const ground=assembly()
- ground.box(0xffffff,0,-.534,-18.37,120,1,47.45);ground.box(0xffffff,0,-.534,27.3,120,1,37.45)
- for(let j=-17;j<=18;j++)banks.box(0xe4bf7b,0,.002,j,2.54,.075,.985,0,.032*sin(j))
+ for(let j=-18;j<=18;j++)banks.box(0xe4bf7b,0,.002,j,2.54,.075,.985,0,.032*sin(j))
  for(const l of lots)if(!l.green&&!l.stream){
   for(const sign of [-1,1]){
    banks.cylinder(wood,l.x+sign*2.48,.206,l.z+2.32,.074,.51,.074)
    bud(banks,cream,l.x+sign*2.48,.495,l.z+2.32,.115)
   }
  }
- const lawn=add(ground.done()),canopy=add(leaves.done())
- lawn.castShadow=false;lawn.material=lawn.material.clone();canopy.material=canopy.material.clone()
- add(banks.done());const field=add(flowers.done());field.castShadow=false
- const water=new T.Mesh(new T.PlaneGeometry(110,3.45),new T.MeshStandardMaterial({color:0x3cabba,roughness:.21}))
+ add(banks.done())
+ const water=new T.Mesh(new T.PlaneGeometry(54,3.6),new T.MeshStandardMaterial({color:0x3cabba,roughness:.21}))
  water.rotation.x=-PI*.5;add(water,0,-.124,7)
  const riffle=assembly()
- for(let i=0;i<156;i++)riffle.box(i%3?0xa6e4de:0x6dd6d9,rand()*65-32.5,0,rand()*2.86-1.43,.12+rand()*.64,.027,.037)
+ for(let i=0;i<156;i++)riffle.box(i%3?0xa6e4de:0x6dd6d9,rand()*50-25,0,rand()*2.86-1.43,.12+rand()*.64,.027,.037)
  const ripples=add(riffle.done(),0,-.099,7)
  const oak=add(heart(),0,0,-9)
  const glow=add(new T.Sprite(new T.SpriteMaterial({map:halo,color:0xffab3a,blending:T.AdditiveBlending,depthWrite:false})))
@@ -185,39 +195,6 @@ export function villageWorld(g,halo){
  const solid=oak.material,veil=solid.clone()
  veil.transparent=true;veil.opacity=.032;veil.depthWrite=false
  const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
- const drizzle=new T.BufferGeometry(),flakes=new T.BufferGeometry()
- const lines=[],dots=[]
- for(let i=0;i<620;i++){
-  const x=rand()*43-21.5,y=rand()*16,z=rand()*43-21.5
-  lines.push(x,y,z,x+.05,y-.43,z)
-  dots.push(x,y,z)
- }
- drizzle.setAttribute('position',new T.Float32BufferAttribute(lines,3))
- flakes.setAttribute('position',new T.Float32BufferAttribute(dots,3))
- const shower=add(new T.LineSegments(drizzle,new T.LineBasicMaterial({color:0xb9e7ff,transparent:true,depthWrite:false})))
- const flurry=add(new T.Points(flakes,new T.PointsMaterial({color:0xffffff,transparent:true,depthWrite:false,size:.124})))
- function precipitation(season,n){
-  const wet=g.rain>.035,snow=season===2
-  shower.visible=wet&&!snow
-  flurry.visible=wet&&snow||season===3||season===0
-  for(const o of [shower,flurry]){
-   if(!o.visible)continue
-   const pos=o.geometry.attributes.position,rain=o===shower
-   const amount=rain?.59*g.rain:snow?.87*g.rain:.67
-   o.material.opacity=amount
-   if(!rain)o.material.color.setHex(snow?0xffffff:season===3?0xffafcc:0xe28123)
-   o.geometry.setDrawRange(0,rain||snow?pos.count:130)
-   const dy=(n*(rain?13:snow?1.66:1.24))%16
-   for(let i=0;i<pos.count;i+=rain?2:1){
-    const y=(dots[rain?i/2*3+1:i*3+1]-dy+16)%16
-    pos.setY(i,y)
-    if(rain)pos.setY(i+1,y-.43)
-    else pos.setX(i,dots[i*3]+Math.sin(n+i)*.95)
-   }
-   pos.needsUpdate=true
-   o.position.set(v.pos.x,0,v.pos.z)
-  }
- }
  function refresh(){
   for(const [i,p]of s.plots.entries()){
    const key=p?[p.kind,p.paint,p.rank,p.guest>=0].join('/'):''
@@ -240,27 +217,25 @@ export function villageWorld(g,halo){
  let version=-1
  function update(dt,camera){
   if(version!==t.revision){refresh();version=t.revision}
-  const season=g.options.season,n=g.time,scale=.31+t.age()*.207
-  lawn.material.color.setHex([0xa5b649,0x80bb50,0xcde5ed,0x9bcf63][season])
-  canopy.material.color.setHex([0xff925c,0x83edaa,0xb8d5ec,0xffb0cf][season])
-  sky.intensity=[1.73,1.19,.68][g.mode];light.intensity=[2.56,1.99,.61][g.mode]
-  light.color.setHex([0xffecbc,0xffab76,0xb1c9ff][g.mode])
-  world.background.setHex([0xafe8ed,0xffd28f,0x1b3444][g.mode]);world.fog.color.copy(world.background)
+  const n=g.time,scale=.31+t.age()*.207
   oak.scale.setScalar(scale)
   glow.position.set(0,3.1*scale,-9+1.36*scale)
   glow.scale.setScalar((2.31+.17*sin(n*2))*scale)
   lights.position.y=.68*sin(n*.63);lights.rotation.y=n*.022
   ripples.position.x=.79*sin(n*.77)
-  const zoom=Math.max(1,.94/camera.aspect)
-  camera.position.set(v.pos.x,12.4*zoom,v.pos.z+12.3*zoom)
-  camera.lookAt(v.pos.x,1.24,v.pos.z-2.95);camera.updateMatrixWorld();g.arm=16
-  precipitation(season,n)
-  const north=-9-v.pos.z
-  veilTree(north>-.65*scale&&north<14*scale&&Math.abs(v.pos.x)<5.78*scale)
+  const x=g.p.x-villageOrigin.x,z=g.p.z-villageOrigin.z
+  const dx=camera.position.x-g.p.x,dz=camera.position.z-g.p.z,len=dx*dx+dz*dz
+  function covers(u,w,r,h){
+   const f=((u-x)*dx+(w-z)*dz)/(len||1)
+   if(f<=0||f>1+r/Math.sqrt(len||1))return false
+   const k=Math.min(f,1)
+   return Math.hypot(x+k*dx-u,z+k*dz-w)<r&&
+    g.p.y+1.6+k*(camera.position.y-g.p.y-1.6)<h+villageOrigin.y
+  }
+  veilTree(covers(0,-9,scale*4.1,scale*11))
   for(const [i,o]of plots.entries())if(o){
-   const l=lots[i]
-   const tall=s.plots[i].kind==='home'||s.plots[i].kind==='seat'&&s.plots[i].rank===3
-   o.material=tall&&Math.abs(l.x-v.pos.x)<2.8&&l.z-v.pos.z>1.3&&l.z-v.pos.z<6.05?veil:solid
+   const l=lots[i],tall=s.plots[i].kind==='home'||s.plots[i].kind==='seat'&&s.plots[i].rank===3
+   o.material=tall&&covers(l.x,l.z,3.06,4.95)?veil:solid
   }
   for(const r of t.residents){
    const h=lots[r.i],routine=(g.mode+t.neighbours.day()+r.id)%3,k=r.id+n*[.62,.32,.9][routine]

@@ -111,7 +111,7 @@ export function makeParty(scene,g,halo){
   for(const [i,q]of friends.entries()){
    const {root}=q,pos=root.position
    q.hats.forEach((hat,j)=>{hat.visible=g.village?.s.power.hats[i]===j+1})
-   const mode=g.valley?.company()||'roam',zone=g.valley?.zone
+   const mode=g.valley?.company()||'roam',zone=g.valley?.zone==='village'?'':g.valley?.zone
    if(indoors&&!q.garden){q.garden=pos.clone();q.resumeGarden=!!q.trailing}
    if(zone&&(mode!=='follow'||hiding)){root.visible=false;continue}
    if(indoors&&!zone&&(hiding||mode!=='follow')){
@@ -137,9 +137,8 @@ export function makeParty(scene,g,halo){
     // Keep a staggered formation behind Totoro. Reject occupied ground
     // and cut the trail on warps so they never run across the whole map.
     const h=g.heading,side=i?1:-1,lead=zone?g.valley.pos:g.p,rad=i?.25:.43
-    const height=(x,z)=>zone?(zone==='deep'?.42+.19*Math.sin(g.time*3+i):zone==='village'&&Math.abs(z-7)<1.68&&Math.abs(x)>2?.29:.04):indoors?g.home.height(x,z,g.home.level):Math.max(-.12,t.floor(x,z))
+    const height=(x,z)=>zone?(zone==='deep'?.42+.19*Math.sin(g.time*3+i):.04):indoors?g.home.height(x,z,g.home.level):Math.max(-.12,t.floor(x,z))
     const allowed=(x,y,z)=>{
-     if(zone==='village')return !g.valley.blocked(x,z)
      if(zone)return Math.abs(x)<(zone==='castle'?11.45:7.31)&&Math.abs(z)<(zone==='castle'?8.88:6.51)&&!g.valley.blocked(x,z)
      if(indoors)return Math.abs(y-lead.y)<1.32&&g.home.canStand(x,z,g.home.level,rad)
      return Math.hypot(x,z)<154&&!g.touching({x,y,z},rad)

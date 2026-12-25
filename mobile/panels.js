@@ -1,4 +1,5 @@
 import {actionsForMenu} from '../src/actions.js'
+import {gate} from '../src/villageMap.js'
 import {destinations, distance, lifts} from '../src/land.js'
 import {home} from '../src/play.js'
 import {atlas} from '../src/hud.js'
@@ -34,7 +35,7 @@ function icon(id) {
 }
 
 const button = (id, text, type='') => `<button type="button" class="${type}" data-do="${id}">${text}</button>`
-const destinationsWithHome = [...destinations, home]
+const destinationsWithHome = [...destinations, home, gate]
 const arrow = '<path d="M0 -11 8 8 0 5-8 8Z" fill="#fffbea" stroke="#123931" stroke-width="2.6" stroke-linejoin="round"/>'
 const deg = g => g.aim * 180 / Math.PI
 
@@ -94,7 +95,7 @@ function outdoor(g) {
   let pins='', rows=''
   destinationsWithHome.forEach((dest,i)=>{
     const awake=i===6 || (i===5 ? g.found : g.activated.has(i))
-    const on=i===g.focus, n=i===6?0:i+1
+    const on=i===g.focus, n=i===6?0:i===7?7:i+1
     const cls=(awake?' mp-awake':'')+(on?' mp-focus':'')
     const badge=`<b class="mp-badge">${n}</b>`
     const name=dest.name

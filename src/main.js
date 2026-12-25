@@ -36,6 +36,7 @@ import {makeGardenArt,plantWildBerries} from './gardenArt.js'
 import {makeTaskGlow} from './taskGlow.js'
 import {makeSatchel} from './satchel.js'
 import {makeVillage} from './village.js'
+import {makeSpace} from './villageMap.js'
 import {makeValley} from './valley.js'
 import {makeValleyUI} from './valleyUI.js'
 import {valleyArt} from './valleyArt.js'
@@ -56,9 +57,11 @@ export function boot(qa=false){
  const foliage=makeFoliage(scene,terrain),hero=makeTotoro()
  const hollow=makeHollow(scene,terrain);makeRidge(scene,terrain)
  const solids=places.solids.concat(water.solids,shrineSolids,sleeperSolids,hollow.solids)
- const items=scenery(scene,terrain,foliage.trees,solids)
+ const items=scenery(scene,terrain.original,foliage.trees,solids)
  solids.push(...places.lamps(items,solids,halo))
- const species=plantWildBerries(scene,terrain,items,solids)
+ const species=plantWildBerries(scene,terrain.original,items,solids)
+ for(let i=solids.length-1;i>=0;i--)if(solids[i].replaced)solids.splice(i,1)
+ makeSpace(terrain,items,solids)
  const life=makeFieldLife(scene,terrain,items,halo),holiday=christmas(scene,terrain,foliage.trees,halo)
  const magicFx=magic(scene,terrain,items,halo),sound=audioSystem()
  let store=null
@@ -109,6 +112,10 @@ export function boot(qa=false){
  makeJournal(g,store,party)
  const valley=makeValley(g,store)
  makeVillage(g)
+ if(g.farm.movedBeds||g.farm.returnedPieces){
+  g.message('Village lane cleared · '+(g.farm.movedBeds||0)+' plots moved · '+(g.farm.returnedPieces||0)+' items returned',7)
+  g.farm.save()
+ }
  makeValleyUI(g)
  const guests=valleyArt(scene,g,hero,halo,party)
  const satchel=makeSatchel(g,hero,presence)
@@ -137,7 +144,7 @@ export function boot(qa=false){
   // still gets an actual movement and animation update on every frame.
   const substeps=Math.max(1,Math.ceil(dt*90))
   if(dt>0)for(let i=0;i<substeps;i++)g.tick(dt/substeps)
-  if(valley.zone){
+  if(valley.zone&&valley.zone!=='village'){
    presence.value=1;guests.room(dt,camera);satchel.barber.update(g);sound.weather(g);return
   }
   const t=g.time,room=g.inside,world=room?indoors:scene
@@ -166,7 +173,7 @@ export function boot(qa=false){
   damp(g);rain.update(dt,g,camera)
   sky.update(t,g.p,camera,g.mode,g.cloud);water.update(t,g.p,g.mode,sky.solar,g.cloud);places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p)
   garden.update();lootArt.update();pointer.update()
-  hollow.update(dt,t);party.update(dt,camera);guests.update(dt)
+  hollow.update(dt,t);party.update(dt,camera);guests.update(dt,camera)
   const [a,b]=party.friends.map(f=>f.root.position)
   foliage.tracks.value.set(a.x,a.z,b.x,b.z)
   foliage.viewDepth.value=g.arm
@@ -175,7 +182,7 @@ export function boot(qa=false){
  function draw(){
   renderer.info.reset()
   photos.update()
-  if(valley.zone&&guests.current){
+  if(valley.zone&&valley.zone!=='village'&&guests.current){
    renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
   }
   const world=g.inside?indoors:scene
@@ -292,8 +299,8 @@ export function boot(qa=false){
   sound.start()
   if(g.free&&!g.inside&&e.button!==2)return
   if(e.button===0&&!document.pointerLockElement&&ui.click(e.clientX,e.clientY)){painted='';return}
-  if(g.panel||valley.zone)return
-  if(valley.flight){if(e.button===2)right={x:e.clientX,y:e.clientY,drag:false};return}
+  if(g.panel||valley.zone&&valley.zone!=='village')return
+  if(valley.flight||valley.zone==='village'){if(e.button===2)right={x:e.clientX,y:e.clientY,drag:false};return}
   aimAt(e)
   if(e.button===0){
    const b=pointer.hitPiece()
@@ -315,7 +322,7 @@ export function boot(qa=false){
   }
  })
  window.addEventListener('mousemove',e=>{
-  if(g.panel||valley.zone)return
+  if(g.panel||valley.zone&&valley.zone!=='village')return
   if(document.pointerLockElement){
    if(right&&Math.abs(e.movementX)+Math.abs(e.movementY)>2)right.drag=true
    pointer.center();g.look(e.movementX,e.movementY);return

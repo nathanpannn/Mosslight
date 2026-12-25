@@ -7,6 +7,7 @@ import {people} from './stories.js'
 import {distance} from './land.js'
 
 import {lots} from './lots.js'
+import {connectVillage} from './villageMap.js'
 export {lots}
 export const plans={
  home:['Cottage',5,'⌂'],garden:['Wild garden',2,'✿'],pond:['Lily pond',3,'≈'],
@@ -54,16 +55,21 @@ export function makeVillage(g){
  function save(){
   s.memory=score();town.revision++;v.save()
  }
- function enter(){
-  if(g.inside||v.flight||g.farm.placing)return false
-  if(!v.enter('village'))return false
-  v.pos.set(0,0,3.5)
+ const route=connectVillage(town)
+ function claim(){
   if(!s.claimed){
    s.claimed=true
    g.farm.wood=Math.min(99999,g.farm.wood+12);g.farm.change()
    town.notice='Welcome! Your 12 starter logs are ready. Choose a plot below.'
   }
-  save();return true
+  save()
+ }
+ function enter(){
+  if(g.inside||v.flight||g.farm.placing)return false
+  route.remember()
+  if(!v.enter('village'))return false
+  v.pos.set(0,0,3.5);route.arrived();claim()
+  return true
  }
  function blocked(x,z){
   if(Math.abs(x)>25.7||Math.abs(z)>18.8)return true
@@ -132,6 +138,7 @@ export function makeVillage(g){
   return win
  }
  function tick(dt){
+  route.goLocal()
   if(s.claimed){
    const last=s.clock
    s.clock+=dt
@@ -139,7 +146,7 @@ export function makeVillage(g){
   }
   for(const e of town.extras)e.tick?.(dt)
  }
- Object.assign(town,{age,score,stars,save,enter,near,blocked,approach,build,change,tick,list,homes})
+ Object.assign(town,{age,score,stars,save,enter,claim,route,near,blocked,approach,build,change,tick,list,homes})
  for(const e of extensions){
   s[e.key]??=e.fresh()
   const feature=e.create(town,s[e.key])

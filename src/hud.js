@@ -1,3 +1,4 @@
+import {gate,villageOrigin} from './villageMap.js'
 import {V,destinations,bridges,lifts,clamp,distance,rng,noise,TAU} from './land.js'
 import {areas} from './stories.js'
 import {choices,actionsForMenu,interactionPrompt} from './actions.js'
@@ -37,6 +38,9 @@ function atlas(g,season=1){
   p.fillStyle='#9d6534';p.fillRect(b.x-8,b.z-2.5,16,5)
   p.fillStyle='#f3ce8a';p.fillRect(b.x-8,b.z-1.5,16,3)
  }
+ p.fillStyle='#dcc794';p.fillRect(villageOrigin.x-26,villageOrigin.z-19,52,38)
+ p.fillStyle='#59a5b6';p.fillRect(villageOrigin.x-26,villageOrigin.z+5.5,52,3)
+ p.strokeStyle='#ffe4a7';p.lineWidth=3;p.beginPath();p.moveTo(-8,60);p.lineTo(gate.x,96);p.lineTo(gate.x,135);p.stroke()
  for(let a of g.items){
   if(!a.tree)continue
   for(let i=0;i<5;i++){
@@ -108,15 +112,15 @@ export function makeHud(canvas,g){
    circle(cx,cy,big?6:3.2,'#51c8d9',white,1.6)
    if(big)label('↑',cx,cy-1,11,ink,'bold','center')
   }
-  for(let [i,q] of [...destinations,home].entries()){
+  for(let [i,q] of [...destinations,home,gate].entries()){
    let a=(q.x-(big?0:g.p.x))*f,b=(q.z-(big?0:g.p.z))*f
-   let len=Math.hypot(a,b),focus=g.marker===i
+   let len=Math.hypot(a,b),focus=i===7?g.village?.tracking:g.marker===i
    if(len>r-7&&!big){if(!focus)continue;a*= (r-9)/len;b*=(r-9)/len}
    let X=x+a,Y=y+b
    if(big){
     circle(X,Y,14,i===6?white:unlocked(i)?mint:gold,ink,2)
     if(i===g.focus)circle(X,Y,17,null,white,2)
-    label(i===6?'0':i+1,X,Y-.6,16,ink,'bold','center')
+    label(i===6?'0':i===7?7:i+1,X,Y-.6,16,ink,'bold','center')
     zone(X-17,Y-17,34,34,()=>g.select(i===6?-1:i))
    }else if(len>8)diamond(X,Y,4.4,i===6?white:unlocked(i)?mint:gold,focus)
   }
@@ -149,13 +153,13 @@ export function makeHud(canvas,g){
   sheet(ww,hh,'Map of the Vale','Choose a landmark to follow its trail or fast travel.')
   const r=compact?158:199
   chart(compact?312:247,compact?285:325,r,true)
-  const X=compact?34:486,Y=compact?466:120,a=compact?40:53,w=ww-X-34
-  for(let i=0;i<7;i++){
-   const q=i===6?home:destinations[i],y=Y+a*i
+  const X=compact?34:486,Y=compact?454:120,a=compact?36:47,w=ww-X-34
+  for(let i=0;i<8;i++){
+   const q=i===7?gate:i===6?home:destinations[i],y=Y+a*i
    let on=unlocked(i),focus=i===g.focus
    box(X,y,w,a-5,11,focus?moss:'#e5d3a874')
    circle(X+24,y+(a-5)/2,13,on?mint:gold,ink,1.4)
-   label(i===6?'0':i+1,X+24,y+(a-5)/2-1,15,ink,'bold','center')
+   label(i===6?'0':i===7?7:i+1,X+24,y+(a-5)/2-1,15,ink,'bold','center')
    label(q.name,X+48,y+(a-5)/2-1,18,focus?white:ink,'bold')
    label(on?'Travel':Math.round(distance(q,g.p))+' m',X+w-14,y+(a-5)/2-1,15,focus?white:on?moss:rust,'bold','right')
    zone(X,y,w,a-5,()=>g.select(i===6?-1:i))

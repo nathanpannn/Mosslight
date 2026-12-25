@@ -89,7 +89,7 @@ export function makeGuidance(g,outside,house,lane){
   // Do not include the tutorial decals in the two planar reflection passes.
   mesh.visible=active=false
   lane.value=0
-  if(g.valley?.flight||g.farm?.placing||!g.options.footprints||g.free||g.rest||g.greeting||g.panel||g.swim||g.groupPhoto>0||g.glide)return
+  if(g.valley?.flight||g.valley?.zone||g.farm?.placing||!g.options.footprints||g.free||g.rest||g.greeting||g.panel||g.swim||g.groupPhoto>0||g.glide)return
   const target=g.journal.destination()
   if(!target)return
   const p=g.p,inside=g.inside

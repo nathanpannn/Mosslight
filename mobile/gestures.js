@@ -32,7 +32,7 @@ export function makeGestures({g,stage,stick,knob,jump,action,more,smash,press,st
   if(g.panel){reset();return}
   if(p.el===stick){steer(p,e.clientX,e.clientY);if(axis.x||axis.z)center?.();return}
   if(p.el!==stage)return
-  if(g.valley?.zone)return
+  if(g.valley?.zone&&g.valley.zone!=='village')return
   if(aim&&!p.drag&&camera.size===1&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)return
   p.drag=true;center?.()
   const dx=e.clientX-p.x,dy=e.clientY-p.y

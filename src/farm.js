@@ -1,4 +1,5 @@
 import {makeBuilding,sectionYield} from './building.js'
+import {reserve} from './villageMap.js'
 import {distance,TAU,clamp,lifts,sites,nest,falls} from './land.js'
 
 export const crops=[
@@ -51,6 +52,7 @@ export function makeFarm(g,store,burst=()=>{}){
   if(b)burst({x:b.x,y:t.floor(b.x,b.z)+.6,z:b.z})
  }
  function blocked(b){
+  if(t.woodland&&reserve(b.x,b.z,2.55))return 'Keep the village and its lane clear'
   if(!Number.isFinite(b.x)||!Number.isFinite(b.z)||Math.hypot(b.x,b.z)>149)return 'Stay inside the valley'
   if(beds.some(q=>distance(q,b)<4.95))return 'Leave space between plots'
   if(clearings.some(a=>distance(b,a)<(a===nest||a===falls?17:a.name?15:4)))return 'Move away from the landmark'
@@ -69,8 +71,28 @@ export function makeFarm(g,store,burst=()=>{}){
   else for(let i=g.obstacles.length-1;i>=0;i--)if(g.obstacles[i].fence===b)g.obstacles.splice(i,1)
   f.version++
  }
- for(const q of Array.isArray(data?.beds)?data.beds.slice(0,maxBeds):[]){
-  if(!q||blocked(q))continue
+ // Place valid beds first. Move older plots displaced by the new gate to the
+ // nearest free soil, keeping the crop, age, water and fencing on each bed.
+ const savedBeds=Array.isArray(data?.beds)?data.beds.slice(0,maxBeds):[]
+ const affected=q=>q&&t.woodland&&q.z>51&&q.x>-62&&q.x<34&&q.z<155
+ const shifted=[]
+ for(const q of savedBeds){
+  if(!q)continue
+  if(blocked(q)){
+   if(affected(q)&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&Math.hypot(q.x,q.z)<149)shifted.push(q)
+   continue
+  }
+  restoreBed(q)
+ }
+ for(const q of shifted){
+  for(let i=1;i<=8000;i++){
+   const r=1.15*Math.sqrt(i),a=2.4*i
+   const b={...q,x:Math.round((q.x+r*Math.sin(a))*4)/4,z:Math.round((q.z+r*Math.cos(a))*4)/4}
+   if(blocked(b))continue
+   restoreBed(b);f.movedBeds=(f.movedBeds||0)+1;break
+  }
+ }
+ function restoreBed(q){
   const b={x:q.x,z:q.z,r:1.6,crop:cropIndex(q.crop)?q.crop:-1,fenced:q.fenced===true,water:q.water===true,
    age:Number.isFinite(q.age)?clamp(q.age,0,growTime):0}
   beds.push(b);if(b.fenced)rails(b)

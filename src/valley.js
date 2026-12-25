@@ -33,6 +33,7 @@ export function makeValley(g,store){
   state.company=value;g.greeting=null;g.neighbor=-1;save()
  }
  function track(i){
+  if(g.village)g.village.tracking=false
   state.active=step(i)?i:-1
   g.journal.override=false;g.farm.pin=null
   if(!g.journal.enabled)g.journal.toggle()
@@ -173,6 +174,7 @@ export function makeValley(g,store){
   g.message(areas[area]);return true
  }
  function leave(){
+  if(v.zone==='village'&&g.village.route.mapped)return g.village.route.exit()
   if(v.zone==='loft'){g.village.enter();pos.set(0,0,-5.7);return true}
   if(realms.includes(v.zone))return enter('castle',points.portal)
   return land(g.p.x,g.p.z)
@@ -258,6 +260,7 @@ export function makeValley(g,store){
   return false
  }
  function move(dt,x,z,down){
+  if(v.zone==='village'&&g.village.route.mapped)return false
   if(v.zone){
    const town=v.zone==='village',wide=v.zone==='castle',r=town?25.7:wide?11.4:7.2,d=town?18.8:wide?8.9:6.5
    const speed=down('ShiftLeft')?7:4.8

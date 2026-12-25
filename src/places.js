@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {paintedRelief} from './relief.js';
+import {inClearing} from './villageMap.js';
 
 // The valley's five landmarks. Each building is drawn in its own local frame.
 // Bake the static pieces together, keeping only the animated pivots separate.
@@ -934,6 +935,7 @@ export function makePlaces(scene,terrain) {
         const {x,z}=selected;
         const y=terrain.height(x,z);
         posts.push(selected);
+        if(inClearing(x,z,.8)){selected.replaced=true;continue}
         local(x,y-floor,z,a,()=>{
           can(0x3f4342,0,.12,0,.56,.73,'clay',8,.81);
           can(stone,0,.48,0,.48,.14,'clay',8,.96);

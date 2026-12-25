@@ -1,4 +1,5 @@
 import {distance,clamp,beacons,lifts,nest} from './land.js'
+import {reserve} from './villageMap.js'
 
 export const sectionYield=4
 export const reach=7
@@ -85,6 +86,7 @@ export function makeBuilding(g,f,saved,announce){
   if(!loading&&distance(b,g.p)>reach)return 'Move closer to place it'
   const pts=samples(b),r=radius(b),y=t.floor(b.x,b.z)
   for(const p of pts){
+   if(t.woodland&&reserve(p.x,p.z,.81))return 'Keep the village and its lane clear'
    const h=t.floor(p.x,p.z)
    if(!loading&&distance(g.p,p)<r+.78)return 'Leave room for Totoro'
    if(!loading&&Math.abs(g.p.y-h)>3.7)return 'Choose ground closer to your height'
@@ -124,6 +126,9 @@ export function makeBuilding(g,f,saved,announce){
   if(!o||!kinds.includes(o.slot)||!Number.isInteger(o.turn)||o.turn<0||o.turn>3)continue
   const b={x:o.x,z:o.z,slot:o.slot,turn:o.turn}
   if(!blocked(b,true))attach(b)
+  else if(t.woodland&&b.z>51&&b.z<155&&b.x>-62&&b.x<34&&quantity(b.slot)<99999){
+   adjust(b.slot,1);f.returnedPieces=(f.returnedPieces||0)+1
+  }
  }
  function candidate(target){
   const slot=f.slot

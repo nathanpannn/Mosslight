@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {landscape,villageFloor} from './villageMap.js'
 import {longShadows} from './distance.js'
 import {groundRelief} from './relief.js'
 import {caustics,waterLight} from './waterLight.js'
@@ -109,6 +110,7 @@ export function makeTerrain(){
   const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,k=idx(i,j)
   return u+v<=1?A[k]*(1-u-v)+u*A[k+1]+v*A[k+n]:A[k+n+1]*(u+v-1)+(1-u)*A[k+n]+(1-v)*A[k+1]
  }
+ function surface(a,roadsGrid){
  const height=(x,z)=>get(a,x,z),slope=(x,z)=>Math.hypot(height(x-.5,z)-height(x+.5,z),height(x,z-.5)-height(x,z+.5))
  const shore=(x,z)=>get(edge,x,z),wet=(x,z)=>height(x,z)<.18,path=(x,z)=>get(roadsGrid,x,z)
  function deck(x,z){
@@ -128,6 +130,15 @@ export function makeTerrain(){
   return d
  }
  return {height,wet,path,slope,shore,floor,deck,room,routes}
+ }
+ const original=surface(a.slice(),roadsGrid.slice())
+ for(let z=56;z<=155;z++)for(let x=-56;x<=30;x++){
+  const i=idx(x,z),[ground,path]=landscape(x,z,a[i],roadsGrid[i])
+  a[i]=ground;roadsGrid[i]=path
+ }
+ const terrain=surface(a,roadsGrid),base=terrain.floor
+ terrain.floor=(x,z)=>villageFloor(x,z,base(x,z),terrain.bridge)
+ return Object.assign(terrain,{original,woodland:true})
 }
 export function colourAt(t,x,z,c=new T.Color()){
  const k=t.shore(x,z),h=t.height(x,z),s=t.slope(x,z)
