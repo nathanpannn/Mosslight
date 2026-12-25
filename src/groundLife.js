@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {renderProfile} from './renderProfile.js'
 import {rng,noise,ease,TAU} from './land.js'
 import {reserve} from './villageMap.js'
 import {assembly} from './magic.js'
@@ -90,10 +91,11 @@ export function groundLife(scene,t,trees){
  let oldX=Infinity,oldZ=Infinity,prior=''
  return g=>{
   const {x,z}=g.p,low=g.options.quality==='performance',winter=g.options.season===2
-  const key=[g.options.quality,winter,g.farm.revision].join('/')
+  const range=renderProfile(g).ground
+  const key=[range,winter,g.farm.revision].join('/')
   if(key===prior&&(oldX-x)**2+(oldZ-z)**2<.64)return
   oldX=x;oldZ=z;prior=key
-  const range=low?16:g.options.quality==='high'?42:29
+
   for(const {mesh,items,kind} of sets){
    mesh.count=0
    if(winter&&(kind==='cap'||kind==='grove')||low&&kind==='cap')continue

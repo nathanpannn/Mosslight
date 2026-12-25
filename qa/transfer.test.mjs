@@ -176,7 +176,7 @@ test('Live inventory, placement, quests, best time and options travel both ways'
  m.seeds=56;m.options.quality='ultra'
  installSave(desktop,exportSave(m),empty)
  const d=boot(desktop)
- assert.equal(d.seeds,56);assert.equal(d.options.quality,'high')
+ assert.equal(d.seeds,56);assert.equal(d.options.quality,'ultra')
  assert.equal(d.farm.wood,11);assert.equal(d.farm.fruit[0],7);assert.ok(d.activated.has(1))
  assert.equal(boot(phone).seeds,37);assert.equal(data.get('unrelated'),'private')
 })

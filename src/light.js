@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {renderProfile} from './renderProfile.js'
 
 // Full-resolution depth contacts, short-range light scatter, and film response.
 // Keep the world in linear HDR until the final pass. Performance mode bypasses this.
@@ -203,13 +204,14 @@ export function makeLens(renderer,camera,sky,noise){
   const {sun:key,solar}=lighting
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
   u.cloud.value=g.inside?1:g.cloud
-  u.bounce.value=g.options.quality==='high'?1:0
+  const profile=renderProfile(g)
+  u.bounce.value=profile.bounce
   u.outside.value=g.inside?0:1;u.dusk.value=g.mode===2?1:g.mode===1?.65:0
   u.harvest.value=!g.inside&&!g.options.season&&g.mode!==2?1.-.72*g.cloud:0
   u.mist.value=g.inside?.59:[.91,1.12,.49][g.mode]*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
   u.portrait.value=g.free?(g.photoDepth?.69:.3):0;u.subject.value=g.photoDepth||(g.rest?20:g.arm)
   sun.copy(solar).multiplyScalar(400).add(camera.position).project(camera)
-  const downsample=g.options.quality==='high'?4:5
+  const downsample=profile.glow||5
   view.setSize(w,h);glow.setSize(Math.ceil(w/downsample),Math.ceil(h/downsample));pixel.set(1/w,1/h)
   renderer.setRenderTarget(view);renderer.render(world,camera)
   u.shadeField.value=key.shadow.map.texture

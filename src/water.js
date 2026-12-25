@@ -467,18 +467,18 @@ export function makeWater(scene,terrain,tex){
     u.waterPower.value=sunStrength*(1-.9*cloud);
     u.tick.value=time;u.player.value.copy(playerPos);
   }
-  function reflect(renderer,world,camera,enabled,high=false){
+  function reflect(renderer,world,camera,enabled,profile=false){
     u.mirrorOn.value=0;
     if(upper)upper.mirrorOn.value=0
     if(!enabled||typeof window==='undefined'||!renderer?.isWebGLRenderer||!camera?.isPerspectiveCamera)return;
     // Share the reflection budget. Only render the nearer visible surface.
     if(brook&&Math.abs(camera.position.z-villageOrigin.z-7)<30&&Math.abs(camera.position.x-villageOrigin.x)<42){
       reflectBrook??=makeReflection(brook,upper)
-      reflectBrook(renderer,world,camera,high)
+      reflectBrook(renderer,world,camera,profile)
       if(upper.mirrorOn.value)return
     }
     if(!renderMirror)renderMirror=makeReflection(lake,u);
-    renderMirror(renderer,world,camera,high);
+    renderMirror(renderer,world,camera,profile);
   }
   update(0,new V(0,0,0),0);
   return {solids:solids.concat(rails),update,reflect};

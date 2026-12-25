@@ -3,7 +3,7 @@ import {savePanel} from './savePanel.js'
 
 const groups=[
  ['Graphics',[
-  ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high']],
+  ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high','ultra']],
   ['season','Season','Choose the season across the valley.',['autumn','summer','winter','spring']],
   ['reflections','Live reflections','Reflect the valley in lakes and puddles.'],
   ['fov','Field of view','A wider view shows more of the landscape.',[45,76,'°']]
@@ -85,8 +85,8 @@ export function makeSettings(g,store,apply,hdr){
   elem('#opt-weather1+span').textContent=options.season===2?'Snow':'Rain'
   reflect.disabled=!hdr||options.quality==='performance'
   if(reflect.disabled)reflect.checked=false
-  elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced or High to enable.':'Reflect the valley in lakes and puddles.'
-  elem('#note-quality').textContent={high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
+  elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced, High or Ultra.':'Reflect the valley in lakes and puddles.'
+  elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
  }
  function persist(){
   const ok=save()
@@ -128,10 +128,12 @@ export function makeSettings(g,store,apply,hdr){
   for(const [k] of groups[tab][1])change(k,defaults[k]??{mode:0,mute:false,hints:true}[k])
   sync();persist();apply('reset')
  }
+ let preferred=options.quality==='performance'?'high':options.quality
  function quality(){
-  options.quality=options.quality==='performance'?'high':'performance'
+  if(options.quality!=='performance')preferred=options.quality
+  options.quality=options.quality==='performance'?preferred:'performance'
   persist();apply('quality')
-  g.message(options.quality==='high'?'High quality':'Performance mode')
+  g.message({ultra:'Ultra quality',high:'High quality',balanced:'Balanced quality',performance:'Performance mode'}[options.quality])
  }
  function weather(){options.weather=g.weather;save()}
  if(store?.attach){

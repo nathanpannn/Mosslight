@@ -67,10 +67,6 @@ const changes={
   ['for(int i=0;i<32;i++){','for(int i=0;i<32;i++){if(float(i)>=shaftSteps)break;'],
   ['vec3 c=texture2D(frame,uv0).rgb;',resolveEdges]
  ],
- 'src/reflection.js':[
-  ['Math.min(.5,1024/size.x,576/size.y)','phoneTier.ultra&&!phoneTier.pressure?Math.min(.5,1024/Math.max(size.x,size.y),576/Math.min(size.x,size.y)):Math.min(.36,512/size.x,512/size.y)'],
-  ['Math.min(.43,896/size.x,540/size.y)','phoneTier.ultra&&!phoneTier.pressure?Math.min(.43,896/Math.max(size.x,size.y),540/Math.min(size.x,size.y)):Math.min(.32,448/size.x,448/size.y)']
- ],
  'src/rain.js':[
   // Place the inner ring first so switching presets never moves nearby drops.
   ['attribute vec2 lane;', 'uniform float rainRange;attribute vec2 lane;'],

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mirrorScale} from './renderProfile.js'
 
 // Conservative 6 m patches of the *indexed* surface. The lake geometry's
 // original vertex grid also spans dry land, so its bounding box is too broad.
@@ -64,7 +65,7 @@ export function makeReflection(lake,u,pool=false) {
     return true;
   }
 
-  function prepare(renderer,camera,high) {
+  function prepare(renderer,camera,profile) {
     camera.updateWorldMatrix(true,false);
     mirror.position.setFromMatrixPosition(camera.matrixWorld);
     const y=u.planeY?.value??0;
@@ -80,10 +81,11 @@ export function makeReflection(lake,u,pool=false) {
     worldToClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(worldToClip);
     renderer.getDrawingBufferSize(size);
-    const scale=high?Math.min(.667,1344/size.x,756/size.y):Math.min(.5,1024/size.x,576/size.y);
+    const scale=mirrorScale(profile,pool,size.x,size.y);
+    if(!scale)return false;
     if(pool){
-      const s=high?Math.min(.55,1088/size.x,612/size.y):Math.min(.43,896/size.x,540/size.y);
-      target.setSize(Math.max(1,Math.round(size.x*s)),Math.max(1,Math.round(size.y*s)));
+
+      target.setSize(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale)));
     }else if(!crop(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale))))return false;
 
     // Oblique near plane just under the surface. The opposite far corner
@@ -103,8 +105,8 @@ export function makeReflection(lake,u,pool=false) {
   }
 
   let drawing=false;
-  return function renderMirror(renderer,scene,camera,high=false) {
-    if(drawing||!lake.visible||!prepare(renderer,camera,high))return;
+  return function renderMirror(renderer,scene,camera,profile=false) {
+    if(drawing||!lake.visible||!prepare(renderer,camera,profile))return;
     const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel();
     const shadows=renderer.shadowMap,auto=shadows.autoUpdate,dirty=shadows.needsUpdate,xr=renderer.xr.enabled;
     drawing=true;lake.visible=false;

@@ -120,15 +120,15 @@ function mobile(path,source){
  }
  if(path==='src/preferences.js'){
   s="import {detail} from '../mobile/quality.js'\n"+s
-  replace('high:1}', 'high:1,ultra:1}')
+
   replace("quality:'high'","get quality(){return detail.defaultQuality}")
  }
  if(path==='src/settings.js'){
   s="import {qualityLabel} from '../mobile/quality.js'\n"+s
   replace('Mouse and arrow key turn speed.','Adjust how fast the camera turns when you swipe.')
-  replace("['performance','balanced','high']","['performance','balanced','high','ultra']")
-  replace(/textContent=\{high:[^\n]*\[options.quality\]/,'textContent=qualityLabel(g,hdr)')
-  replace('Choose Balanced or High to enable.','Choose Balanced, High or Ultra.')
+
+  replace(/textContent=\{ultra:[^\n]*\[options.quality\]/,'textContent=qualityLabel(g,hdr)')
+
   replace('g.settings={open,close,quality,weather,panel}', 'g.settings={open,close,quality,weather,panel,sync}')
   replace('Controls & sound','Controls')
  }

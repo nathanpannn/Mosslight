@@ -1,5 +1,6 @@
 import {protect} from './autosave.js'
 import * as T from 'three'
+import {renderProfile} from './renderProfile.js'
 import {makeTerrain,drawLand,shrineSolids,sleeperSolids,clamp} from './land.js'
 import {woods,fallenLeaves} from './woods.js'
 import {horizon} from './distance.js'
@@ -193,7 +194,7 @@ export function boot(qa=false){
    renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
   }
   const world=g.inside?indoors:scene
-  const full=!!lens&&g.options.quality!=='performance'
+  const profile=renderProfile(g),full=!!lens&&profile.glow>0
   const mirrors=full&&g.options.reflections
   if(g.panel)buildArt.ghost.visible=false
   prints.update()
@@ -201,12 +202,12 @@ export function boot(qa=false){
    distant(renderer,sky.sun,g,foliage.trees)
    const visible=rain.root.visible
    rain.root.visible=false
-   water.reflect(renderer,scene,camera,mirrors&&(!qa||!g.testNoReflection),g.options.quality==='high')
+   water.reflect(renderer,scene,camera,mirrors&&(!qa||!g.testNoReflection),profile)
    rain.root.visible=visible
    pool.mirrorOn.value=0
    if(mirrors&&visible&&g.wet>.019&&!g.swim&&(!qa||!g.testNoPools)){
     pool.planeY.value=rain.plane(g)
-    puddlePass(renderer,scene,camera,g.options.quality==='high')
+    puddlePass(renderer,scene,camera,profile)
    }
    rain.mirror(pool.mirrorMap.value,pool.mirrorVP.value,pool.mirrorOn.value)
   }
