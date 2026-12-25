@@ -23,10 +23,11 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  const g={weather:0,rain:0,wet:0,cloud:0,weatherTime:0,acorns,warpCount:0,rest:false,restTime:0,groupPhoto:0,cheer:0,...state,p,v,terrain,obstacles,items,keys,heading:0,aim:0,pitch:.224,zoom:9.35,time:0,speed:0,grounded:true,swim:false,glide:false,
   swing:0,wave:0,slam:false,grace:.13,launch:0,buffer:0,shake:0,hit:0,wind:0,attention:null,marker:1,focus:1,unlock:false,walk:0,toast:'',toastTime:0,title:'Sunbell Meadow',panel:'',free:false,resetTimer:0,dirty:false,activeLift:-1}
  const drops=g.drops=makePickups(g,state.pending,emit)
+ function progress(){
+  return {valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,seeds:g.seeds,mode:g.mode,mute:g.mute}
+ }
  function save(){
-  try{
-   store?.setItem('mosslight.save.v1',JSON.stringify({valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,seeds:g.seeds,mode:g.mode,mute:g.mute}))
-  }catch{}
+  try{store?.setItem('mosslight.save.v1',JSON.stringify(progress()))}catch{}
  }
  function message(msg,n=2.35){g.toast=msg;g.toastTime=n}
  function eyeHeight(o){return o.base+o.h}
@@ -359,7 +360,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(distance(nest,p)<54)g.title=distance(nest,p)<18?'Dreaming Peak':'Acorn Pass'
   search()
  }
- return Object.assign(g,{actions,attack,tick,look,warp,select,press,search,restore,action,save,touching,message})
+ return Object.assign(g,{actions,attack,tick,look,warp,select,press,search,restore,action,save,progress,touching,message})
 }
 
 // Spring arm with a swept clearance probe. Camera yaw is independent of movement.

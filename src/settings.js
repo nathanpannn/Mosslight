@@ -1,4 +1,5 @@
 import {defaults,preferences} from './preferences.js'
+import {savePanel} from './savePanel.js'
 
 const groups=[
  ['Graphics',[
@@ -20,12 +21,14 @@ const groups=[
   ['hints','Quest hints','Show the current chapter and next step.'],
   ['weather','Weather','Automatic weather changes as you play.',['auto','rain','clear']],
   ['mode','Time of day','Choose the light across the valley.',['morning','dusk','night']]
- ]]
+ ]],
+ ['Saves',[]]
 ]
 const symbols=[
  '<path d="M3 18 10 6l4 7 2-3 5 8Z"/><circle cx="17.5" cy="5" r="2"/>',
  '<path d="M7 6h10c3 0 4 7 4 10s-2 4-5 0l-1-1H9l-1 1c-3 4-5 3-5 0s1-10 4-10ZM8 9v4m-2-2h4m5 1h.1M17 10h.1"/>',
- '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>'
+ '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
+ '<path d="M4 9v11h16V9M3 4h18v5H3zM9 13h6"/>'
 ]
 function icon(i){return '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+symbols[i]+'</svg>'}
 function row([k,title,tip,values]){
@@ -55,16 +58,21 @@ export function makeSettings(g,store,apply,hdr){
   <footer><button type="button" class="reset">Reset section</button><span class="saved" role="status"></span><button type="button" class="done">Done</button></footer>`
  document.body.append(panel)
  const elem=q=>panel.querySelector(q)
+ const resetSave=savePanel(elem('section[aria-label=Saves]'),g,store)
  let tab=0
  function select(i){
   tab=i
+  const saves=groups[i][0]==='Saves'
+  resetSave(saves)
+  elem('.reset').hidden=saves
+  elem('.saved').hidden=saves
   panel.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
   panel.querySelectorAll('section').forEach((b,j)=>b.hidden=j!==i)
   elem('.options').scrollTop=0
  }
  function sync(){
   const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.mode,weather:g.weather}
-  panel.querySelectorAll('input').forEach(el=>{
+  panel.querySelectorAll('input[name]').forEach(el=>{
    const v=current[el.name]
    if(el.type==='radio')el.checked=String(v)===el.value
    else if(el.type==='range'){
@@ -101,13 +109,14 @@ export function makeSettings(g,store,apply,hdr){
   panel.showModal();elem('nav button[aria-pressed=true]').focus({preventScroll:true})
  }
  function close(){
-  if(g.panel!=='settings')return
+  if(g.panel!=='settings'||g.loadingSave)return
+  resetSave(false)
   g.keys.clear();g.panel='';panel.close();apply('close')
  }
  panel.addEventListener('cancel',ev=>{ev.preventDefault();close()})
  panel.addEventListener('input',ev=>{
   const el=ev.target
-  if(el.tagName!=='INPUT')return
+  if(el.tagName!=='INPUT'||!el.name)return
   change(el.name,el.type==='checkbox'?el.checked:el.name==='quality'?el.value:Number(el.value))
   sync();persist();apply(el.name)
  })

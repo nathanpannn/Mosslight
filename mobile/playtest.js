@@ -4,6 +4,7 @@ import {valleyRoute} from '../qa/valleyRoute.js'
 import {catalogue} from '../src/tailor.js'
 import {end} from '../src/building.js'
 import {V} from '../src/land.js'
+import {exportSave,parseSave} from '../src/saveFile.js'
 
 export async function exerciseValley({g,party,simulate,paint,camera}){
  const report=document.createElement('output')
@@ -138,6 +139,8 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   tapPost();click('#ml-recover');render()
   check('Recovered fence',!f.pieces.length&&f.fences===4)
   await valleyRoute({g,party,simulate,check,snap,hold,key,stageAt})
+  const finished=parseSave(exportSave(g))
+  check('Completed stories, farm and purchases export together',finished.valley.festival&&finished.progress.wardrobe.owned.length===12&&finished.garden.beds.length>0)
   report.textContent='PASS · '+count+' checks · Shop, outfits, garden, crafting, barber, companions, six stories, flight, market & festival'
  }catch(e){
   report.style.background='#782423'

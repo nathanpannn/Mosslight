@@ -14,7 +14,7 @@ export function makeValley(g,store){
   active:Number.isInteger(raw?.active)?clamp(raw.active,-1,6):-1,
   company:['roam','follow','hidden'].includes(raw?.company)?raw.company:'roam',
   outfit:num(raw?.outfit,3),hat:!!raw?.hat,sash:!!raw?.sash,decor:num(raw?.decor,3),
-  mint:num(raw?.mint,Date.now()+10000),income:num(raw?.income,90),gold:!!raw?.gold,
+  mint:num(raw?.mint,Date.now()+10000),income:Number.isFinite(raw?.income)?clamp(raw.income,0,90):0,gold:!!raw?.gold,
   light:!!raw?.light,festivalCount:num(raw?.festivalCount),choice:num(raw?.choice,2)
  }
  const {steps,gifts}=state,points={},pos=new V(),floor=(x,z)=>g.terrain.floor(x,z)

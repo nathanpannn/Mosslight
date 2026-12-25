@@ -22,6 +22,12 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Change outfits | Open Items → Shop to preview a piece and buy it with earned seeds or acorns. Select Try in Barber, then Save look. Revisit Barber → Wardrobe to change your outfit. |
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
 
+## Move progress between devices
+
+Use the [current web version](https://nathanpannn.github.io/Mosslight/) in the original browser. Tap the gear, then **Saves → Export Save**. Find the JSON file in Downloads or Files and copy it to the other device. Open **Settings → Saves → Import Save**, choose the file and check the preview before confirming. The game reloads in the meadow. **Restore previous save** can undo the latest import.
+
+The older v0.2.0-alpha download does not have this menu. A downloaded copy can have separate storage from the website. Keep the original file and browser data until you have checked your new save.
+
 ## Season and progress
 
 Select **Settings → Graphics → Season**. Winter changes the rain option to snow. Use **Controls → Seasonal music** to adjust the soundtrack independently of environmental sounds.
@@ -43,3 +49,5 @@ From the repository root with Node.js 22 or later, run `npm ci`, then `node mobi
 Run `node --test mobile/*.test.mjs` to check the input handlers, quality selection and adaptive resolution. Start `node mobile/test-server.mjs`, then open [the local preview](http://127.0.0.1:47037/) or [the interaction checks](http://127.0.0.1:47037/check). The checks use an isolated save and simulated pointer events. They do not measure physical phone performance.
 
 For the longer run, build `node mobile/build.mjs --checks` and open [the journey playtest](http://127.0.0.1:47037/journey) on the same local server. It runs the six storylines with an isolated test save, supplies, an existing hide-and-seek win, and shortcuts between encounters. The review-only build goes to `mobile/out/checks.html`. It never replaces either public game file.
+
+Run `npm run build` and open [the transfer check](http://127.0.0.1:47037/transfer) on the same local server. It loads an older phone save, moves it to desktop, restores the previous desktop game and imports the changed save on mobile. The test uses temporary session storage and hands the download directly to a file input.

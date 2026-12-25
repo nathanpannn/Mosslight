@@ -2,10 +2,12 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
-function isolatedStorage(previous=false){
- const data=new Map()
+function isolatedStorage(previous=false,sessionKey=''){
+ const saved=sessionKey&&sessionStorage.getItem(sessionKey)
+ const data=new Map(saved?JSON.parse(saved):[])
+ const persist=()=>{if(sessionKey)sessionStorage.setItem(sessionKey,JSON.stringify([...data]))}
  // Synthetic v0.2.0-alpha values, before the seasonal music preference.
- if(previous){
+ if(previous&&!saved){
   data.set('phone.mosslight.save.v1',JSON.stringify({valley:2,seeds:57,awakened:[1,3],trail:[2],wardrobe:{owned:['frog'],equipped:{hat:'frog'}}}))
   data.set('phone.mosslight.garden.v1',JSON.stringify({layout:2,wood:9,fences:4,fruit:[0,3,1]}))
   data.set('phone.mosslight.journal.v1',JSON.stringify({enabled:true,marks:['move','seek']}))
@@ -16,9 +18,9 @@ function isolatedStorage(previous=false){
  Object.defineProperty(window,'localStorage',{value:{
   get length(){return data.size},
   getItem:key=>data.get(String(key))??null,
-  setItem:(key,value)=>data.set(String(key),String(value)),
-  removeItem:key=>data.delete(String(key)),
-  clear:()=>data.clear(),
+  setItem:(key,value)=>{data.set(String(key),String(value));persist()},
+  removeItem:key=>{data.delete(String(key));persist()},
+  clear:()=>{data.clear();persist()},
   key:index=>[...data.keys()][index]??null
  }})
 }
@@ -200,12 +202,17 @@ async function exercise(){
 
 createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
- if(!['/','/check','/journey','/upgrade','/desktop'].includes(path)){res.writeHead(404);res.end();return}
+ if(!['/','/check','/journey','/upgrade','/desktop','/transfer','/transfer-desktop'].includes(path)){res.writeHead(404);res.end();return}
  try{
   const review=path==='/journey'||path==='/upgrade'
-  const file=review?'./out/checks.html':path==='/desktop'?'../Mosslight.html':'./out/Mosslight-Mobile.html'
+  const file=review?'./out/checks.html':path.endsWith('desktop')?'../Mosslight.html':'./out/Mosslight-Mobile.html'
   let html=await readFile(new URL(file,import.meta.url),'utf8')
   if(review)html=html.replace('<body>',()=>'<body><script>('+isolatedStorage+')('+(path==='/upgrade')+')</script>')
+  if(path.startsWith('/transfer')){
+   const script=await readFile(new URL('./transfer-check.js',import.meta.url),'utf8')
+   html=html.replace('<body>',()=>'<body><script>('+isolatedStorage+')(true,"transfer-data")</script>')
+            .replace('</body>',()=>'<script type="module">'+script+'</script></body>')
+  }
   if(path==='/check'){
    html=html.replace('<body>',()=>'<body><script>('+isolatedStorage+')()</script>')
             .replace('</body>',()=>'<script>('+exercise+')()</script></body>')

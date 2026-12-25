@@ -35,9 +35,12 @@ export function makeFarm(g,store,burst=()=>{}){
   chosen:count(data?.chosen,2),picked:!!data?.picked,built:!!data?.built,later:!!data?.later,
   placing:false,pin:null,version:0,revision:0}
  const seed=()=>f.seeds[f.chosen]?f.chosen:f.seeds.findIndex(n=>n>0)
+ function progress(){
+  return {layout:2,pieces:f.pieces,slot:f.slot,turn:f.turn,equipped:f.equipped,wood:f.wood,fences:f.fences,seeds:f.seeds,fruit:f.fruit,style:f.style,chosen:f.chosen,
+   picked:f.picked,built:f.built,later:f.later,beds,cooldown:wild.map(o=>o.felled?Math.max(1,o.delay):0)}
+ }
  function save(){
-  try{store?.setItem(key,JSON.stringify({layout:2,pieces:f.pieces,slot:f.slot,turn:f.turn,equipped:f.equipped,wood:f.wood,fences:f.fences,seeds:f.seeds,fruit:f.fruit,style:f.style,chosen:f.chosen,
-   picked:f.picked,built:f.built,later:f.later,beds,cooldown:wild.map(o=>o.felled?Math.max(1,o.delay):0)}))}catch{}
+  try{store?.setItem(key,JSON.stringify(progress()))}catch{}
  }
  function change(){
   f.revision++;save()
@@ -234,7 +237,7 @@ export function makeFarm(g,store,burst=()=>{}){
   }
   if(running&&(elapsed+=dt)>3){elapsed=0;save()}
  }
- g.farm=Object.assign(f,{plant,highlight,craft,loot,nearby,change,seed,act,place,begin,tick,plotOptions,blocked,save,lesson,seconds,status,nearest,wild})
+ g.farm=Object.assign(f,{plant,highlight,craft,loot,nearby,change,seed,act,place,begin,tick,plotOptions,blocked,save,progress,lesson,seconds,status,nearest,wild})
  makeBuilding(g,f,data,announce)
  return f
 }

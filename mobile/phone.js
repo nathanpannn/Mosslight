@@ -8,7 +8,7 @@ import {makeGestures} from './gestures.js'
 
 // A user can host both editions on one origin without mixing their settings.
 export function mobileStore(store){
- return {getItem:key=>store.getItem('phone.'+key),setItem:(key,value)=>store.setItem('phone.'+key,value)}
+ return {getItem:key=>store.getItem('phone.'+key),setItem:(key,value)=>store.setItem('phone.'+key,value),removeItem:key=>store.removeItem('phone.'+key)}
 }
 
 const paths={

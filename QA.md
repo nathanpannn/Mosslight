@@ -1,5 +1,7 @@
 # Mosslight review
 
+The Saves update passed [99 automated tests](qa/test-results.txt), the [two-way browser transfer](mobile/transfer-check.js) and 95 mobile journey checks, including an export after the festival. The [save tests](qa/transfer.test.mjs) cover invalid data, recovery and a forced failure at each storage write. The browser transfer uses simulated files and isolated storage. A separate desktop browser check confirmed a JSON download. Physical phone file pickers were not tested.
+
 The four-season mobile update passed the touch route and 94 journey checks in a desktop browser. [The upgrade test](http://127.0.0.1:47037/upgrade) uses the review build and local test server described in the mobile guide. It passed seven checks for a synthetic v0.2.0-alpha save, including saved items, story progress, companions, preferences and writing the next save. The test uses isolated storage.
 
 ## v0.2.0-alpha

@@ -200,8 +200,10 @@ export function boot(qa=false){
  })
  stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted=''})
  if(qa)return {buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
- window.addEventListener('pagehide',g.farm.save)
- window.addEventListener('pagehide',valley.save)
+ // The outgoing session must never overwrite newly imported plots or quests.
+ window.addEventListener('pagehide',()=>{
+  if(!g.loadingSave){g.farm.save();valley.save()}
+ })
  const keys=g.keys
  function interact(k){
   if(k==='KeyO'&&!g.panel){

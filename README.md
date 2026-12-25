@@ -6,6 +6,16 @@ On a phone, tap **Stories** to visit a new friend or **Items** for the inventory
 
 Open **Mosslight.html** in a desktop browser with WebGL 2 and hardware acceleration. Everything needed to play is in that one file. Reload the page if the game is already open. A key press or click enables sound.
 
+## Move your save
+
+1. Open the updated game in the browser and profile where you played. Choose **Settings → Saves → Export Save**. On desktop, press **Esc** to open Settings.
+2. Keep the downloaded `Mosslight-….json` file in a safe place or copy it to another device.
+3. In the destination game, choose **Settings → Saves → Import Save**. Check the date, spirit count, seeds and plots. **Import & reload** replaces progress and settings in this browser. **Cancel** leaves them alone.
+
+You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, purchases, outfit, quests, companions, best hide-and-seek time and preferences come with you. A round in progress and the exact position do not transfer. Mobile Ultra falls back to High on desktop.
+
+**Restore previous save** is available in the same tab after an import. Only one previous copy lives in this browser. Keep exported files for longer-term backups. There is no automatic sync between devices. The older v0.2.0-alpha downloads predate this menu.
+
 ## Four seasons and saved games
 
 Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. Adjust **Seasonal music** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
