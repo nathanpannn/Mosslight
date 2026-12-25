@@ -110,3 +110,10 @@
 @media(min-width:851px) and (max-height:760px){#valley article{padding:11px 13px}#valley .pair{margin-bottom:8px}#valley section{padding-block:14px}#valley .cards{gap:11px}}
 @media(max-width:850px){#valley .cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:580px){#valley .cards,#valley .friends{grid-template-columns:1fr}#valley .scene{flex-direction:column}#valley .scene img{height:125px;width:120px}#valley h2{font-size:24px}}
+#valley .lot-grid,#valley .lot-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px auto}
+#valley .lot-grid{background:#8199523b;padding:6px;border-radius:14px}
+#valley .lot-grid button,#valley .lot-options button{display:block;min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.15;padding:7px 3px;border-radius:10px}
+#valley .lot-grid b,#valley .lot-grid small,#valley .lot-options small{display:block}
+#valley .lot-grid b{font-size:21px;margin-bottom:3px}
+#valley .lot-options{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+@media(max-width:440px){#valley .lot-grid button{font-size:12px}#valley .lot-grid{gap:2px;padding:2px}}

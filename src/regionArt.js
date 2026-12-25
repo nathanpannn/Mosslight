@@ -162,6 +162,7 @@ export function crossing(g,i,hero){
  const groundMesh=a.done();if(i===2)groundMesh.rotation.x=-.1293;world.add(groundMesh)
  const guide=new T.Mesh(new T.ConeGeometry(.29,.79,7),glow);world.add(guide)
  return {world,update(dt,camera){
+  world.userData.light(g)
   const p=g.valley.pos,time=g.time,k=s.steps[i],q=route[k]
   const slope=i===2?p.z*.13:0
   const y=slope+(sky?.92+r.alt+.13*Math.sin(time*2):water?.34+.06*Math.sin(time*2):i===2?.33:.05)

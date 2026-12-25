@@ -5,15 +5,23 @@ export const projects=['Empty','Orchard','Flower patch','Hen house','Sheep barn'
 const costs=[0,2,1,3,4,5,6,3,4,1,4]
 export const beds=Array.from({length:12},(_,i)=>({x:(i%4-1.5)*7,z:(Math.floor(i/4)-1)*7}))
 export const cabin={x:0,z:-12}
-const fresh=()=>({rank:1,plots:beds.map(()=>0),next:beds.map(()=>0),harvest:0,photo:0})
-const valid=s=>!!s&&whole(s.rank,3)&&s.rank>0&&listOf(s.plots,12,n=>whole(n,10))&&listOf(s.next,12,sane)&&whole(s.harvest)&&whole(s.photo,11)&&(!s.room||validRoom(s.room))
+const fresh=()=>({rank:1,plots:beds.map(()=>0),next:beds.map(()=>0),harvest:0,photo:0,pantry:[0,0,0],frames:beds.map(()=>0)})
+const valid=s=>!!s&&whole(s.rank,3)&&s.rank>0&&listOf(s.plots,12,n=>whole(n,10))&&listOf(s.next,12,sane)&&whole(s.harvest)&&whole(s.photo,11)&&(!s.room||validRoom(s.room))&&
+ (s.pantry===undefined||listOf(s.pantry,3,n=>whole(n,20))&&s.pantry.reduce((a,b)=>a+b,0)<=20)&&(s.learned===undefined||whole(s.learned,4095))&&(!s.loft||s.rank===3&&validRoom(s.loft.room))&&
+ (s.frames===undefined||listOf(s.frames,12,n=>whole(n,11)))
 export const estate={key:'estate',fresh,valid,create(t,s){
  const {g,v}=t
+ s.frames??=beds.map(()=>s.photo);s.pantry??=[0,0,0];s.learned??=0
+ const stored=()=>s.pantry.reduce((a,b)=>a+b,0)
+ let last=null
+ const fed=beds.map(()=>-10)
+ const yieldText=['','3 fruit','3 flowers','2 meals for 1 fruit','2 cloth for 1 fruit','3 herbs','5 coins for 1 wood','1 fish','Stream crossing','Footpath','Photo display']
  const gate=spot(t,15,90,'estate:gate','Homestead trail')
  const outside=()=>closest(g,[gate],3.6)
  const home=()=>v.zone==='estate'
  const here=()=>beds.findIndex(p=>distance(p,v.pos)<3.8)
  function near(){
+  if(v.pos.z>11.8&&Math.abs(v.pos.x)<2.2)return {name:'Return to valley',key:'field:estate:exit'}
   if(distance(cabin,v.pos)<4.32)return {name:'Enter home',key:'field:estate:door'}
   const i=here()
   if(i>=0)return {name:s.plots[i]?projects[s.plots[i]]:'Build here',key:'field:estate:lot:'+i}
@@ -26,13 +34,36 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   return true
  }
  const time=()=>t.s.wildlife.time
- function build(i,n){
-  if(!home()||!beds[i]||!whole(n,10)||s.plots[i]===n)return false
-  if(!v.pay({wood:costs[n]},{wood:Math.floor(costs[s.plots[i]]/2)}))return false
-  s.plots[i]=n;s.next[i]=time()
+ const quote=(i,n)=>{
+  const refund=Math.floor(costs[s.plots[i]]/2)
+  return {refund,net:costs[n]-refund}
+ }
+ function moveClear(i){
   if(blocked(v.pos.x,v.pos.z))v.pos.set(beds[i].x,0,beds[i].z+2.82)
-  if(n)t.skills?.earn('crafting',5)
+ }
+ function build(i,n){
+  if(!home()||!Number.isInteger(i)||!beds[i]||!whole(n,10)||s.plots[i]===n)return false
+  const {net}=quote(i,n),wood=g.farm.wood
+  if(!v.pay(net>0?{wood:net}:null,net<0?{wood:-net}:null))return false
+  last={i,was:s.plots[i],balance:wood-g.farm.wood,when:s.next[i],frame:s.frames[i]}
+  s.plots[i]=n;s.next[i]=Math.max(s.next[i],time());moveClear(i)
+  if(n&&net>0&&!(s.learned&(1<<i))){s.learned|=1<<i;t.skills?.earn('crafting',5)}
   t.save();return true
+ }
+ function undo(i){
+  if(!home()||!last||last.i!==i)return false
+  const {was,balance,when,frame}=last
+  if(g.farm.wood+balance>99999||!v.pay(balance<0?{wood:-balance}:null,balance>0?{wood:balance}:null)){
+   t.notice='Check timber storage before undoing this change.';return false
+  }
+  s.plots[i]=was;s.next[i]=when;s.frames[i]=frame;moveClear(i)
+  last=null;t.save();return true
+ }
+ function pantry(amount){
+  if(!home()||s.rank<2||![-1,1].includes(amount)||!whole(stored()+amount,20))return false
+  const i=g.farm.fruit.findIndex((n,k)=>amount>0?n>0:n<99999&&s.pantry[k]>0)
+  if(i<0)return false
+  g.farm.fruit[i]-=amount;s.pantry[i]+=amount;g.farm.change();t.save();return true
  }
  function use(i){
   const k=s.plots[i]
@@ -40,6 +71,8 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   const cost=[null,null,null,{fruit:1},{fruit:1},null,{wood:1},null][k]
   const reward=[null,{fruit:3},{flower:3},{meal:2},{cloth:2},{herb:3},{coin:5},{fish:1}][k]
   if(!v.pay(cost,reward)){t.notice='You need '+(k===6?'one log.':'one fruit to feed your animals.');return false}
+  if(last?.i===i)last=null
+  if(k===3||k===4)fed[i]=g.time
   s.next[i]=time()+75;s.harvest=Math.min(999999,s.harvest+1)
   t.skills?.earn(k===3||k===4?'care':k===6?'crafting':k===7?'fishing':'farming',5)
   t.notice='Collected '+Object.entries(reward).map(([key,n])=>n+' '+key).join('')+'.'
@@ -53,20 +86,33 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   if(op==='exit'){close();v.leave();return}
   if(op==='door'&&t.dwelling.enter(-2)){close();return}
   if(op==='upgrade'&&s.rank<3&&v.pay({wood:s.rank*6})){s.rank++;t.save()}
-  const i=Number(a)
+  if(op==='store'||op==='withdraw')pantry(op==='store'?1:-1)
+  const i=Number(a),n=Number(b)
   if(beds[i]){
-   if(op==='set')build(i,+b)
+   if(op==='camera'&&s.plots[i]===10){close();if(v.leave())g.photos?.enter();return}
+   if(op==='undo')undo(i)
+   if((op==='set'||op==='confirm')&&whole(n,10)&&n!==s.plots[i]){
+    const {refund,net}=quote(i,n)
+    if(op==='set'&&s.plots[i])return card('Lot '+(i+1)+' · '+projects[s.plots[i]]+' → '+projects[n],
+     'Refund '+refund+' wood · Price '+costs[n]+' wood · '+(net>=0?'Pay '+net:'Receive '+(-net))+' wood. '+(yieldText[n]||''),
+     row(primary('confirm:'+i+':'+n,'Confirm',net>g.farm.wood),btn('lot:'+i,'Cancel')))
+    if(!build(i,n))t.notice='You need more timber.'
+   }
    if(op==='use')use(i)
-   if(op==='photo'){s.photo=(s.photo+1)%Math.max(1,g.album?.count||0);t.save()}
-   const k=s.plots[i],wait=Math.ceil(s.next[i]-time())
+   const k=s.plots[i],wait=Math.ceil(s.next[i]-time()),count=g.album?.count||0
+   if(op==='photo'&&k===10&&count){s.frames[i]=(s.frames[i]+1)%count;t.save()}
    const act=['','Pick fruit','Gather flowers','Feed hens · 1 fruit','Feed sheep · 1 fruit','Pick herbs','Sell carvings · 1 wood','Catch fish'][k]
-   return card('Lot '+(i+1)+' · '+projects[k],k?'Replacing this project returns half its timber, rounded down.':'Choose a project. Each price is in wood.',
-    row(act?primary('use:'+i,wait>0?'Ready in '+wait+'s':act,wait>0):'',k===10?btn('photo:'+i,'Next photo · '+(g.album?.count||0),!g.album?.count):'',btn('plan','Back to plan')))+
-    card('Landscaping','Select a project to build immediately.',row(...projects.map((name,j)=>btn('set:'+i+':'+j,j?name+' · '+costs[j]:'Clear',j===k||costs[j]>g.farm.wood))))
+   return card('Lot '+(i+1)+' · '+projects[k],k?yieldText[k]+(act?' every 75 seconds.':''):'Choose a project. Each price is in wood.',
+    row(act?primary('use:'+i,wait>0?'Ready in '+wait+'s':act,wait>0):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
+    card('Landscaping',k?'Preview the refund before replacing. Outdoor projects return half their timber, rounded down.':'Build directly on this empty lot.',
+     '<div class="lot-options">'+projects.map((name,j)=>btn('set:'+i+':'+j,(j?name+' · '+costs[j]+' wood':'Clear')+'<small>'+yieldText[j]+'</small>',j===k||quote(i,j).net>g.farm.wood)).join('')+'</div>')
   }
-  return card(['','Cabin','Farmhouse','Woodland estate'][s.rank],'Walk to your front door to decorate, or choose a lot below. Use the gallery to display journal photos and trophies.',
+  const at=here(),icons=['＋','♣','✿','◉','♧','♢','⚒','≈','⌒','⋯','▣']
+  const plan='<div class="lot-grid">'+s.plots.map((n,j)=>btn('lot:'+j,'<b>'+icons[n]+'</b>'+projects[n]+(at===j?'<small>You</small>':''),false,at===j?'main':'')).join('')+'</div>'
+  return card(['','Cabin','Farmhouse','Woodland estate'][s.rank],['','Use the porch to go inside. Upgrade to store fruit.','The pantry stores 20 fruit. Upgrade to furnish an upstairs loft.','Visit the loft from Room style to furnish a second floor.'][s.rank],
    row(primary('door','Enter home'),s.rank<3?btn('upgrade','Upgrade · '+s.rank*6+' wood',g.farm.wood<s.rank*6):'',btn('exit','Return to valley')))+
-   [0,4,8].map((start,j)=>card(['North','Middle','South'][j]+' lots','West to east',row(...s.plots.slice(start,start+4).map((n,k)=>btn('lot:'+(start+k),(start+k+1)+' · '+projects[n]))))).join('')
+   card('↑ North · Home','Choose any lot. The gate is due south.',plan)+
+   (s.rank>=2?card('Pantry · '+stored()+' / 20','Store fruit for the animals.',row(btn('store','Store 1',stored()===20||!v.count('fruit')),btn('withdraw','Take 1',!stored()))):'')
  }
- return {id:'estate',label:'Homestead',gate,outside,near,blocked,enter,page,build,use,points:()=>s.rank-1}
+ return {id:'estate',label:'Homestead',gate,outside,near,blocked,enter,page,build,use,quote,undo,pantry,fed,points:()=>s.rank-1}
 }}

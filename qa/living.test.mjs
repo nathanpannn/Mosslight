@@ -159,3 +159,19 @@ test('Only successful trades count toward the merchant hat and rain counts newly
  s.wildlife.time=150*29;e.tick();assert.ok(v.go(e.target()));assert.ok(e.finish())
  assert.match(g.village.notice,/^1 berry bed/);assert.equal(load().s.events.trades,4)
 })
+
+test('Net timber, safe undo, pantry varieties and private loft survive a reload',()=>{
+ const {estate:e,dwelling:h,s,g,load}=start()
+ g.farm.wood=6;assert.ok(e.enter());assert.ok(e.build(0,6))
+ assert.equal(g.farm.wood,0);assert.deepEqual(e.quote(0,3),{refund:3,net:0})
+ assert.ok(e.build(0,3));assert.ok(e.undo(0));assert.equal(s.estate.plots[0],6)
+ assert.equal(g.farm.wood,0);assert.ok(!e.undo(0))
+ assert.ok(e.build(0,3));assert.ok(e.use(0));assert.ok(!e.undo(0))
+ assert.ok(!e.build(0,1));assert.ok(e.build(0,2));assert.ok(!e.use(0))
+ s.estate.rank=3
+ const before=g.farm.fruit.slice()
+ assert.ok(e.pantry(1));assert.ok(e.pantry(-1));assert.deepEqual(g.farm.fruit,before)
+ assert.ok(h.enter(-2));assert.ok(h.floor());g.farm.wood=32
+ assert.ok(arrange(g.village,'craft',1,'chair'));assert.ok(h.floor())
+ assert.ok(!h.room().layout);assert.equal(load().s.estate.loft.room.layout[1].kind,'chair')
+})

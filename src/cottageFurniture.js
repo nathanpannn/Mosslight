@@ -24,6 +24,7 @@ export function validStorage(s){
    !Object.hasOwn(furniture,kind)||!Number.isInteger(n)||n<0||n>9999)))return false
  let n=Object.values(stock||{}).reduce((a,b)=>a+b,0)
  for(const p of s.plots)if(p?.room?.layout)n+=p.room.layout.filter(Boolean).length
+ if(Array.isArray(s.estate?.loft?.room?.layout))n+=s.estate.loft.room.layout.filter(Boolean).length
  return n+(Array.isArray(s.estate?.room?.layout)?s.estate.room.layout.filter(Boolean).length:0)<=9999
 }
 function putAway(s,o){

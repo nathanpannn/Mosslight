@@ -12,12 +12,12 @@ export const roomOf=p=>p?.room||{style:[0,0,0]}
 
 export function makeDwelling(t){
  const {v,g,s}=t
- let index=-1
- const plot=()=>index===-2?s.estate:s.plots[index]
+ let index=-1,upper=false
+ const plot=()=>index===-2?(upper?s.estate.loft:s.estate):s.plots[index]
  const room=()=>roomOf(plot())
- const name=()=>index===-2?'My homestead':'Cottage '+(lots[index]?.label||'')
+ const name=()=>index===-2?(upper?'My loft':'My homestead'):'Cottage '+(lots[index]?.label||'')
  function enter(i){
-  if(i===-2&&v.zone==='estate'&&s.estate){index=i;if(!v.enter('dwelling'))return false;v.pos.set(0,0,3.35);return true}
+  if(i===-2&&v.zone==='estate'&&s.estate){index=i;upper=false;if(!v.enter('dwelling'))return false;v.pos.set(0,0,3.35);return true}
   if(v.zone!=='village'||s.plots[i]?.kind!=='home'||!Number.isInteger(i))return false
   index=i
   if(!v.enter('dwelling')){index=-1;return false}
@@ -60,7 +60,13 @@ export function makeDwelling(t){
   const r=room()
   r.style[k]=n;plot().room=r;t.save();return true
  }
- return {name,room,plot,enter,leave,doorway,blocked,near,style}
+ const stairs=()=>index===-2&&s.estate.rank===3
+ function floor(){
+  if(v.zone!=='dwelling'||!stairs())return false
+  s.estate.loft??={room:{style:[1,1,0]}}
+  upper=!upper;v.pos.set(0,0,3.35);g.heading=Math.PI;t.save();return true
+ }
+ return {name,room,plot,enter,leave,doorway,blocked,near,style,floor,stairs,get upper(){return upper}}
 }
 export function roomMenu(g,{render,heading,action,close}){
  const t=g.village,h=t.dwelling
@@ -71,6 +77,7 @@ export function roomMenu(g,{render,heading,action,close}){
   const [op,a,b]=id.split(':')
   if(op==='out'){close();h.leave();return}
   if(op==='walk'){close();return}
+  if(op==='floor'){h.floor();id=''}
   if(op==='furnish')return furnish(a,b)
   if(op==='styleMenu'||op==='room')id=''
   if(op==='style')h.style(+a,+b)
@@ -79,7 +86,7 @@ export function roomMenu(g,{render,heading,action,close}){
   const rows=surfaces.map(([title,labels,colors],k)=>'<fieldset><legend>'+title+'</legend><div class="row">'+labels.map((label,n)=>
    btn('style:'+k+':'+n,'<i style="background:'+(colors[n]?'#'+colors[n].toString(16).padStart(6,'0'):'transparent')+'"></i>'+label,r.style[k]===n?'selected':'')).join('')+'</div></fieldset>').join('')
   render(heading(h.name(),'Room style')+'<section class="v-style c-room">'+
-   '<div class="row">'+btn('furnish','Furniture','main')+btn('walk','View room')+'</div><p>Free finishes save as you go. Open Furniture to craft or buy.</p>'+rows+
+   '<div class="row">'+btn('furnish','Furniture','main')+btn('walk','View room')+(h.stairs()?btn('floor',h.upper?'Downstairs':'Up to loft'):'')+'</div><p>Free finishes save as you go. Open Furniture to craft or buy.</p>'+rows+
    '<footer>'+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
   const el=t.v.dialog.querySelector('.c-room')
   el.scrollTop=scroll

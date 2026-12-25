@@ -37,6 +37,7 @@ export function workshop(t,{render,heading,btn}){
    const o=layout()[i]
    return button('spot:'+i,'<small>'+spots[i][3]+'</small><b>'+(o?icons[o.kind]+' '+['↓','→','↑','←'][o.turn]:'+')+'</b>',false,i===at)
   }
+  const count=Object.values(s.furniture||{}).reduce((a,b)=>a+b,0)
   const grid='<div class="c-grid">'+cell(0)+'<span>Hearth</span>'+cell(1)+[2,3,4,5].map(cell).join('')+cell(6)+'<span>Door</span>'+cell(7)+'</div>'
   const tools=piece?'<div class="row">'+button('rotate','Rotate')+button('move',moving?'Cancel move':'Move')+button('store','Store')+'</div>':''
   const labels=Object.entries(furniture).map(([key,item])=>button('item:'+key,item.name+(s.furniture?.[key]?' · '+s.furniture[key]:''),false,choice===key)).join('')
@@ -44,11 +45,11 @@ export function workshop(t,{render,heading,btn}){
   const payment=choice===piece?.kind?'Already here. Choose another spot to add a second one.':
    stored?button('place','Place from storage · '+stored,false,true):
    button('craft','Craft & place · '+timber+' wood',g.farm.wood<timber,true)+button('buy','Buy & place · '+item.seeds+' spirit seeds',g.seeds<item.seeds)
-  const tip=moving?'Pick another spot to move or swap pieces.':note||'Choose a spot, then a piece. Stored items are shared across cottages.'
+  const tip=moving?'Pick another spot to move or swap pieces.':note||'Shared storage · '+count+' pieces. Replacing furniture stores it. Outdoor projects return timber.'
   render(heading(h.name(),'Furniture')+'<section class="c-shop"><div class="row">'+btn('walk','View room','main')+btn('styleMenu','Finishes')+
    '<b>'+g.farm.wood+' wood · '+g.seeds+' spirit seeds</b></div><p role="status">'+tip+'</p>'+
    '<div class="c-tools"><div><h3>'+spots[at][3]+' · '+(piece?furniture[piece.kind].name:'Empty')+'</h3>'+grid+tools+'</div>'+
-   '<div><h3>Workshop & storage</h3><div class="c-catalog">'+labels+'</div>'+
+   '<div><h3>Storage · '+count+' pieces</h3><div class="c-catalog">'+labels+'</div>'+
    '<div class="row">'+payment+'</div><p>'+(piece&&choice!==piece.kind?'Your old piece will go into storage. ':'')+
    'Gather timber from trees or earn spirit seeds at the village market.</p></div></div>'+
    '<footer>'+btn('walk','View room','main c-small')+btn('out','Step outside')+'</footer></section>',
