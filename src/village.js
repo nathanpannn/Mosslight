@@ -1,3 +1,4 @@
+import {wildlife} from './wildlife.js'
 import {agriculture} from './agriculture.js'
 import {neighbours} from './neighbours.js'
 import {forest} from './forest.js'
@@ -21,7 +22,7 @@ export const plans={
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
-export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide]
+export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide,wildlife]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})

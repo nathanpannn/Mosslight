@@ -202,9 +202,9 @@ async function exercise(){
 
 createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
- if(!['/','/check','/journey','/village','/album','/upgrade','/desktop','/transfer','/transfer-desktop'].includes(path)){res.writeHead(404);res.end();return}
+ if(!['/','/check','/journey','/living','/village','/album','/upgrade','/desktop','/transfer','/transfer-desktop'].includes(path)){res.writeHead(404);res.end();return}
  try{
-  const review=path==='/journey'||path==='/village'||path==='/upgrade'||path==='/album'
+  const review=path==='/living'||path==='/journey'||path==='/village'||path==='/upgrade'||path==='/album'
   const file=review?'./out/checks.html':path.endsWith('desktop')?'../Mosslight.html':'./out/Mosslight-Mobile.html'
   let html=await readFile(new URL(file,import.meta.url),'utf8')
   if(review)html=html.replace('<body>',()=>'<body><script>('+isolatedStorage+')('+(path==='/upgrade')+')</script>')

@@ -128,6 +128,7 @@ export function boot(qa=false){
  }
  makeValleyUI(g)
  const guests=valleyArt(scene,g,hero,halo,party,tex)
+ const fieldArt=g.village.extras.map(e=>e.art?.(scene,halo)).filter(Boolean)
  const satchel=makeSatchel(g,hero,presence)
  const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
  const ui=makeHud(hud,g),lens=makeLens(renderer,camera,sky,tex)
@@ -188,6 +189,7 @@ export function boot(qa=false){
   water.update(t,g.p,g.mode,sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
   places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p,g.options.quality)
   garden.update();lootArt.update();pointer.update()
+  for(const update of fieldArt)update(dt,camera)
   hollow.update(dt,t);party.update(dt,camera);guests.update(dt,camera)
   const [a,b]=party.friends.map(f=>f.root.position)
   foliage.tracks.value.set(a.x,a.z,b.x,b.z)

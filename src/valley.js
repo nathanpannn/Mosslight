@@ -95,6 +95,10 @@ export function makeValley(g,store){
    const score=d-(q===priority?1.2:0)-(q===v.arrived&&g.time<v.arriveUntil?4:0)
    if(score<rank){rank=score;win=q}
   }
+  if(!v.zone&&g.village)for(const e of g.village.extras){
+   const q=e.outside?.()
+   if(q&&distance(p,q)<rank){win=q;rank=distance(p,q)}
+  }
   return win||g.village?.forest.near()
  }
  function count(k){return k==='wood'?g.farm.wood:k==='fruit'?g.farm.fruit.reduce((a,b)=>a+b,0):bag[k]}

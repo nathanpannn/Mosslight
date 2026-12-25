@@ -1,4 +1,5 @@
 import {roomMenu} from './dwelling.js'
+import {fieldMenu} from './fieldMenu.js'
 import {villageMenu} from './villageUI.js'
 import {areas,people,resources,stories,puzzles,work,finale} from './stories.js'
 import {realms} from './valley.js'
@@ -20,6 +21,7 @@ export function makeValleyUI(g){
  let key,act,owner,repeat,timer,seq=[],start=0
  const heading=(small,title)=>'<header><div><small>'+small+'</small><h2 id="valley-title">'+title+'</h2></div>'+action('back','×','close')+'</header>'
  const roomPage=roomMenu(g,{render,heading,action,close})
+ const field=fieldMenu(g,{render,heading,close,action})
  const townMenu=villageMenu(g,{render,heading,close,action})
  const artAt=i=>'<span class="cameo" data-photo="'+i+'"></span>'
  const variant=i=>i===3&&v.steps[3]>=5?7:i===2&&v.done(2)?6:i===5&&v.steps[5]===5?8:i
@@ -43,6 +45,7 @@ export function makeValleyUI(g){
   key=k;act=null;seq=[]
   if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+b('back','Close book')+'</footer></section>')
   if(k==='room')return roomPage(sub==='plan'?'':sub)
+  if(k.startsWith('field:'))return field(k.slice(6))
   if(k==='town')return townMenu(sub)
   if(k==='paths')return paths()
   if(k==='book')return book()
@@ -74,7 +77,7 @@ export function makeValleyUI(g){
   const saved=people.filter(p=>v.done(p.i)).length
   let html=heading('The Forgotten Spirits   ·   '+saved+' of 6 stories complete','The Living Valley')+'<section>'
   if(!g.inside&&!v.zone)html+='<div class="row">'+b('paths','Choose a path')+'<span>'+(g.journal.enabled||g.journal.override?'Now · '+g.journal.guidance().title:'Free explore')+'</span></div>'
-  html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
+  html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+(!g.inside&&(!v.zone||v.zone==='village')?action('field/wildlife','Living world','main'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
   if(v.ready())html+='<div class="row">'+b('peak',s.festival?'Relight the festival':finale[1],g.inside)+(s.festival?b('sky','Cloud Orchard',g.inside):'')+'</div>'
   html+='<div class="cards">'
@@ -200,6 +203,7 @@ export function makeValleyUI(g){
    case 'walkVillage':close();return g.select(7)
    case 'village':close();if(g.village.enter())open('town');return
    case 'room':return roomPage(val)
+   case 'field':return open('field:'+val)
    case 'town':return townMenu(val)
    case 'back':return close()
    case 'barber':case 'shop':close();return g.satchel.open(name)

@@ -16,3 +16,33 @@ test('Auto time wraps midnight and respects manual selection, story cues, pause 
   assert.ok(q.y>0&&Math.abs(q.night+q.day+q.dusk-1)<1e-6)
  }
 })
+import {makeValley} from '../src/valley.js'
+import {makeVillage,validVillage,lots} from '../src/village.js'
+import {arrange,spots,furniture} from '../src/cottageFurniture.js'
+import {stories} from '../src/stories.js'
+import {Vector3} from 'three'
+function start(){
+ const records=new Map()
+ const store={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)}
+ const g={p:new Vector3(),v:new Vector3(),keys:new Set(),time:0,mode:0,obstacles:[],options:{season:1},
+  farm:{wood:0,fruit:[0,2,1],beds:[],change(){}},journal:{marks:new Set()},home:{game:{}},
+  message(){},save(){},search(){},touching(){return false},terrain:{floor(){return 1}}}
+ function load(){makeValley(g,store);return makeVillage(g)}
+ const t=load();assert.ok(t.enter())
+ return {...t,load}
+}
+
+test('Sanctuary requires a visit, respects weather and saves each recovered habitat',()=>{
+ const {s,v,g,wildlife:w,load}=start()
+ g.farm.wood=14;g.farm.fruit=[21,0,0];g.wet=.2
+ for(let i=0;i<7;i++){
+  g.mode=i>=5?2:1
+  assert.ok(v.go(w.sites[i]))
+  assert.equal(v.near().key,'field:wildlife:look:'+i)
+  assert.ok(w.act('look',i));assert.ok(w.act('build',i));assert.ok(!w.act('build',i))
+  for(let j=0;j<3;j++){assert.ok(w.act('feed',i));assert.ok(!w.act('feed',i));w.tick(31)}
+  assert.equal(w.rare(i),true)
+ }
+ assert.equal(w.count(),7);assert.equal(load().wildlife.count(),7);assert.equal(g.farm.wood,0)
+ s.wildlife.nests[0].trust=4;assert.equal(validVillage(s),false)
+})
