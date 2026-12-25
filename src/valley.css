@@ -31,6 +31,8 @@
 #valley .v-style aside p{font-size:14px;line-height:1.32}
 #valley .v-style svg{width:100%;max-width:240px;display:block;margin:0 auto 7px}
 #valley .v-style fieldset{border:0;min-width:0;margin:0 0 7px;padding:0}
+#valley .c-room fieldset{margin:12px 0}
+#valley .c-room fieldset i{display:inline-block;vertical-align:middle;width:15px;height:15px;border-radius:50%;margin-right:5px;border:1px solid #563a2870}
 #valley .v-style legend{color:#385233;font-weight:800;margin-bottom:3px}
 #valley .v-style button{padding:9px 11px;min-height:40px}
 #valley .v-style fieldset button{font-size:15px}

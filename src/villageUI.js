@@ -51,6 +51,7 @@ export function villageMenu(g,{render,heading,close,action}){
   let html=card(plans[p.kind][0]+' · '+l.label,'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
    row(primary('upgrade:'+i,'Upgrade',p.rank===3||wood<n),p.kind==='home'?primary('decorate:'+i,'Decorate'):'',btn('paint:'+i,'Recolour'),btn('go:'+i,'Visit'),btn('relocate:'+i,'Move'),btn('remove:'+i,'Dismantle',p.guest>=0)))
   if(p.kind==='home'){
+   html=card('Walk inside','Walk straight through the front door or enter here. Choose Room inside to change the walls, floor and rug.',row(primary('enterHome:'+i,'Enter cottage')))+html
    if(p.guest>=0)html+=card(people[p.guest].name+' lives here','You can invite them back any time.',row(btn('release:'+i,'Move out')))
    else html+=card('Invite a resident','Finish a friend’s story to invite them. Each friend needs their own cottage.',
     row(...people.map(q=>btn('invite:'+i+':'+q.i,q.name,!v.done(q.i)||t.homes().some(p=>p.guest===q.i)))))
@@ -75,6 +76,10 @@ export function villageMenu(g,{render,heading,close,action}){
    return
   }
   if(['decorate','pick','apply'].includes(op))return decorate(op,i,b,c)
+  if(op==='enterHome'){
+   if(t.dwelling.enter(i))close()
+   return
+  }
   if(op==='heart')return heart()
   if(op==='plot')return plot(i)
   if(op==='relocate')return plan(i)

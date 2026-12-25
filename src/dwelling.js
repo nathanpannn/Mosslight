@@ -1,0 +1,72 @@
+import {lots} from './lots.js'
+
+export const surfaces=[
+ ['Walls',['Buttermilk','Sage','Rose clay','Rain blue'],[0xffe2a4,0xb5cfa5,0xe6a08c,0x99bed2]],
+ ['Floor',['Oak','Walnut','Birch','Chestnut'],[0xb87843,0x794734,0xe4b875,0x9e533b]],
+ ['Rug',['Fern','Poppy','Lagoon','No rug'],[0x4f804f,0xb04435,0x287181,0]]
+]
+export const validRoom=r=>!!r&&Array.isArray(r.style)&&r.style.length===3&&r.style.every(n=>Number.isInteger(n)&&n>=0&&n<4)
+export const roomOf=p=>p?.room||{style:[0,0,0]}
+
+export function makeDwelling(t){
+ const {v,g,s}=t
+ let index=-1
+ const plot=()=>s.plots[index]
+ const room=()=>roomOf(plot())
+ const name=()=>'Cottage '+(lots[index]?.label||'')
+ function enter(i){
+  if(v.zone!=='village'||s.plots[i]?.kind!=='home'||!Number.isInteger(i))return false
+  index=i
+  if(!v.enter('dwelling')){index=-1;return false}
+  v.pos.set(0,0,3.35)
+  g.message(name()+' · '+(g.stick?'Tap Room':'Press U')+' to decorate')
+  return true
+ }
+ function doorway(x,z){
+  const i=Math.round(x/7)+3+(Math.round(z/7)+2)*7
+  const l=lots[i]
+  return l&&s.plots[i]?.kind==='home'&&Math.abs(x-l.x)<.94&&z-l.z>=2.28&&z-l.z<=2.62?i:-1
+ }
+ function leave(){
+  if(v.zone!=='dwelling'||!v.enter('village'))return false
+  if(plot()?.kind==='home')t.approach(index)
+  else v.pos.set(0,0,3.5)
+  index=-1;t.route.arrived();g.heading=0
+  return true
+ }
+ function blocked(x,z){
+  return Math.abs(x)>5.73||Math.abs(z)>4.85||(Math.abs(x)<2.09&&z< -3.26)
+ }
+ function near(){
+  if(v.pos.z>3.95&&Math.abs(v.pos.x)<1.55)return {name:'Step outside',key:'out'}
+  if(v.pos.z< -2.16&&Math.abs(v.pos.x)<2.28)return {name:'Decorate cottage',key:'room'}
+ }
+ function style(k,n){
+  if(v.zone!=='dwelling'||!plot()||!Number.isInteger(k)||!surfaces[k]||!Number.isInteger(n)||n<0||n>3)return false
+  const r=room()
+  r.style[k]=n;plot().room=r;t.save();return true
+ }
+ return {name,room,plot,enter,leave,doorway,blocked,near,style}
+}
+export function roomMenu(g,{render,heading,action,close}){
+ const t=g.village,h=t.dwelling
+ const btn=(id,label,cls='',off=false)=>action('room/'+id,label,cls,off)
+ function show(id=''){
+  if(t.v.zone!=='dwelling')return
+  const [op,a,b]=id.split(':')
+  if(op==='out'){close();h.leave();return}
+  if(op==='walk'){close();return}
+  if(op==='style')h.style(+a,+b)
+  const r=h.room(),area=t.v.dialog.querySelector('.c-room')
+  const scroll=area?.scrollTop||0
+  const rows=surfaces.map(([title,labels,colors],k)=>'<fieldset><legend>'+title+'</legend><div class="row">'+labels.map((label,n)=>
+   btn('style:'+k+':'+n,'<i style="background:'+(colors[n]?'#'+colors[n].toString(16).padStart(6,'0'):'transparent')+'"></i>'+label,r.style[k]===n?'selected':'')).join('')+'</div></fieldset>').join('')
+  render(heading(h.name(),'Room style')+'<section class="v-style c-room">'+
+   '<p>Free finishes for this cottage. Your choices save as you go.</p>'+rows+
+   '<footer>'+btn('walk','View room','main')+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
+  const el=t.v.dialog.querySelector('.c-room')
+  el.scrollTop=scroll
+  for(const item of el.querySelectorAll('fieldset button'))item.setAttribute('aria-pressed',String(item.classList.contains('selected')))
+ }
+ return show
+}

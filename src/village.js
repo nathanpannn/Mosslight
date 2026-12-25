@@ -7,6 +7,7 @@ import {festivals} from './festivals.js'
 import {people} from './stories.js'
 import {distance} from './land.js'
 
+import {makeDwelling,validRoom} from './dwelling.js'
 import {lots} from './lots.js'
 import {connectVillage} from './villageMap.js'
 import {validTrim,validCode} from './cottage.js'
@@ -31,6 +32,7 @@ export function validVillage(s){
   if(p===null)continue
   if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind)||
    !whole(p.rank,3)||!p.rank||!whole(p.paint,3)||!Number.isInteger(p.guest)||p.guest< -1||p.guest>=people.length)return false
+  if(p.room!==undefined&&(p.kind!=='home'||!validRoom(p.room)))return false
   if(p.trim!==undefined&&(p.kind!=='home'||!validTrim(p.trim)))return false
   if(p.guest>=0){
    if(p.kind!=='home'||assigned.has(p.guest))return false
@@ -59,6 +61,7 @@ export function makeVillage(g){
   town.guide.sync();s.memory=score();town.revision++;v.save()
  }
  const route=connectVillage(town)
+ town.dwelling=makeDwelling(town)
  function claim(){
   if(!s.claimed){
    s.claimed=true
@@ -106,7 +109,7 @@ export function makeVillage(g){
  }
  function change(i,act,value){
   const p=s.plots[i]
-  if(!p)return false
+  if(!p||v.zone==='dwelling')return false
   if(act==='finish'){
    if(p.kind!=='home'||!validCode(value))return false
    p.paint=Number(value[0])-1;p.trim=value.slice(1)
@@ -130,6 +133,8 @@ export function makeVillage(g){
   save();return true
  }
  function near(){
+  const door=town.dwelling.doorway(v.pos.x,v.pos.z)
+  if(door>=0)return {name:'Enter cottage',key:'enterHome:'+door}
   const p=v.pos,targets=[{x:0,z:-9,name:'Heart Tree',key:'heart',r:4.7}]
   for(const e of town.extras)if(e.targets)targets.push(...e.targets())
   for(const [i,l] of lots.entries()){

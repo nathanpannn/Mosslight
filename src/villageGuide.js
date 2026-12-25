@@ -58,7 +58,7 @@ export const villageGuide={key:'guide',fresh,valid,create(t,d){
   const growth=(n)=>t.score()<n?'Earn '+(n-t.score())+' more growth from projects, stories or seasonal photos. ':''
   const stamps=s.fair.rounds.map((n,i)=>n?'':['Autumn','Summer','Winter','Spring'][i]).filter(Boolean)
   switch(id){
-   case 'home':return ['Open a green + in Plan and choose Cottage for 5 wood. You start with 12 logs. After building, '+open+' to see your next lesson.'+need(5),...lot(false)]
+   case 'home':return ['Open a green + in Plan and choose Cottage for 5 wood. You start with 12 logs. Walk through the front door to decorate, then walk out over the doormat. After building, '+open+' to see your next lesson.'+need(5),...lot(false)]
    case 'sow':return ['Choose Plant on a free bed in Farm. Each season has its own free seeds. Close the menu and explore while they grow. Rain or snow speeds things up.','farm','Open Farm']
    case 'bridge':return ['Choose a blue square on the brook, then Footbridge for 4 wood. Walk over your new bridge or use the stone ford in the middle.'+need(4),...lot(true)]
    case 'catch':return ['Choose Cast line. When the float reaches the gold stripe, choose Reel in. Missed the first pass? Wait for it to come back.','fish','Go fishing']

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {treetop} from './heart.js'
 import {fieldLife,hideaway} from './forestArt.js'
+import {dwellingArt} from './dwellingArt.js'
 import {villageWorld} from './villageArt.js'
 import {assembly} from './magic.js'
 import {figure,wings,dragon} from './visitors.js'
@@ -372,11 +373,11 @@ export function valleyArt(scene,g,hero,halo,party,grains){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='loft'||g.village.forest.room()){
-   const place=worlds[zone]??=zone==='loft'?treetop(g):hideaway(g,zone,halo)
+  if(zone==='dwelling'||zone==='loft'||g.village.forest.room()){
+   const place=worlds[zone]??=zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
-   hero.root.scale.setScalar(1);hero.root.position.copy(v.pos)
+   hero.root.scale.setScalar(zone==='dwelling'?.76:1);hero.root.position.copy(v.pos)
    hero.root.position.y=.04
    hero.root.rotation.set(0,g.heading,0);g.vy=0;hero.update(dt,g);wear()
    place.update(dt,camera);party.local(dt,camera,true);return

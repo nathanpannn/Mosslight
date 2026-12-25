@@ -82,6 +82,7 @@ export function makeValley(g,store){
   if(v.zone==='castle')return points.exit
  }
  function near(){
+  if(v.zone==='dwelling')return g.village.dwelling.near()
   if(v.zone==='loft')return pos.z< -1.42?{key:'read',name:'Read the tree’s story',x:0,z:-3}:null
   if(v.zone==='village')return g.village.near()
   if(g.inside||v.flight||g.free||g.rest||g.farm.placing)return
@@ -174,6 +175,7 @@ export function makeValley(g,store){
   g.message(areas[area]);return true
  }
  function leave(){
+  if(v.zone==='dwelling')return g.village.dwelling.leave()
   if(v.zone==='village'&&g.village.route.mapped)return g.village.route.exit()
   if(v.zone==='loft'){g.village.enter();pos.set(0,0,-5.7);return true}
   if(realms.includes(v.zone))return enter('castle',points.portal)
@@ -226,6 +228,7 @@ export function makeValley(g,store){
   }
  }
  function blocked(x,z){
+  if(v.zone==='dwelling')return g.village.dwelling.blocked(x,z)
   if(v.zone==='loft')return Math.hypot(x,z)>6.55||z< -3.47
   if(g.village?.forest.room())return Math.hypot(x,z)>6.94
   if(v.zone==='village')return g.village.blocked(x,z)
@@ -271,6 +274,9 @@ export function makeValley(g,store){
    const prevX=pos.x,prevZ=pos.z
    if(!blocked(nx,pos.z))pos.x=nx
    if(!blocked(pos.x,nz))pos.z=nz
+   if(v.zone==='dwelling'&&dz>0&&nz>=4.62&&Math.abs(pos.x)<1.22){
+    g.village.dwelling.leave();return true
+   }
    g.speed=Math.hypot(pos.x-prevX,pos.z-prevZ)/dt;g.swim=v.zone==='deep'
    return true
   }

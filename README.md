@@ -16,6 +16,8 @@ Select a green + on the village plan to spend your starter timber on a cottage o
 
 Open **Village → Tutorial** on a phone or **U → Tutorial** on desktop. The 18 lessons cover building, farming, fishing, cooking, trade, upgrades, residents, nature, the Heart Tree and all four festivals. Choose any lesson to read it, then use its button to track that activity. Completed lessons stay checked in your save. **Hide tips** silences the reminders without stopping progress.
 
+Walk into a cottage through the centre of its front door, or choose **Enter cottage** on its plot. Press **U** or tap **Room** inside to change walls, floorboards and rugs for free. Walk out over the striped doormat or use **Tab** or **Exit** to return to the porch. Every cottage keeps its own layout when moved.
+
 **Decorate a cottage** from the village plan. Choose the paint, roof, porch and garden for free, then use **Save & view** to see it in the world. To share the look, tell a friend the four-digit design number. Each digit gives the option to select in the corresponding row. Moving the cottage keeps its decorations.
 
 While in the village, tap **Village** or press **U** for the plan. Walk up to a project, resident or discovery and tap **Visit** or press **E**. Use **Exit** or **Tab** to go back. Village days last two minutes of active play. Menus pause the clock. Crops and celebrations wait for you between sessions.

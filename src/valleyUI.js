@@ -1,3 +1,4 @@
+import {roomMenu} from './dwelling.js'
 import {villageMenu} from './villageUI.js'
 import {areas,people,resources,stories,puzzles,work,finale} from './stories.js'
 import {realms} from './valley.js'
@@ -18,6 +19,7 @@ export function makeValleyUI(g){
  }
  let key,act,owner,repeat,timer,seq=[],start=0
  const heading=(small,title)=>'<header><div><small>'+small+'</small><h2 id="valley-title">'+title+'</h2></div>'+action('back','×','close')+'</header>'
+ const roomPage=roomMenu(g,{render,heading,action,close})
  const townMenu=villageMenu(g,{render,heading,close,action})
  const artAt=i=>'<span class="cameo" data-photo="'+i+'"></span>'
  const variant=i=>i===3&&v.steps[3]>=5?7:i===2&&v.done(2)?6:i===5&&v.steps[5]===5?8:i
@@ -40,6 +42,7 @@ export function makeValleyUI(g){
   if(!d.open)d.showModal()
   key=k;act=null;seq=[]
   if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+b('back','Close book')+'</footer></section>')
+  if(k==='room')return roomPage()
   if(k==='town')return townMenu(sub)
   if(k==='paths')return paths()
   if(k==='book')return book()
@@ -196,6 +199,7 @@ export function makeValleyUI(g){
     return
    case 'walkVillage':close();return g.select(7)
    case 'village':close();if(g.village.enter())open('town');return
+   case 'room':return roomPage(val)
    case 'town':return townMenu(val)
    case 'back':return close()
    case 'barber':case 'shop':close();return g.satchel.open(name)
@@ -254,6 +258,12 @@ export function makeValleyUI(g){
    return true
   }
   if(g.panel||g.farm.placing||g.home.game.state==='count')return false
+  if(v.zone==='dwelling'){
+   if(code==='KeyU')open('room')
+   if(code==='KeyE'&&v.near())v.near().key==='out'?v.leave():open('room')
+   if(code==='Tab'||code==='Escape')v.leave()
+   return true
+  }
   if(v.zone==='village'){
    if(code==='Space')return false
    if(code==='KeyU')open('town')

@@ -89,6 +89,10 @@ export function connectVillage(t){
    }
    px=g.p.x-cx;pz=g.p.z-cz;v.pos.set(px,0,pz)
    g.title=gate.name
+   if(g.grounded&&g.v.z<-.1){
+    const door=t.dwelling.doorway(px,pz)
+    if(door>=0)t.dwelling.enter(door)
+   }
   }else if(v.zone==='village'){
    v.zone='';back=null;v.arrived=null;g.message('Hilltop Glades',1.6)
   }

@@ -479,16 +479,16 @@ export function makeHud(canvas,g){
  }
  function bookButton(x,y){
   page(x,y,185,40,17);key('U',x+11,y+20,27)
-  label(g.valley.zone==='loft'?'Chronicle':g.valley.zone==='village'?'Village plan':'The Living Valley',x+47,y+20,16,moss,'bold','left',serif)
+  label(g.valley.zone==='dwelling'?'Room':g.valley.zone==='loft'?'Chronicle':g.valley.zone==='village'?'Village plan':'The Living Valley',x+47,y+20,16,moss,'bold','left',serif)
   zone(x,y,185,40,()=>g.press('KeyU'))
  }
  function away(camera){
   const v=g.valley,q=v.near(),flight=v.flight,storm=flight==='storm',mid=W/2
   const dest=storm?v.rings[v.ring]:v.goal()
   page(22,21,414,98,17)
-  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):areas[v.zone],41,47,24,moss,'bold','left',serif)
+  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):v.zone==='dwelling'?g.village.dwelling.name():areas[v.zone],41,47,24,moss,'bold','left',serif)
   label(flight?'WASD   Fly     ·     Space   Rise     ·     Shift   Dive':(v.zone==='deep'?'WASD   Swim':'WASD   Walk')+'    ·    E   Interact    ·    Tab   Leave',41,78,16,ink)
-  const guide=v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
+  const guide=v.zone==='dwelling'?'U   Decorate    ·    Walk out over the doormat':v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
   label(guide,41,101,15,rust)
   if(!flight)bookButton(W-214,24)
   if(dest&&(!flight||storm)){

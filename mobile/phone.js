@@ -231,11 +231,12 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   map.hidden=special;items.hidden=special||g.rest
   $('#ml-guide').hidden=special
   stories.hidden=f.placing||v.flight==='storm'
+  const inRoom=v.zone==='dwelling'
   const dragon=v.flight==='dragon'
-  text(stories.querySelector('span'),v.zone==='village'?'Village':dragon?'Cloud Orchard':'Stories')
-  stories.setAttribute('aria-label',v.zone==='village'?'Village plan':dragon?'Visit Cloud Orchard':'The Living Valley')
+  text(stories.querySelector('span'),inRoom?'Room':v.zone==='village'?'Village':dragon?'Cloud Orchard':'Stories')
+  stories.setAttribute('aria-label',inRoom?'Decorate cottage':v.zone==='village'?'Village plan':dragon?'Visit Cloud Orchard':'The Living Valley')
   quest.disabled=!!(v.flight||f.placing)
-  text(place,areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
+  text(place,inRoom?g.village.dwelling.name():areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
   const seeking=g.inside&&['seek','won'].includes(t.state)
   const hints=g.journal.enabled||g.journal.override
   const guide=g.journal.guidance()
@@ -250,7 +251,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   const near=v.near(),ring=v.flight==='storm'&&v.rings[v.ring]
   if(v.zone){
    title=near?.name||v.goal()?.name||areas[v.zone]
-   detail=near?'Tap Visit to interact':v.zone==='village'?(g.village.guide.tip()?'Village → Tutorial · '+g.village.guide.tip():'Tap Village to build or invite friends'):'Use the stick to explore · Exit to return'
+   detail=inRoom?'Tap Room to decorate · Exit to return':near?.key.startsWith('enterHome:')?'Walk through the front door or tap Enter':near?'Tap Visit to interact':v.zone==='village'?(g.village.guide.tip()?'Village → Tutorial · '+g.village.guide.tip():'Tap Village to build or invite friends'):'Use the stick to explore · Exit to return'
   }else if(v.flight){
    title=dragon?'Riding Haku':'Ring '+(v.ring+1)+' / 5'
    detail=ring&&Math.abs(ring.y-g.p.y)>6?(ring.y>g.p.y?'Climb':'Descend')+' to the ring':'Hold Up or Down to change altitude'
@@ -275,7 +276,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   if(v.flight)setButton(action,'Land','leaf','Land')
   else if(v.zone){
    action.hidden=!near
-   if(near)setButton(action,'Visit','chat',near.name)
+   if(near)setButton(action,near.key.startsWith('enterHome:')?'Enter':inRoom?near.key==='out'?'Exit':'Style':'Visit','chat',near.name)
   }else if(hit){
    const what=g.attention
    const label=!g.grounded?'Slam':'Smash'
