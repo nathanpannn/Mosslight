@@ -13,6 +13,8 @@ import {audioSystem} from './audio.js'
 import {makeParty} from './party.js'
 import {makeBreeze} from './breeze.js'
 import {seasonalAir} from './seasons.js'
+import {makeFieldLife} from './fieldLife.js'
+import {christmas} from './christmas.js'
 import {makeRidge} from './ridge.js'
 import {makeHollow} from './hollow.js'
 import {makeLens} from './light.js'
@@ -55,6 +57,7 @@ export function boot(qa=false){
  const items=scenery(scene,terrain,foliage.trees,solids)
  solids.push(...places.lamps(items,solids,halo))
  const species=plantWildBerries(scene,terrain,items,solids)
+ const life=makeFieldLife(scene,terrain,items,halo),holiday=christmas(scene,terrain,foliage.trees,halo)
  const magicFx=magic(scene,terrain,items,halo),sound=audioSystem()
  let store=null
  if(!qa){try{store=window.localStorage}catch{}}
@@ -155,6 +158,7 @@ export function boot(qa=false){
   season.value=Number(calendar.value===0)
   leaves.visible=!!season.value
   air.update(g,dt)
+  life.update(dt,g);holiday.update(g)
   damp(g);rain.update(dt,g,camera)
   sky.update(t,g.p,camera,g.mode,g.cloud);water.update(t,g.p,g.mode,sky.solar,g.cloud);places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p)
   garden.update();lootArt.update();pointer.update()
@@ -199,7 +203,7 @@ export function boot(qa=false){
   splash.textContent='The graphics device paused. Waiting for the browser to reconnect…';splash.hidden=false
  })
  stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted=''})
- if(qa)return {buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
+ if(qa)return {life,holiday,buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
  // The outgoing session must never overwrite newly imported plots or quests.
  window.addEventListener('pagehide',()=>{
   if(!g.loadingSave){g.farm.save();valley.save()}

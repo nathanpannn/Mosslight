@@ -216,6 +216,10 @@ function crate(a){
     piece(new T.ConeGeometry(.033,.019,7,1,true).rotateX(PI/2),0x634831,j*.493,.65+i*.57,.69)
   }
   piece(beam(1.42,.15,.097,.125*face).rotateZ(face%2?-.745:.745),face%2?0xf5c670:0xf1b45c,0,.65,.636)
+  for(const s of [-1,1]){
+   piece(beam(.139,.14,.026,.12),0x76503b,.604,.65+s*.465,.686)
+   piece(new T.CylinderGeometry(.032,.041,.02,8).rotateX(PI/2),0xd8a34b,.604,.65+s*.465,.703)
+  }
  }
  for(let side of [-1,1]){
   add(binding(),0xeac47d,side*.385,0,0,1,1,1)
@@ -255,6 +259,10 @@ function shape(kind,chipped=false){
   }
  }else if(kind==='crystal'){
   add(new T.DodecahedronGeometry(),0x527582,0,.24,0,1,.5,.83)
+  for(let j=0;j<(chipped?3:8);j++){
+   const a=j*2.4
+   add(quartz(.28+.14*Math.cos(a),.085,0x519dba,0xe3fff2,a),0xffffff,.77*Math.cos(a),.603,.69*Math.sin(a),1,1,1,.48*Math.sin(a),a,-.48*Math.cos(a))
+  }
   for(let i=0;i<(chipped?3:5);i++){
    let a=i*2.38,s=i===0?0:.53,h=i===0?1.56:.84+i*.072,r=i===0?.34:.23,x=Math.cos(a)*s,z=Math.sin(a)*s,b=i%2
    add(quartz(h,r,b?0x469fd5:0x4fd1cd,b?0x98e8f7:0xaffffa,a),0xffffff,x,h*.5+.27,z,1,1,1,.18*z,.51,-.41*x)
@@ -359,12 +367,19 @@ export function magic(scene,t,items,halo){
  })
  for(let i=0;i<12;i++){
   let obj=new T.Group(),wings=[]
+  const hue=[0xffb131,0xffedbc,0x65d4ff,0xff88b1][i%4]
+  obj.name='Meadow butterfly'
   for(let s of [-1,1]){
-   let wing=new T.Group()
-   for(let j of [0,1]){
-    let leaf=new T.Mesh(new T.SphereGeometry(1,8,5),mat([0xffa348,0xfffcdb,0x78e4ff,0xff88b1][i%4]))
-    leaf.scale.set(j?.085:.14,.024,j?.069:.1);leaf.position.set(s*(j?.09:.135),0,j?.068:-.044);wing.add(leaf)
+   const a=assembly()
+   for(let j=0;j<2;j++){
+    const x=s*(j?.092:.135),z=j?.076:-.06,w=j?.098:.15,h=j?.084:.107
+    for(const [color,scale,y]of [[0x2a2440,1,.014],[hue,.86,.019]])
+     a.add(new T.SphereGeometry(1,9,5),color,x,z*.01,z,w*scale,y,h*scale,0,-s*.24)
+    for(let k=0;k<3;k++)
+     a.add(new T.OctahedronGeometry(),0xffffcb,x+s*w*(.53-.12*k),.015,z+h*(.34*k-.29),.015,.009,.015)
    }
+   a.add(new T.SphereGeometry(1,6,4),0x382330,0,0,0,.019,.016,.12)
+   const wing=a.done();wing.castShadow=false
    obj.add(wing);wings.push(wing)
   }
   scene.add(obj);butterflies.push({obj,wings})
@@ -477,9 +492,15 @@ export function magic(scene,t,items,halo){
   }
   butterflies.forEach(({obj,wings},i)=>{
    let a=i*13.27+time*(.28+i*.011)
-   let x=p.x+Math.sin(a)*(5.05+i*1.32),z=p.z-Math.cos(a*.78+i)*(5+i*1.38)
+   const winter=g.options?.season===2
+   const spot=i===0?[2.64,43.4]:i===1?[69.6,32.3]:i===2?[-82,-52]:null
+   let x=spot?spot[0]+Math.sin(a)*1.3:p.x+Math.sin(a)*(5.05+i*1.32)
+   let z=spot?spot[1]+Math.cos(a*.88)*1.42:p.z-Math.cos(a*.78+i)*(5+i*1.38)
+   obj.visible=!winter&&g.rain<.58&&g.mode!==2&&Math.hypot(x-p.x,z-p.z)<30
+   if(!obj.visible)return
    obj.position.set(x,Math.max(0,t.height(x,z))+1.17+.64*Math.sin(4*a)+.2*Math.sin(time*2.3),z)
-   obj.rotation.y=-a;wings[0].rotation.z=.65*Math.sin(time*19+i)-.36;wings[1].rotation.z=-wings[0].rotation.z
+   obj.rotation.set(.43*Math.sin(a*2),-a,.31*Math.cos(a))
+   wings[0].rotation.z=.79*Math.sin(time*19+i)-.47;wings[1].rotation.z=-wings[0].rotation.z
   })
   motes.material.size=g.mode===2?.38:.18
   for(let i=0;i<cloud.length;i++){
@@ -490,5 +511,5 @@ export function magic(scene,t,items,halo){
   }
   geo.attributes.position.needsUpdate=true
  }
- return {notify,update,shrine}
+ return {notify,update,shrine,butterflies}
 }

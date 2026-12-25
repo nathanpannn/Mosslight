@@ -196,7 +196,10 @@ function materials(autumn,calendar={value:1}){
       }
       transformed *= fade;
       drift *= fade;
-      `:''}
+      `:`
+      float brush=1.-smoothstep(.42,1.84,length(offset));
+      drift.xz+=brush*offset*(.56+.25*sin(17.*windClock+wpos.y*4.));
+      drift.y-=brush*.27;`}
       ${grass?(blooms?'transformed*=1.-autumn*.25;':'transformed.y*=1.+autumn*(.43+.24*windWave);transformed.xz+=vec2(.19,.09)*uv.x*autumn*(.6+.53*windWave);'):''}
       ${grass?'if(calendar==2.)transformed.y*=.37;':''}
       float scaleSq = dot(baseMatrix[1].xyz,baseMatrix[1].xyz);
@@ -492,11 +495,15 @@ function limb(batch,points,radii,sides,seed,bark,light=.95){
     for(let i=0;i<sides;i++){
       const angle=i*TAU/sides+.087*j, dir=cross.clone().multiplyScalar(cos(angle)).addScaledVector(side,sin(angle));
       const ridge=.72*sin(angle*5+seed+.39*j)+.28*cos(angle*9-.42*j);
-      const r=radii[j]*(1+.056*sin(angle*3+j*.69+.34*seed)+ridge*(q.y<1.5?.13:.068));
-      const value=(.94+.17*sin(angle*3+seed)+.24*ridge)*light;
+      // Offset the shading normal across the flutes, keeping rings continuous.
+      const groove=angle*11+.22*sin(q.y*2.9+seed)-j*.79
+      const relief=sides>16?.048:0
+      const r=radii[j]*(1+.056*sin(angle*3+j*.69+.34*seed)+ridge*(q.y<1.5?.13:.068)+relief*cos(groove));
+      const value=(.94+.17*sin(angle*3+seed)+.24*ridge+relief*3.1*cos(groove))*light;
       const wood=tint(bark,value*(.56+.52*smooth(q.y*1.24)));
       if(q.y<.75&&dir.y>-.11)wood.lerp(rgb(0x73963d),clamp((.73-q.y)*(dir.y+.22)));
-      ring.push(v(q.x+r*dir.x,q.y+r*dir.y,q.z+r*dir.z,dir.x,dir.y+.11,dir.z,wood,.024*max(0,q.y)));
+      const flute=relief*9*sin(groove)
+      ring.push(v(q.x+r*dir.x,q.y+r*dir.y,q.z+r*dir.z,dir.x+dir.z*flute,dir.y+.11,dir.z-dir.x*flute,wood,.024*max(0,q.y)));
     }
     if(prev)for(let i=0;i<sides;i++)quad(prev[i],prev[(i+1)%sides],ring[(i+1)%sides],ring[i]);
     prev=ring;
@@ -515,7 +522,7 @@ function treeGeometry(kind,seed,detail){
   if(detail){
     const path=new T.CatmullRomCurve3(trunk).getPoints((trunk.length-1)*3);
     const radii=path.map((q,i)=>mix(girth[Math.floor(i/3)],girth[Math.ceil(i/3)],i%3/3));
-    limb(b,path,radii,23,seed,bark);
+    limb(b,path,radii,37,seed,bark);
   }else limb(b,trunk,girth,8,seed,bark);
   if(detail){
     for(let i=0;i<8;i++){
@@ -523,6 +530,12 @@ function treeGeometry(kind,seed,detail){
       const root=[V(cx*.24,1.13+.33*sin(i*4),sz*.24),V(cx*.4,.63,sz*.46),
         V(cx*.62-sz*.083,.29,sz*.63+cx*.083),V(cx*.87,.11,sz*.81),V(cx*l,-.46,sz*l)];
       limb(b,root,[.152,.204,.241,.168,.039],9,i,bark);
+      // Short split roots and fern fans are part of the same mesh, including
+      // when a tree falls. Keep the random stream for the canopy unchanged.
+      const split=V(cx*1.24-sz*.49,-.35,sz*1.24+cx*.49)
+      limb(b,[root[2],V(cx*.85-sz*.33,.07,sz*.85+cx*.33),split],[.142,.096,.019],6,i+5,bark)
+      if(i%2)for(let j=-2;j<=2;j++)
+       leafSpray(b,cx*.63,.27,sz*.63,a+j*.53,.44+.15*cos(j),.45+.4*cos(j),rgb(j%2?0x9aa944:0x50823b),.19,j*.26)
     }
   }
   if(pine){
@@ -571,6 +584,11 @@ function treeGeometry(kind,seed,detail){
       if(detail){
         const small=knot.clone().lerp(end,.8).add(V(-s*.86,.45,c*.79));
         limb(b,[knot,small],[.108,.036],6,i+53,bark);
+        if(i<5){
+          const tip=small.clone().add(V(-s*.67,-.56,c*.67))
+          limb(b,[small,tip],[.048,.017],5,i+29,bark)
+          crown(b,random(seed+i),false,kind,tip.x,tip.y,tip.z,.83,.41,.81,.76)
+        }
       }
       const w=1.67+r()*.64;
       round(end.x,end.y+.38,end.z,w*1.06,w*(.57+.09*sin(a*5)),w,.86+.037*i);

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {assembly,seedShape} from './magic.js'
 import {end,reach,postKey} from './building.js'
 import {crops} from './farm.js'
@@ -6,21 +7,40 @@ import {distance} from './land.js'
 
 function shapes(){
  const post=assembly(),rail=assembly(),logs=assembly()
- post.box(0x904827,0,.54,0,.171,1.22,.171)
- post.box(0xe7b775,0,1.145,0,.203,.069,.203)
+ const timber=(a,tone,y,w,h,d)=>a.add(new RoundedBoxGeometry(w,h,d,1,.016),tone,0,y,0,1,1,1)
+ timber(post,0x904827,.54,.171,1.22,.171)
+ timber(post,0xe7b775,1.145,.203,.069,.203)
+ post.add(new T.CylinderGeometry(.041,.128,.091,4),0xb57036,0,1.218,0,1,1,1,0,Math.PI/4)
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI*.5
+  post.add(new T.BoxGeometry(.012,.46,.006),0x6e3422,.085*Math.sin(a),.55,.085*Math.cos(a),1,1,1,0,a,.032)
+ }
  post.box(0xf0c489,0,.984,0,.182,.055,.182)
  post.box(0x633c24,0,.16,0,.18,.19,.18)
- rail.box(0xab5a2b,0,0,0,1,.161,.092)
+ timber(rail,0xab5a2b,0,1,.161,.092)
  rail.box(0xe6a653,0,.079,0,1,.029,.103)
- for(const x of [-.46,.46])rail.box(0x4a3830,x,.01,0,.03,.05,.117)
+ for(const x of [-.46,.46])rail.add(new T.CylinderGeometry(1,1,1,8),0x443433,x,.01,0,.016,.117,.031,Math.PI/2)
+ for(const z of [-.047,.047]){
+  rail.box(0x7a381d,-.09,-.03,z,.57,.009,.004,0,0,.014)
+  rail.box(0xd78042,.18,.01,z,.38,.011,.004,0,0,-.023)
+ }
  for(const [z,y] of [[-.177,.184],[.177,.184],[0,.477]]){
   logs.cylinder(0x7c3e27,0,y,z,.18,.88,.18,0,0,Math.PI/2)
   logs.cylinder(0xedba6d,0,y,z,.149,.895,.149,0,0,Math.PI/2)
   logs.cylinder(0xb8723c,0,y,z,.092,.905,.092,0,0,Math.PI/2)
+  logs.cylinder(0xf8d590,0,y+.008,z+.006,.069,.91,.069,0,0,Math.PI/2)
+  for(let j=0;j<7;j++){
+   const a=j*.898
+   logs.box(j%2?0x582f20:0x9d5b32,0,y+.176*Math.sin(a),z+.176*Math.cos(a),.831,.028,.018,-a)
+  }
  }
  const baskets=crops.map(c=>{
   const a=assembly()
   a.cylinder(0xab6128,0,.19,0,.318,.35,.318)
+  for(let j=0;j<16;j++){
+   const a0=j*Math.PI/8
+   a.box(j%2?0xc57637:0xdd9143,.312*Math.sin(a0),.19,.312*Math.cos(a0),.103,.324,.021,0,a0)
+  }
   for(const y of [.08,.31])a.cylinder(0xefd197,0,y,0,.33,.049,.33)
   for(let i=0;i<8;i++){
    const ang=i*Math.PI/3,r=i<6?.185:.04

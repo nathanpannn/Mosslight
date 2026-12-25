@@ -215,6 +215,9 @@ function plush(rows,N,M,tufts,seed,tint,tag){
    value*=.74+.3*band(0,.56,f)
    const inset=band(.42,.98,cos(a))*band(.12,.44,f)*band(1,.76,f)
    value*=1-.34*inset
+   point.z-=.034*inset
+   normal.x-=.55*sin(a*2.)*inset
+   normal.normalize()
   }
   if(tag==='arm')value*=1-.18*band(.84,1,f)
   if(tag==='tail')value*=.85+.15*band(.12,.82,f)
@@ -245,6 +248,26 @@ function plush(rows,N,M,tufts,seed,tint,tag){
   const tip=rowVertex(min(.998,max(.002,next)),angle+sweep,u+sweep/tau,out)
   if(next<f)index.push(a,tip,b)
   else index.push(a,b,tip)
+ }
+ // Broader, overlapping locks catch side light on the cheeks, nape and tail.
+ // Each fold grows directly out of the coat so dyes follow the same UVs.
+ if(tag==='torso'||tag==='tail'){
+  const head=tag==='torso'
+  for(let j=0;j<(head?8:5);j++)for(let k=0;k<(head?34:19);k++){
+   const u=(k+.2+.6*rng())/(head?34:19),a=(u-.5)*tau
+   if(head&&abs(a)<1.15)continue
+   const f=(head?.64:.32)+j*(head?.042:.117)+rng()*.019
+   const w=(.038+.046*rng())/(head?1:1.22)
+   const along=f-(head?.024:.097)*(.65+rng()),sweep=.052*sin(a)+.044*(rng()-.5)
+   const l=rowVertex(f,a-w,u-w/tau,-.008),r=rowVertex(f,a+w,u+w/tau,-.008)
+   const m=rowVertex(f*.57+along*.43,a+sweep*.45,u,.026)
+   const tip=rowVertex(along,a+sweep,u+sweep/tau,.035+.032*rng())
+   for(let i=l;i<=tip;i++){
+    const lift=i===tip?1.1:i===m?1.02:.89
+    for(let j=0;j<3;j++)c[3*i+j]*=lift
+   }
+   index.push(l,tip,m,m,tip,r,l,m,r)
+  }
  }
  return geoFrom(p,n,uv,c,index)
 }
@@ -326,7 +349,7 @@ export function makeTotoro(){
  const sway=group(root,'Balance',0,1.13,0),body=group(sway,'Fur and face',0,-1.13,0)
  const torso=mesh(body,'Brushed coat',plush(coat,100,66,5250,463,1,'torso'),mat.coat)
  torso.frustumCulled=false
- const ears=[],arms=[],feet=[],eyes=[],ink=[]
+ const ears=[],arms=[],feet=[],eyes=[],ink=[],whiskers=[],lids=[]
  const tail=group(body,'Tail',0,.695,-.576)
  const tailRows=[
   [-.45,.0001,.0001,-.648,0],[-.411,.145,.117,-.63,0],
@@ -358,14 +381,19 @@ export function makeTotoro(){
   ])
   mesh(eye,'Dark eye with glint',sclera,mat.iris,false)
   eyes.push(eye)
+  const lid=mesh(body,'Resting eyelid',strand([v(-.09,.012,.018),v(0,-.019,.04),v(.09,.012,.018)],.013,.63,10),mat.black,false)
+  lid.position.copy(eye.position);lid.quaternion.copy(eye.quaternion);lid.visible=false;lids.push(lid)
   // Whiskers curve very slightly forwards at the cheeks and end in slender tips.
+  const fan=group(body,'Whiskers '+s,.448*s,1.925,.32),stems=[]
+  whiskers.push(fan)
   for(let j=-1;j<=1;j++){
    const y=1.925+j*.083
    const base=atFace(.448*s,y)
    const q=v(.566*s,y+.016*j,.301)
    const end=v((.959-.069*j)*s,y+.077*j,.318+.028*j)
-   ink.push(strand([base.add(v(0,0,-.008)),q,v(.752*s,y+.044*j+.008,.31),end],.0158,.087,11,7))
+   stems.push(strand([base.add(v(0,0,-.008)),q,v(.752*s,y+.044*j+.008,.31),end].map(pt=>pt.sub(fan.position)),.0158,.087,11,7))
   }
+  mesh(fan,'Whisker tips',combined(stems),mat.black,false)
   const arm=group(body,'Arm '+s,.649*s,1.665,-.011)
   const armRows=armShape(s)
   mesh(arm,'Paw',plush(armRows,36,28,829,623+s,.938,'arm'),mat.arm)
@@ -391,6 +419,9 @@ export function makeTotoro(){
    const x=.118*k,z=.394-.031*k*k
    toes.push(strand([v(x,.147,z),v(1.06*x,.125,z+.09),v(1.1*x,.067,z+.156)],.036,.068,7,9))
   }
+  const pads=[oval(0,.031,.074,.127,.03,.143,null,14)]
+  for(let j=-1;j<=1;j++)pads.push(oval(.107*j,.057,.309-.039*j*j,.053,.043,.061,null,10))
+  mesh(foot,'Paw pads',combined(pads),mat.black,false)
   mesh(foot,'Toes',combined(toes),mat.ivory);feet.push(foot)
  }
  const snout=atFace(0,2.043)
@@ -403,9 +434,13 @@ export function makeTotoro(){
  const mouth=group(body,'Mouth',0,1.822,atFace(0,1.822).z+.008)
  mesh(mouth,'Pursed lip',strand([v(-.032,-.008,.001),v(0,.005,0),v(.032,-.008,.001)],.0064,.87,7),mat.black,false)
  const canopy=glider(body,mat)
+ const yawn=mesh(mouth,'Sleepy yawn',oval(0,-.006,.007,.083,.091,.026),mat.black,false)
+ yawn.visible=false
 
  let gait=0,time=0,blinkAt=2.63,flight=0,water=0,bounce=0,step=0,jump=0
  let wasGrounded=true
+ let idle=0,relax=0,surprise=0,stretch=0,sleepy=0,scratch=0
+ const pulse=(a,b,t)=>band(a,a+.48,t)*band(b,b-.48,t)
  const rng=random(801)
  function update(dt,state={}){
   const {speed=0,grounded=true,vy=0,glide=false,swing=0,wave=0,swim=false}=state
@@ -423,6 +458,13 @@ export function makeTotoro(){
   const beat=sin(gait),lift=abs(beat),breath=sin(time*2.16)
   const strike=sin(pi*band(0,.93,swing)),hit=sin(pi*band(.25,.68,swing)),wind=sin(pi*band(0,.37,swing))
   const hello=sin(pi*sat(wave)),walkBob=(.065+.067*rate)*lift*step
+  const calm=grounded&&!swim&&!glide&&!swing&&!wave&&!state.slam&&!state.valley?.flight&&speed<.12
+  idle=calm&&!state.greeting&&!state.free?(idle+delta)%34:0
+  stretch=mix(stretch,pulse(4.5,7.1,idle),damp(18))
+  sleepy=mix(sleepy,pulse(5,6.8,idle),damp(18))
+  scratch=mix(scratch,pulse(11,13.45,idle),damp(18))
+  relax=mix(relax,calm&&(state.rest||idle>19&&idle<29)?1:0,damp(calm?4.6:16))
+  surprise=mix(surprise,calm&&!state.inside&&!state.valley?.zone&&state.options?.season!==2&&state.rain>.42&&relax+stretch+scratch<.1?1:0,damp(9))
   const bob=.012*breath+walkBob+.041*sin(time*3.1)*water+.042*wind-.083*hit-bounce
   sway.position.set(.036*cos(gait)*step,1.13+bob,0)
   sway.rotation.order='YXZ'
@@ -431,27 +473,47 @@ export function makeTotoro(){
   sway.rotation.y=.062*beat*step-.29*wind+.32*hit+.04*hello
   const squash=.005*breath+.018*wind-.041*hit-bounce*.34+.013*step*lift
   sway.scale.set(1-squash*.49,1+squash,1-squash*.42)
+  sway.position.y+=.084*stretch-.159*relax
+  sway.position.z-=.12*relax
+  sway.rotation.x-=.099*stretch+.12*relax+.114*surprise
+  sway.rotation.z+=.044*scratch
+  sway.scale.y-=.073*relax
   const blink=band(-.074,0,time-blinkAt)*band(.101,.016,time-blinkAt)
   if(time>blinkAt+.12)blinkAt=time+2.3+rng()*3.75
   for(let i=0;i<2;i++){
    const s=i===0?-1:1,cycle=gait+i*pi,up=max(0,sin(cycle)),pace=cos(cycle)
    const eye=eyes[i],ear=ears[i],arm=arms[i],foot=feet[i]
-   eye.scale.y=1-.947*blink
+   eye.scale.y=1-.947*max(blink,sleepy,.73*relax*band(.38,1,breath))
+   eye.visible=eye.scale.y>.18;lids[i].visible=!eye.visible
+   whiskers[i].rotation.z=s*(.046*sin(time*3.1+i)+.085*beat*step+.13*hit+.08*stretch)
+   whiskers[i].rotation.y=s*(.11*step*rate+.06*surprise)
    ear.rotation.z=s*(-.024+.027*sin(2.38*time+i)+.029*step*sin(cycle)+.061*hit+.085*bounce)
    ear.rotation.x=-.039-.084*step*rate+.046*sin(time*2.31+s)+.06*beat*step-.21*flight+.125*hit
+   ear.rotation.z-=s*(.16*relax+.21*surprise+.14*scratch*(1+sin(time*15+i))+.19*Math.pow(max(0,sin(time*1.73+i*2)),15)*sin(time*23))
    const paddle=.54*sin(time*5.1+pi*i)*water
    const waving=i===1?hello:0
    arm.rotation.order='ZXY'
    arm.rotation.x=mix(-.041+.032*sin(time*2.26+i)-.48*step*pace+.28*wind-1.47*hit-.31*strike+.36*paddle,0,flight)
    arm.rotation.z=s*mix(.028+.048*step+.028*breath+.49*jump+.9*water+paddle*.48+.175*hit+waving*(2.26+.3*sin(wave*tau*3)),2.396,flight)
    arm.rotation.y=s*.036*step
+   arm.rotation.z+=s*(stretch*2.24+.19*relax+.36*surprise)
+   arm.rotation.x-=.28*relax
+   if(i===1){
+    arm.rotation.z+=scratch*(2.86+.074*sin(time*16))+surprise*(1.79+.11*sin(time*4))
+    arm.rotation.x-=.37*scratch+.86*surprise
+   }
    foot.position.set(.369*s,.145*step*up+.133*jump+.22*water,.108-.36*step*pace+.16*jump+.079*water*sin(time*4.3+i*pi))
    foot.rotation.x=.21*step*up*pace-.34*jump+.065*s*sat(vy/12)*jump+.31*water
    foot.rotation.y=s*.17
+   foot.position.z+=.47*relax
+   foot.position.y+=.27*relax
+   foot.rotation.x-=.98*relax
   }
   tail.rotation.x=.035+.073*sin(time*2.24)+.208*step*lift+.36*flight+.41*water+.09*wind
   tail.rotation.y=.14*sin(time*1.76)+.22*step*beat+.1*sin(time*4)*water
+  tail.rotation.x+=.27*relax
   mouth.scale.set(1+1.87*hello,1-2.73*hello,1)
+  yawn.visible=sleepy>.04;yawn.scale.setScalar(sleepy)
   canopy.visible=flight>.036
   if(canopy.visible){
    canopy.scale.setScalar(.11+.89*flight)

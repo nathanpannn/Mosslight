@@ -18,6 +18,10 @@ You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, pur
 
 ## Four seasons and saved games
 
+Choose Winter in Settings → Graphics to see the starlit fir and parcels west of Sunbell Meadow. Follow the path to Orchard House after dusk for a wreath, garlands and festive roof lights. If you harvested the meadow tree, regrow it to see its decorations again.
+
+Watch for the goldfinch on the meadow path, butterflies on clear days and Totoro's little routines when you stand still. Rain, movement and flight change the poses. Close-up woodwork, bark, fern fronds, fur and paw pads add depth while distant trees keep their simpler geometry.
+
 Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. Adjust **Seasonal music** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
 
 When updating on mobile, reopen [the same game link](https://nathanpannn.github.io/Mosslight/) in the same browser and profile on the same phone. Reload to get the new version. The game reads your saved progress automatically. Keep the site's stored data. Switching browsers or opening a separate downloaded file can start a separate save. Progress stays on the device.
