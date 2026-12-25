@@ -1,5 +1,5 @@
 // Build one offline HTML file. Apply the mobile-only changes at bundle time
-// so building the Windows or browser edition still uses the alpha sources.
+// so building the Windows or browser edition still uses the shared sources.
 import {build} from 'esbuild'
 import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {dirname,resolve,relative,sep} from 'node:path'
@@ -52,7 +52,7 @@ function mobile(path,source){
    'const scene=new T.Scene()'
   ].join('\n'))
   replace('const settings=makeSettings','const quality=attachQuality(renderer,g,sky,insideKey,distant)\n const settings=makeSettings')
-  replace("if(k==='quality'||k==='reset')resize(width,height)","if(k==='quality'||k==='reset'){resize(width,height);if(!g.inside)foliage.update(0,g.time,g.p)}")
+  replace("if(k==='quality'||k==='reset')resize(width,height)","if(k==='quality'||k==='reset'){resize(width,height);if(!g.inside)foliage.update(0,g.time,g.p,g.options.quality)}")
   replace(/  let dpi=qa[\s\S]+?(?=  camera\.aspect=w\/h)/,"  quality.resize(w,h)\n  if(g.panel==='settings')settings.sync()\n")
   replace('const dt=clamp((now-last)','quality.frame(now);const dt=clamp((now-last)')
   replace(/ function grab\(\)[\s\S]+?(?= window.addEventListener\('resize')/,'')
@@ -148,7 +148,7 @@ const css=faces.map(f=>f.css).join('\n')+'\n:root{--copy:Nunito,system-ui,sans-s
  (await Promise.all(['src/settings.css','src/satchel.css','src/valley.css','mobile/phone.css','mobile/panels.css','mobile/valley.css','src/photos.css'].map(read))).join('\n')
 const license=await read('node_modules/three/LICENSE')
 const page=(await read('mobile/shell.html')).replace('<!--THREE-->',()=> '<!-- Font licenses\n'+faces.map(f=>f.notice).join('\n')+' -->\n<!-- Three.js license\n'+license+' -->')
- .replace('/*styles*/',()=>css).replace('/*bundle*/',()=>script)
+ .replace('/*styles*/',()=>css).replace('/*bundle*/',()=>script).replaceAll('\r\n','\n')
 await mkdir(resolve(base,'mobile/out'),{recursive:true})
 if(checks)await writeFile(resolve(base,'mobile/out/checks.html'),page)
 else{

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 
 export function bundle(version, read = readFileSync) {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Invalid release version')
-  const paths = ['desktop/out/Mosslight-v' + version + '-alpha-win-x64.exe',
+  const paths = ['desktop/out/Mosslight-v' + version + '-win-x64.exe',
     'Mosslight.html', 'mobile/out/Mosslight-Mobile.html']
   const files = paths.map(path => {
     const bytes = read(path)
@@ -37,7 +37,7 @@ function description(repo, tag, files, notes) {
 }
 
 export async function publish({repo, sha, version, files, notes, request}) {
-  const tag = 'v' + version + '-alpha'
+  const tag = 'v' + version
   const marker = '<!-- mosslight-auto-release -->'
   const current = async () => (await request('/git/ref/heads/main')).object.sha === sha
   if (!await current()) return 'A newer push is on main. Skipped the older build.'
@@ -46,7 +46,7 @@ export async function publish({repo, sha, version, files, notes, request}) {
   if (previous && (!previous.draft || previous.author.login !== 'github-actions[bot]' ||
       !previous.body?.endsWith(marker))) throw Error('Refusing to replace an existing release ' + tag)
   const data = {tag_name:tag, target_commitish:sha, name:'Mosslight ' + tag +
-    (version === '0.3.0' ? ' · Woodland Village' : ''), draft:true, prerelease:true,
+    (version === '0.3.0' ? ' · Woodland Village' : ''), draft:true, prerelease:false,
     body:description(repo, tag, files, notes) + '\n\n' + marker}
   // Resume only our own unpublished draft if a previous upload stopped early.
   const draft = previous ? await request('/releases/' + previous.id, 'PATCH', data)
@@ -63,8 +63,8 @@ export async function publish({repo, sha, version, files, notes, request}) {
   if (!ready.draft || ready.target_commitish !== sha || ready.assets.length !== 3 ||
       !files.every(f => ready.assets.some(a => matches(a,f)))) throw Error('Draft failed final verification')
   if (!await current()) return 'A newer push is on main. Left the upload in draft.'
-  const published = await request(path, 'PATCH', {draft:false, prerelease:true, make_latest:'false'})
-  if (published.draft || !published.prerelease) throw Error('Release was not published as an alpha')
+  const published = await request(path, 'PATCH', {draft:false, prerelease:false, make_latest:'true'})
+  if (published.draft || published.prerelease !== false || published.tag_name !== tag) throw Error('Stable publication failed')
   return published.html_url
 }
 

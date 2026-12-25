@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {landscape,villageFloor,villageLane,villageOrigin} from './villageMap.js'
 import {longShadows} from './distance.js'
+import {registerMaps} from './detail.js'
 import {groundRelief,gravel} from './relief.js'
 import {reliefNormal} from './finishes.js'
 import {caustics,waterLight} from './waterLight.js'
@@ -182,13 +183,15 @@ export function drawLand(scene,t,tex){
  }
  geom.setAttribute('lantern',new T.BufferAttribute(lightPool,1))
  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals()
- const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.98,...groundRelief(noise)})
- const gravelMap=gravel()
+ const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.98})
+ const gravelMap={value:null}
+ registerMaps(scene,'ground',n=>groundRelief(noise,n),maps=>Object.assign(m,maps))
+ registerMaps(scene,'gravel',n=>({map:gravel(n)}),maps=>gravelMap.value=maps.map)
  const player=new V(0,0,48)
  const waterUniforms=waterLight(scene)
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,scene.userData.horizon,waterUniforms)
-  s.uniforms.gravelMap={value:gravelMap}
+  s.uniforms.gravelMap=gravelMap
   s.fragmentShader='uniform sampler2D gravelMap;\n'+s.fragmentShader
   s.uniforms.landSeason=scene.userData.calendar||{value:0}
   s.uniforms.autumn=scene.userData.autumn||{value:0};s.uniforms.player={value:player};s.uniforms.grains={value:tex}
@@ -249,7 +252,14 @@ export function drawLand(scene,t,tex){
    }
    diffuseColor.rgb*=vec3(1.+.16*bands+.046*(flecks-.5)-.11*road*(1.-rut))*(1.-.64*contact/(1.+abs(player.y-landPos.y)));
    vec4 aggregate=texture2D(gravelMap,landPos.xz*.243+soil.rg*.022+sediment.rr*.079);
-   float loose=aggregate.a*max(road,fields.z*.62)*(1.-smoothstep(6.,22.,length(landPos-player)));
+   float tread=smoothstep(.72,.99,road+.16*(soil.g-.5));
+   float verge=smoothstep(.11,.58,road+.27*(grit.b-.5))*(1.-tread);
+   float scallop=smoothstep(.42,.82,sediment.b+.37*grit.b);
+   float stain=1.-smoothstep(.043,.21,abs(landPos.y-.116-.17*(soil.b-.5)));
+   float shallow=1.-smoothstep(.08,.84,abs(landPos.y+.21));
+   diffuseColor.rgb*=1.+.081*tread-.24*verge*scallop;
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.317,.215,.126),stain*(.36+.19*soil.g));
+   float loose=aggregate.a*max(shallow,max(.22*tread+verge,fields.z*.62))*(1.-smoothstep(6.,22.,length(landPos-player)));
    loose*=smoothstep(.23,.61,grit.r+.19*soil.g)*(landSeason==2.?.47:.81);
    vec3 grainColour=mix(diffuseColor.rgb,vec3(.51,.409,.321),.45);
    diffuseColor.rgb=mix(diffuseColor.rgb,grainColour*(.21+1.39*aggregate.b),loose);
@@ -262,7 +272,7 @@ export function drawLand(scene,t,tex){
    roughnessFactor*=1.-.15*crag-.12*road*sediment.r;
    vec2 slope=(aggregate.rg-.502)*loose;
    normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,.0,slope.y));
-   normal=reliefNormal(vViewPosition,normal,shelf*(.054*sediment.r-.033*cut)*reliefDetail);
+   normal=reliefNormal(vViewPosition,normal,(shelf*(.054*sediment.r-.033*cut)-.023*verge*scallop)*reliefDetail);
   `).replace('#include <opaque_fragment>',`
    if(landPos.y<0. && landPos.x>0. && landPos.x<93. && landPos.z> -36. && landPos.z<174.){
     vec2 waterWave=texture2D(grains,landPos.xz*.026+waterTime*vec2(-.003,.008)).rg-.5;

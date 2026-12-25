@@ -23,11 +23,15 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
 | Take pictures | Outdoors, tap the camera beside Items and select an assignment. Swipe to aim. Tap 1× to zoom, then Snap and Keep photo. Tap Download before keeping a shot for a full-sized copy. |
 
+## Updating in the same browser
+
+Reopen the same play link in the same browser profile. Offline, export a JSON backup first and replace **Mosslight-Mobile.html** at its original location. A phone may assign the replacement a new file address even if the name matches. Use **Saves → Import Save** if the new copy starts empty. Keep your browser data and backup until you have verified your progress.
+
 ## Move progress between devices
 
 Use the [current web version](https://nathanpannn.github.io/Mosslight/) in the original browser. Tap the gear, then **Saves → Export Save**. Find the JSON file in Downloads or Files and copy it to the other device. Open **Settings → Saves → Import Save**, choose the file and check the preview before confirming. The game reloads in the meadow. **Restore previous save** can undo the latest import.
 
-The older v0.2.0-alpha download does not have this menu. A downloaded copy can have separate storage from the website. Keep the original file and browser data until you have checked your new save.
+The older v0.2.0 download does not have this menu. A downloaded copy can have separate storage from the website. Keep the original file and browser data until you have checked your new save.
 
 ## Season and progress
 
@@ -47,7 +51,9 @@ The game remembers your choice. On a fresh save, it starts in Ultra if HDR rende
 
 ## Build and review
 
-From the repository root with Node.js 22 or later, run `npm ci`, then `node mobile/build.mjs`. The build uses the same game source, models, sound, and collision logic as the desktop alpha. Phone-specific input, graphics and menu changes apply during bundling. Both `docs/index.html` for GitHub Pages and `mobile/out/Mosslight-Mobile.html` for releases contain the entire game in one file.
+In v0.5.0, Ultra keeps the upgraded scenery textures at up to 512 pixels on phones. Up to four props get the finest geometry. Under sustained load, one priority object keeps that level. Photo zoom counts toward detail even when adaptive resolution reduces the drawing size.
+
+From the repository root with Node.js 22 or later, run `npm ci`, then `node mobile/build.mjs`. The build uses the same game source, models, sound, and collision logic as the desktop game. Phone-specific input, graphics and menu changes apply during bundling. Both `docs/index.html` for GitHub Pages and `mobile/out/Mosslight-Mobile.html` for releases contain the entire game in one file.
 
 Run `node --test mobile/*.test.mjs` to check the input handlers, quality selection and adaptive resolution. Start `node mobile/test-server.mjs`, then open [the local preview](http://127.0.0.1:47037/) or [the interaction checks](http://127.0.0.1:47037/check). The checks use an isolated save and simulated pointer events. They do not measure physical phone performance.
 

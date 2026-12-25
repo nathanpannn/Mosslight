@@ -1,4 +1,6 @@
 import {inClearing,villageOrigin} from './villageMap.js'
+import {registerMaps} from './detail.js'
+import {address} from './relief.js'
 import {reliefNormal} from './finishes.js'
 import * as T from 'three';
 
@@ -22,11 +24,11 @@ const tint = (c, f) => c.clone().multiplyScalar(f);
 // One indexed vertex stream per plant. The two extra channels are branch flexibility
 // and petal pigment. Normals follow the canopy volume, even at an individual leaf.
 function builder(){
-  const pos=[], normals=[], colors=[], controls=[], frond=[], indices=[];
-  function v(x,y,z,nx,ny,nz,c,bend=0,petal=0,u=0,w=0) {
+  const pos=[], normals=[], colors=[], controls=[], frond=[], wood=[], indices=[];
+  function v(x,y,z,nx,ny,nz,c,bend=0,petal=0,u=0,w=0,along=0,arc=0,leafId=0) {
     const k=pos.length/3, n=1/sqrt(nx*nx+ny*ny+nz*nz);
     pos.push(x,y,z); normals.push(nx*n,ny*n,nz*n); colors.push(c.r,c.g,c.b);controls.push(bend,petal);
-    frond.push(u,w);
+    frond.push(u,w);wood.push(along,arc,leafId);
     return k;
   }
   const triangle=(a,b,c)=>indices.push(a,b,c);
@@ -38,6 +40,7 @@ function builder(){
     }
     if(frond.some(t=>t!==0))g.setAttribute('uv1',new T.Float32BufferAttribute(frond,2));
     else g.setAttribute('uv1',new T.BufferAttribute(new Uint8Array(frond.length),2,true));
+    if(wood.some(t=>t!==0))g.setAttribute('branch',new T.Float32BufferAttribute(wood,3));
     g.setIndex(indices); g.computeBoundingSphere();
     return g;
   }
@@ -47,11 +50,12 @@ export {builder as plantGeometry};
 
 // Small offshoots have holes between the leaves, a midrib and two planes of
 // colour on each blade. Reserve the lower left texel for solid trunk surfaces.
-let sprayMap;
-export function leafSprayMap(){
-  if(sprayMap)return sprayMap;
-  const n=256,px=new Uint8Array(n*n*4),r=random(1913);
+const sprays=new Map()
+export function leafSprayMap(n=256,cache=sprays){
+  if(cache.has(n))return cache.get(n)
+  const scale=n/256,px=new Uint8Array(n*n*4),r=random(1913);
   function stroke(x,z,dx,dz,width,value,leaf){
+    x*=scale;z*=scale;dx*=scale;dz*=scale;width*=scale;
     const len=Math.hypot(dx,dz),c=dx/len,s=dz/len;
     const lo=Math.floor(min(x,x+dx)-width-2),hi=Math.ceil(max(x,x+dx)+width+2);
     const start=Math.floor(min(z,z+dz)-width-2),end=Math.ceil(max(z,z+dz)+width+2);
@@ -81,10 +85,11 @@ export function leafSprayMap(){
   for(let k=0;k<px.length;k+=4)if(px[k+3]===0){
     px[k]=176;px[k+1]=191;px[k+2]=169;
   }
-  for(let j=0;j<2;j++)for(let i=0;i<2;i++)px.fill(255,(i+j*n)*4,(i+j*n)*4+4);
-  sprayMap=new T.DataTexture(px,n,n,T.RGBAFormat);
+  for(let j=0;j<2*scale;j++)for(let i=0;i<2*scale;i++)px.fill(255,(i+j*n)*4,(i+j*n)*4+4);
+  const sprayMap=new T.DataTexture(px,n,n,T.RGBAFormat);
   sprayMap.magFilter=T.LinearFilter;sprayMap.minFilter=T.LinearMipmapLinearFilter;
   sprayMap.channel=1;sprayMap.generateMipmaps=true;sprayMap.needsUpdate=true;
+  cache.set(n,sprayMap);sprayMap.addEventListener('dispose',()=>cache.delete(n));
   return sprayMap;
 }
 
@@ -99,7 +104,7 @@ export function leafSpray(batch,x,y,z,a,length,rise,color,bend=0,lean=0){
     const dy=length*(rise*t+(i===1?.156:0));
     const side=k=>batch.v(cx+d*ca-sa*k*w,y+dy+k*w*lean,cz+d*sa+ca*k*w,
       ca*(.62-rise*.22)-sa*k*.44,.52+.48*t+rise*.23,sa*(.62-rise*.22)+ca*k*.44,
-      tint(color,(.97+.57*t)*(.98+.097*k)),bend*(1+.088*t),1,k<0?.012:.988,t);
+      tint(color,(.97+.57*t)*(.98+.097*k)),bend*(1+.088*t),1,k<0?.012:.988,t,0,0,.01+.98*Math.abs(sin(x*37+y*81+z*17)));
     const l=side(-1),r=side(1);
     if(i)batch.quad(p,q,r,l);
     p=l;q=r;
@@ -108,8 +113,8 @@ export function leafSpray(batch,x,y,z,a,length,rise,color,bend=0,lean=0){
 
 // A wrapping, hand-dabbed pattern of overlapping leaf pairs. Both texture reads
 // are object-space projections, so the paint follows a toppling canopy.
-function leafPattern(){
-  const side=256,pix=new Uint8Array(side*side),r=random(773121);
+export function leafPattern(side=256){
+  const pix=new Uint8Array(side*side),r=random(773121);
   pix.fill(108);
   function dab(x,z,a,w,h,tone){
     const c=cos(a),s=sin(a),rad=Math.ceil(max(w,h)+1);
@@ -117,13 +122,13 @@ function leafPattern(){
       const u=(i*c+y*s)/w,v=(y*c-i*s)/h;
       const q=u*u+v*v*(1+.66*Math.abs(u));
       if(q>=1)continue;
-      const idx=(((z+y)&255)<<8)+((x+i)&255);
+      const idx=address(x+i,z+y,side);
       pix[idx]=mix(pix[idx],tone+u*12-v*17,.88*smooth((1-q)*4));
     }
   }
   for(let i=0;i<780;i++){
     const x=r()*side,z=r()*side,a=r()*TAU;
-    const light=53+r()*143,l=(i<320?2:1)*(.76+r()*.55);
+    const light=53+r()*143,l=(i<320?2:1)*(.76+r()*.55)*side/256;
     for(let j=0;j<5;j++){
       const u=a+j*2.4;
       dab(Math.floor(x+cos(u)*l*5),Math.floor(z+sin(u)*l*5),u+.38,l*5.7,l*3.42,light+r()*27);
@@ -137,7 +142,7 @@ function leafPattern(){
 }
 function materials(autumn,calendar={value:1}){
   const time={value:0},foot={value:new T.Vector2()},tracks={value:new T.Vector4()};
-  const grain={value:leafPattern()},viewDepth={value:8};
+  const grain={value:null},tier={value:0},target={value:new T.Vector3()},viewDepth={value:8};
   const beds=Array.from({length:13},()=>new T.Vector2(500,500))
   const lane={value:0,points:Array.from({length:13},()=>new T.Vector2(500,500))};
   const patch=(mat,grass,shadow,blooms=false)=>{
@@ -199,9 +204,12 @@ function materials(autumn,calendar={value:1}){
       transformed *= fade;
       drift *= fade;
       `:`
-      float brush=1.-smoothstep(.42,1.84,length(offset));
-      drift.xz+=brush*offset*(.56+.25*sin(17.*windClock+wpos.y*4.));
-      drift.y-=brush*.27;`}
+      // Lean exposed outer growth downwind, keeping the root and trunk fixed.
+      float ridgeWind=smoothstep(6.,16.,baseMatrix[3].y)*smoothstep(2.4,6.8,position.y);
+      transformed+=vec3(.32,.019,.079)*mat3(baseMatrix)*ridgeWind;
+      float pressureWave=1.-smoothstep(.42,1.84,length(offset));
+      drift.xz+=pressureWave*offset*(.56+.25*sin(17.*windClock+wpos.y*4.));
+      drift.y-=pressureWave*.27;`}
       ${grass?(blooms?'transformed*=1.-autumn*.25;':'transformed.y*=1.+autumn*(.43+.24*windWave);transformed.xz+=vec2(.19,.09)*uv.x*autumn*(.6+.53*windWave);'):''}
       ${grass?'if(calendar==2.)transformed.y*=.37;':''}
       float scaleSq = dot(baseMatrix[1].xyz,baseMatrix[1].xyz);
@@ -300,22 +308,34 @@ function materials(autumn,calendar={value:1}){
           `);
           // Keep fragments in front of the hero out of the sight line while
           // preserving the silhouette at the edges and the entire shadow.
-          s.uniforms.viewDepth=viewDepth;
-          s.fragmentShader='uniform float viewDepth;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
+          s.uniforms.viewDepth=viewDepth;s.uniforms.lookTarget=target;s.uniforms.canopyTier=tier;
+          const prefix='varying vec4 brush;varying vec4 barkUV;\n';
+          s.vertexShader='attribute vec3 branch;uniform float viewDepth,canopyTier;uniform vec3 lookTarget;\n'+prefix+s.vertexShader.replace('#include <project_vertex>',`
+            brush=vec4(position,uv.y);
+            // Around the crown and each spray, use a soft weight measured
+            // against the camera-to-player segment in world coordinates.
+            barkUV=vec4(branch,0.);
+            if(canopyTier<.5&&uv.y>.5&&branch.z==0.)
+             barkUV.z=.01+.98*fract(dot(floor(position*1.35),vec3(.61,.39,.22)));
+            if(uv.y>.5 && viewDepth>0.){
+              vec3 axis=lookTarget-cameraPosition;
+              vec3 ray=wpos-cameraPosition;
+              float t=dot(ray,axis)/max(.001,dot(axis,axis));
+              if(t>0. && t<1.){
+                float r=length((ray-t*axis)*vec3(1.,.69,1.));
+                barkUV.w=(1.-smoothstep(.48,2.54,r))*(1.-smoothstep(.91,1.,t));
+              }
+            }
+            #include <project_vertex>
+          `);
+          s.fragmentShader=prefix+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
             #include <clipping_planes_fragment>
-            float z=vViewPosition.z;
-            if(z<viewDepth-.09){
-              float along=z/max(.1,viewDepth);
-              float radius=length(vViewPosition.xy*vec2(1.,.81));
-              float clearRadius=mix(4.5,1.25,along*along);
-              float fade=smoothstep(clearRadius,clearRadius+2.1,radius);
-              float threshold=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
-              if(fade<threshold+.00001)discard;
+            if(barkUV.w>0.){
+              float rank=barkUV.z>0.?barkUV.z:fract(dot(floor(brush.xyz*3.4),vec3(.373,.619,.217)));
+              if(barkUV.w>rank)discard;
             }
           `);
-          const prefix='varying vec4 brush;\n';
-          s.vertexShader=prefix+s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nbrush=vec4(position,uv.y);');
-          s.fragmentShader=reliefNormal+'uniform sampler2D leafGrain;\n'+prefix+s.fragmentShader.replace('#include <color_fragment>',`
+          s.fragmentShader=reliefNormal+'uniform sampler2D leafGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`
             #include <color_fragment>
             vec2 planeA=vec2(brush.x+.58*brush.z,brush.y+.28*brush.z);
             vec2 planeB=vec2(brush.z-.62*brush.x,brush.y-.43*brush.x);
@@ -329,6 +349,7 @@ function materials(autumn,calendar={value:1}){
             // Filter the fine fissures at a distance. Use the bark mask to
             // keep the same streaks off the lower half of each leaf spray.
             float grain=brush.x*39.+brush.z*26.+brush.y*1.86+paint*4.6;
+            if(barkUV.x>0.)grain=barkUV.y*18.849556+barkUV.x*1.84+paint*3.2;
             float pixelWidth=fwidth(grain);
             if(bark*nearDetail>.001){
               float grooves=.5+.5*cos(grain+sin(grain*.54+brush.y*.73)*1.72+chip*.95);
@@ -336,7 +357,8 @@ function materials(autumn,calendar={value:1}){
               float flecks=smoothstep(.62,.79,chip)*smoothstep(.37,.67,paint);
               splotch+=bark*nearDetail*(.052-.31*cracks+.29*flecks);
             }
-            float moss=bark*(1.-smoothstep(.11,1.28,brush.y))*smoothstep(.35,.64,.69*paint+.31*chip);
+            float shelter=.24+.76*smoothstep(-.86,.55,-brush.x-.55*brush.z);
+            float moss=shelter*bark*(1.-smoothstep(.11,1.28,brush.y))*smoothstep(.35,.64,.69*paint+.31*chip);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.103,.158,.036)*(.59+chip),moss*.79);
             splotch+=nearDetail*(chip-.43)*.43;
             diffuseColor.rgb*=max(vec3(.28),1.+splotch*vec3(1.13,.94,.73));
@@ -350,10 +372,10 @@ function materials(autumn,calendar={value:1}){
     };
     return mat;
   };
-  const mask=ground=>ground?{}:{map:leafSprayMap(),alphaTest:.41};
+  const mask=ground=>ground?{}:{alphaTest:.41};
   const leaf=(ground,blooms=false)=>patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...mask(ground)}),ground,false,blooms);
   const depth=ground=>patch(new T.MeshDepthMaterial({side:T.DoubleSide,depthPacking:T.RGBADepthPacking,...mask(ground)}),ground,true);
-  return {time,foot,tracks,viewDepth,lane,beds,green:leaf(false),field:leaf(true),flowers:leaf(true,true),greenDepth:depth(false),fieldDepth:depth(true)};
+  return {grain,tier,target,time,foot,tracks,viewDepth,lane,beds,green:leaf(false),field:leaf(true),flowers:leaf(true,true),greenDepth:depth(false),fieldDepth:depth(true)};
 }
 
 // The short and tall clumps share their roots and silhouettes at both detail levels.
@@ -507,15 +529,16 @@ function crown(batch,rand,detail,kind,x,y,z,rx,ry,rz,shade=1,flex=1) {
 
 function limb(batch,points,radii,sides,seed,bark,light=.95){
   const {v,quad}=batch;
-  let prev=null;
+  let prev=null,along=.001;
   let cross=new T.Vector3(1,0,0);
   for(let j=0;j<points.length;j++){
+    if(j)along+=points[j].distanceTo(points[j-1]);
     const ring=[],q=points[j],ax=points[min(j+1,points.length-1)].clone().sub(points[max(0,j-1)]).normalize();
     if(Math.abs(ax.dot(cross))>.96)cross.set(0,0,1);
     const side=new T.Vector3().crossVectors(ax,cross).normalize();
     cross=new T.Vector3().crossVectors(side,ax).normalize();
-    for(let i=0;i<sides;i++){
-      const angle=i*TAU/sides+.087*j, dir=cross.clone().multiplyScalar(cos(angle)).addScaledVector(side,sin(angle));
+    for(let i=0;i<=sides;i++){
+      const angle=(i%sides)*TAU/sides+.087*j, dir=cross.clone().multiplyScalar(cos(angle)).addScaledVector(side,sin(angle));
       const ridge=.72*sin(angle*5+seed+.39*j)+.28*cos(angle*9-.42*j);
       // Offset the shading normal across the flutes, keeping rings continuous.
       const groove=angle*11+.22*sin(q.y*2.9+seed)-j*.79
@@ -525,9 +548,9 @@ function limb(batch,points,radii,sides,seed,bark,light=.95){
       const wood=tint(bark,value*(.56+.52*smooth(q.y*1.24)));
       if(q.y<.75&&dir.y>-.11)wood.lerp(rgb(0x73963d),clamp((.73-q.y)*(dir.y+.22)));
       const flute=relief*9*sin(groove)
-      ring.push(v(q.x+r*dir.x,q.y+r*dir.y,q.z+r*dir.z,dir.x+dir.z*flute,dir.y+.11,dir.z-dir.x*flute,wood,.024*max(0,q.y)));
+      ring.push(v(q.x+r*dir.x,q.y+r*dir.y,q.z+r*dir.z,dir.x+dir.z*flute,dir.y+.11,dir.z-dir.x*flute,wood,.024*max(0,q.y),0,0,0,along,i*TAU/sides));
     }
-    if(prev)for(let i=0;i<sides;i++)quad(prev[i],prev[(i+1)%sides],ring[(i+1)%sides],ring[i]);
+    if(prev)for(let i=0;i<sides;i++)quad(prev[i],prev[i+1],ring[i+1],ring[i]);
     prev=ring;
   }
 }
@@ -612,7 +635,7 @@ function treeGeometry(kind,seed,detail){
       const knot=fork.clone().lerp(end,.56).add(V(c*.31-s*.21,-.34,s*.28+c*.21));
       if(detail){
         const path=new T.CatmullRomCurve3([fork,knot,end]).getPoints(6);
-        limb(b,path,[.275,.239,.182,.166,.134,.096,.051],10,i,bark);
+        limb(b,path,[.326,.258,.182,.166,.134,.096,.051],10,i,bark);
       }else limb(b,[fork,knot,end],[.232,.17,.051],5,i,bark);
       if(detail){
         const small=knot.clone().lerp(end,.8).add(V(-s*.86,.45,c*.79));
@@ -955,7 +978,13 @@ function meadowTiles(scene,t,m) {
 export function makeFoliage(scene,terrain){
   const m=materials(scene.userData.autumn||{value:0},scene.userData.calendar),trees=orchard(scene,terrain.original||terrain,m),cover=meadowTiles(scene,terrain,m);
   const undergrowth=hedges(scene,terrain,m,trees);
-  const update=(dt,time,playerPos)=>{
+  registerMaps(scene,'foliage',n=>({pattern:leafPattern(n),spray:leafSprayMap(n)}),maps=>{
+    m.grain.value=maps.pattern;m.green.map=m.greenDepth.map=maps.spray
+  })
+  m.green.defaultAttributeValues={branch:[0,0,0]};
+  const update=(dt,time,playerPos,quality)=>{
+    m.tier.value=quality==='performance'?0:quality==='balanced'?1:2;
+    m.target.value.copy(playerPos);m.target.value.y+=1.36;
     m.foot.value.set(playerPos.x,playerPos.z);m.time.value=time;cover(playerPos);undergrowth(playerPos);
     for(const tree of trees){
       if(tree.felled)continue;

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {renderProfile} from './renderProfile.js'
-import {rng,noise,ease,TAU} from './land.js'
+import {bridges,sites,rng,noise,ease,TAU} from './land.js'
 import {reserve} from './villageMap.js'
 import {assembly} from './magic.js'
 
@@ -82,18 +82,56 @@ function clump(kind,material){
  if(kind==='shale'){
   for(let i=0;i<4;i++)a.add(new T.DodecahedronGeometry(),[0xa48772,0x787260,0xae9b89,0x8c7960][i],.22*Math.cos(i*2),-.02,.14*Math.sin(i*2),.175-i*.018,.115-i*.012,.122-i*.012,.22,i,.18)
  }
+ if(kind==='litter'||kind==='curl'){
+  for(let i=0;i<5;i++){
+   const x=.14*Math.sin(i*2.7),z=.13*Math.cos(i*2.7),yaw=i*2.28
+   if(kind==='litter')a.add(new T.IcosahedronGeometry(),i%2?0xa6692d:0x9a823a,x,.007,z,.112,.021,.051,0,yaw,.08)
+   else{
+    a.add(new T.IcosahedronGeometry(),0xc99043,x+.085*Math.cos(yaw),.028,z-.085*Math.sin(yaw),.045,.013,.028,0,yaw,.48)
+    if(i===2)stick(0x71412d,x,.028,z,.011,.31,1.51)
+   }
+  }
+ }
+ if(kind==='moss'||kind==='cushion'){
+  for(let i=0;i<6;i++)a.add(new T.DodecahedronGeometry(),i%2?0x647932:0x809538,
+   .14*Math.cos(i*2),kind==='moss'?-.029:.035,.115*Math.sin(i*2),.158,kind==='moss'?.074:.052,.125)
+ }
+ if(kind==='sapling'){
+  stick(0x755239,0,.39,0,.039,.9,.085)
+  for(let i=0;i<5;i++)a.add(new T.IcosahedronGeometry(),i%2?0x688430:0x88af46,.185*Math.cos(i*2),.59+i*.086,.174*Math.sin(i*2),.269,.189,.24)
+ }
+ if(kind==='limb'||kind==='log'){
+  const r=kind==='log'?.17:.094
+  a.add(new T.CylinderGeometry(.74,1,1,9),0x65402d,0,.015,0,r,1.15,r,0,0,1.54)
+  stick(0x553320,.23,r*.91,0,.043,.29,-.61)
+  a.add(new T.CylinderGeometry(1,1,1,8),0xbc904e,.58,.035,0,r*.81,.017,r*.81,0,0,1.54)
+ }
+ if(kind==='fungi'||kind==='split'){
+  const log=kind==='fungi'
+  for(let j=0;j<4;j++){
+   if(log)a.ball(j%2?0xf0cea2:0xc29253,-.35+j*.115,.104+.028*Math.sin(j),-.113,.092,.032,.088)
+   else a.add(new T.ConeGeometry(.032,.15+j*.027,4),j%2?0xeabc76:0xa58153,.61,.039+j*.013,.023*(j-2),1,1,1,0,0,-1.47+j*.052)
+  }
+  a.box(0x76402b,.368,log?.158:.104,.052,.25,.029,.071,0,.16,.12)
+ }
+ if(kind==='lip'){
+  a.add(new T.DodecahedronGeometry(),0x594a40,0,.036,0,.119,.047,.093,.37,.09,.13)
+  stick(0x503824,.03,.067,.071,.011,.42,1.42)
+ }
  return a.done().geometry
 }
-export function groundLife(scene,t,trees){
+export function groundLife(scene,t,trees,obstacles=[]){
+ let owner=null
  const rand=rng(4191),groups={bank:[],grove:[],cap:[],shale:[]}
  function place(kind,x,z,size){
   if(reserve(x,z,.52)||t.deck(x,z)>-99||Math.hypot(x,z)>151||t.slope(x,z)>.58)return
   const y=t.height(x,z),path=t.path(x,z)
   if(kind==='bank'?y<-.16||y>.4||path>.08:y<.21||path>(kind==='shale'?.55:.09))return
   const tone=rand()
-  groups[kind].push({x,y,z,size,turn:rand()*TAU,tint:new T.Color().setRGB(.71+tone*.46,.78+.26*rand(),.77+.33*(1-tone))})
+  groups[kind].push({x,y,z,size,owner,turn:rand()*TAU,tint:new T.Color().setRGB(.71+tone*.46,.78+.26*rand(),.77+.33*(1-tone))})
  }
  for(const tree of trees){
+  owner=tree
   const a=rand()*TAU
   for(let i=0;i<6;i++){
    const phase=a+rand()*3.7,r=tree.r+.65+1.29*rand()
@@ -102,6 +140,7 @@ export function groundLife(scene,t,trees){
    if(rand()<.27)for(let j=0;j<3;j++)place('cap',x+.57+rand()*.57,z+rand()*.58,.72+rand()*.74)
   }
  }
+ owner=null
  for(let i=0;i<17000;i++){
   const x=rand()*286-143,z=rand()*286-143
   const path=t.path(x,z)
@@ -113,11 +152,48 @@ export function groundLife(scene,t,trees){
  groups.sorrel=[]
  // Populate this layer last to keep the other plants at their saved locations.
  for(const tree of trees){
+  owner=tree
   const phase=rand()*TAU
   if(noise(tree.x*.065,tree.z*.065)<.36)continue
   for(let k=0;k<6;k++){
    const a=phase+rand()*1.51,r=tree.r+1+2.31*rand()
    place('sorrel',tree.x+r*Math.cos(a),tree.z+r*Math.sin(a),.78+.72*rand())
+  }
+ }
+ // Keep patch seeds separate from the original grove and item streams.
+ // Detail pairs share a transform. A preset switch never shifts a log or leaf.
+ const layers={litter:1,curl:3,moss:1,cushion:3,sapling:1,limb:2,log:2,fungi:3,split:3,lip:3}
+ for(const kind of Object.keys(layers))groups[kind]=[]
+ function patch(kind,x,z,size,turn,tree,extra){
+  if(t.deck(x,z)>-99||reserve(x,z,.9)||t.slope(x,z)>(tree?.21:.28))return
+  if(sites.some(s=>Math.hypot(s.x-x,s.z-z)<9))return
+  if(obstacles.some(o=>o!==tree&&Math.abs(o.x-x)<o.r+.71&&Math.hypot(o.x-x,o.z-z)<o.r+.71))return
+  const p={x,y:t.height(x,z)-.009,z,size,turn,owner:tree,tint:new T.Color(.89,.88,.84)}
+  if(tree&&(t.path(x,z)>.085||p.y<.13))return
+  groups[kind].push(p)
+  if(extra)groups[extra].push(p)
+ }
+ for(const [i,tree] of trees.entries()){
+  const roll=rng(39139+i*177),x=tree.x,z=tree.z,h=t.height(x,z)
+  const damp=t.shore(x,z)<13||h<2.8,wind=h>9||t.slope(x,z)>.25
+  const angle=roll()*1.7+2.6
+  for(let j=0;j<(damp?4:2);j++){
+   const dir=angle+roll()*1.67,r=tree.r+.21+roll()*.55
+   patch(damp?'moss':'litter',x+r*Math.cos(dir),z+r*Math.sin(dir),.69+roll()*.53,dir,tree,damp?'cushion':'curl')
+  }
+  if(!damp&&i%3===0)patch(wind?'limb':'log',x+1.36,z+.54,.89+roll()*.33,angle,tree,wind?'split':'fungi')
+  if(!wind&&i%5===1)for(let k=0;k<3;k++)patch('sapling',x-1.6-roll(),z+roll()*2,.46+roll()*.37,k,tree)
+ }
+ for(let i=0;i<7200;i++){
+  const roll=rng(37869+i*4571),x=roll()*49-8,z=roll()*31+22
+  if(t.path(x,z)<.06||t.path(x,z)>.44||noise(x*.36,z*.29)<.56||t.height(x,z)<.21)continue
+  patch('litter',x,z,.56+roll()*.47,roll()*TAU,null,'curl')
+ }
+ for(const {x,z} of bridges)for(const side of [-1,1])for(const end of [-1,1]){
+  const roll=rng(5123+side*7+end*27+z)
+  for(let i=0;i<86;i++){
+   const u=x+side*(2.1+roll()*6.1),v=z+end*(2.39+roll()*3.92)
+   if(Math.abs(t.height(u,v)+.15)<.62)patch('shale',u,v,.56+roll()*.72,roll()*TAU,null,'lip')
   }
  }
  const dummy=new T.Object3D()
@@ -133,17 +209,26 @@ export function groundLife(scene,t,trees){
  return g=>{
   const {x,z}=g.p,low=g.options.quality==='performance',winter=g.options.season===2
   const range=renderProfile(g).ground
-  const key=[range,winter,g.farm.revision].join('/')
+  const tier=['performance','balanced','high','ultra'].indexOf(g.options.quality)
+  let hidden=''
+  for(const tree of trees)if(tree.felled||tree.growth>0)hidden+=tree.id+','
+  const drops=g.drops?.all
+  const key=[range,tier,winter,g.farm.revision,g.farm.version,hidden,drops?.size?[...drops.keys()].join(','):''].join('/')
   if(key===prior&&(oldX-x)**2+(oldZ-z)**2<.64)return
   oldX=x;oldZ=z;prior=key
+  const bundles=drops?.size?[...drops.values()]:null
 
   for(const {mesh,items,kind} of sets){
    mesh.count=0
    if((winter||low)&&(kind==='cap'||kind==='sorrel')||winter&&kind==='grove')continue
-   const limit=kind==='sorrel'?range*.62:range
+   if(layers[kind]>tier||winter&&layers[kind])continue
+   const limit=layers[kind]===3?5.5:kind==='sorrel'?range*.62:range
    for(const item of items){
     const d=(item.x-x)**2+(item.z-z)**2
     if(d>=limit*limit||g.farm.beds.some(p=>Math.abs(item.x-p.x)<2.59&&Math.abs(item.z-p.z)<2.59))continue
+    if(item.owner&&(item.owner.felled||item.owner.growth>0))continue
+    if(g.farm.pieces?.some(p=>Math.abs(p.x-item.x)<1.33&&Math.abs(p.z-item.z)<1.33))continue
+    if(bundles?.some(p=>Math.hypot(p.x-item.x,p.z-item.z)<.87))continue
     dummy.position.set(item.x,item.y,item.z);dummy.rotation.y=item.turn
     dummy.scale.setScalar(item.size*ease(limit,limit*.69,Math.sqrt(d)))
     dummy.updateMatrix()

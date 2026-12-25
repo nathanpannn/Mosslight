@@ -9,7 +9,7 @@ const walnut=0x613226,oak=0xa95c34,cream=0xffe2a3,iron=0x433036,brass=0xeeab45
 const tint=(c,n)=>new T.Color(c).multiplyScalar(n)
 const {PI,sin,cos}=Math
 function shell(material,paint,style){
- const a=assembly(material),{box,ball,cylinder}=a
+ const a=assembly(material,'wood'),{box,ball,cylinder}=a
  const [wall,floor,rug]=style.map((n,i)=>surfaces[i][2][n])
  const rand=rng(742)
  box(0x46242a,0,-.245,0,13.86,.34,11.84)

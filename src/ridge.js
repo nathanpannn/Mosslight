@@ -52,7 +52,7 @@ function stoneBrush(){
 }
 
 function ridgeMaterial(scene,rock=false,sprays=false){
-  const material=new T.MeshLambertMaterial({map:sprays?leafSprayMap():stoneBrush(),vertexColors:true,
+  const material=new T.MeshLambertMaterial({map:sprays?leafSprayMap(256,new Map()):stoneBrush(),vertexColors:true,
     flatShading:rock,color:tint(0xffffff,sprays?1.08:1.39)})
   if(sprays){
     material.side=T.DoubleSide;material.alphaTest=.41

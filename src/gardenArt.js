@@ -1,11 +1,13 @@
 import * as T from 'three'
+import {models as plantModels} from './detail.js'
+import {fruit} from './fruit.js'
 import {assembly} from './magic.js'
 import {crops,footprint,growTime} from './farm.js'
 import {TAU,sites,lifts,falls,nest,rng,distance} from './land.js'
 
 // A small number of shared meshes carry all foliage and fruit.
-function plant(crop,ripe){
- const a=assembly(),r=rng(784),t=crops[crop].tint
+export function plant(crop,ripe,level){
+ const a=assembly(),r=rng(784)
  const ball=(...args)=>a.add(new T.SphereGeometry(1,8,6),...args)
  a.cylinder(0x78402b,0,.36,0,.093,.79,.093)
  for(let j=0;j<7;j++){
@@ -16,15 +18,23 @@ function plant(crop,ripe){
   const u=j*2.399,h=.14+r()*1.98,s=Math.sin(h)
   const x=.87*Math.sin(u)*s,z=.87*Math.cos(u)*s,y=.83+.64*Math.cos(h)
   const green=[0x278753,0x459d37,0x80bc3a,0xb4d845][(r()*2.75+Math.cos(h)*.83)|0]
-  ball(green,x,y,z,.115,.048,.205,-.12+Math.cos(h)*.62,u,.33*r())
+  const roll=.33*r(),tilt=-.12+Math.cos(h)*.62
+  const w=level?.09+.019*(j%3):.115
+  ball(green,x,y,z,w,.048,.205,tilt,u,roll)
+  if(level&&j%3===0)ball(0x97be5a,x,y-.02,z,w*.94,.034,.184,tilt,u,roll)
+  if(level>=2&&j%2===0){
+   a.box(0xb1cc57,x,y+.047,z,.01,.009,.31,tilt,u,roll)
+   if(level===3&&j%4===0)for(const side of [-1,1])
+    a.box(0x89ae45,x+side*.04*Math.cos(u),y+.043,z-side*.04*Math.sin(u),.078,.006,.009,tilt,u+side*.4,roll)
+  }
  }
  if(ripe)for(let q=0;q<13;q++){
   const u=q*2.4,h=.24+1.42*((q%5)/4),s=Math.sin(h)
-  for(let j=0;j<3;j++){
-   const k=u+(j-1)*.195,x=Math.sin(k)*s*.995,z=Math.cos(k)*s*.995,y=.92+.66*Math.cos(h)-(j===1?.125:0)
-   ball(t,x,y,z,.126,.148,.126)
-   ball(0x543439,x,y+.138,z,.05,.023,.05)
-   ball(0xffe8c4,x+.05,y+.073,z+.077,.029,.025,.026)
+  const count=crop===1?2:3
+  for(let j=0;j<count;j++){
+   const k=u+(j-(count-1)*.5)*.208,x=Math.sin(k)*s*.995,z=Math.cos(k)*s*.995,y=.92+.66*Math.cos(h)-(j===1?.125:0)
+   fruit(a,crop,x,y,z,crop===1?.108:.119,level)
+   if(level>=2)a.cylinder(0x627430,x*.96,y+.145,z*.96,.014,.137,.014,-.52*Math.cos(k),0,.52*Math.sin(k))
   }
  }
  else for(let j=0;j<14;j++){
@@ -32,11 +42,12 @@ function plant(crop,ripe){
   ball(0xffedcb,x,1.32,z,.115,.061,.115)
   ball(0xfdb743,x,1.38,z,.05,.034,.05)
  }
+ if(level===3)for(let i=0;i<6;i++)ball(0x49332b,.32*Math.cos(i),-.046,.32*Math.sin(i),.24,.033,.23)
  const o=a.done();o.name=ripe?crops[crop].name+' bush':'Blossoms'
  return o
 }
 export function plantWildBerries(scene,t,items,solids){
- const random=rng(47811),species=crops.map((_,i)=>plant(i,true))
+ const random=rng(47811),species=crops.map((_,i)=>plantModels(1.94,level=>plant(i,true,level)))
  function bush(x,z,index){
   const p={x,z}
   if(t.slope(x,z)>.34||t.shore(x,z)<3||t.path(x,z)>.13||Math.hypot(x,z)>141)return
@@ -99,7 +110,7 @@ function fenceMesh(t,b){
 }
 
 export function makeGardenArt(scene,g,foliage,species){
- const farm=g.farm,t=g.terrain,models=new Map(),young=plant(0,false)
+ const farm=g.farm,t=g.terrain,models=new Map(),young=plantModels(1.94,level=>plant(0,false,level))
  const guide=new T.Mesh(new T.RingGeometry(.02,1.72,52,7),new T.MeshBasicMaterial({color:0x80ff9c,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide}))
  guide.name='Plot preview';guide.frustumCulled=false;guide.renderOrder=6
  const coords=guide.geometry.attributes.position.array.slice()

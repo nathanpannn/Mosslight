@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Choose the next alpha from the existing tags
+      - name: Choose the next stable version from the existing tags
         id: plan
         run: node release/plan.mjs
       - name: Install locked dependencies
@@ -59,8 +59,8 @@ jobs:
           [IO.Compression.ZipFile]::ExtractToDirectory($package, "$env:NUGET_PACKAGES/microsoft.web.webview2/$sdk")
           .\desktop\build.cmd $env:VERSION test
           if ($LASTEXITCODE) { throw 'Windows build failed' }
-          $app = Get-Item "desktop/out/Mosslight-v$env:VERSION-alpha-win-x64.exe"
-          if ($app.VersionInfo.ProductVersion -ne "$env:VERSION-alpha") { throw 'Wrong Windows version' }
+          $app = Get-Item "desktop/out/Mosslight-v${env:VERSION}-win-x64.exe"
+          if ($app.VersionInfo.IsPreRelease -or $app.VersionInfo.ProductVersion -ne "$env:VERSION") { throw 'Wrong Windows version' }
       - name: Verify bundles, upload a draft and publish all three files together
         if: steps.plan.outputs.version
         env:

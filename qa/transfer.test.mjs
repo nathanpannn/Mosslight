@@ -28,6 +28,31 @@ function boot(store){
  makeAlbum(g,store)
  return g
 }
+test('Release upgrades reopen the same v1 saves and keep desktop and touch independent',()=>{
+ const map=new Map()
+ for(const prefix of ['', 'phone.']){
+  const raw=storage(map,prefix)
+  const legacy=JSON.parse(sample())
+  legacy.progress.seeds=prefix?88:37
+  legacy.options.quality='ultra'
+  const names={save:'progress',garden:'garden',journal:'journal',valley:'valley',options:'options',album:'photos'}
+  for(const [name,field] of Object.entries(names))raw.setItem('mosslight.'+name+'.v1',JSON.stringify(legacy[field]))
+  raw.setItem('mosslight.seek.seconds',legacy.best)
+ }
+ for(const prefix of ['', 'phone.']){
+  const raw=storage(map,prefix),store=protect(raw),g=boot(store)
+  store.attach(g)
+  assert.equal(g.seeds,prefix?88:37)
+  assert.equal(g.options.quality,'ultra')
+  assert.equal(g.farm.wood,11)
+  assert.equal(g.farm.beds[0].crop,1)
+  assert.equal(g.wardrobe.equipped.coat,'raincoat')
+  assert.equal(g.valley.state.steps[0],1)
+  assert.equal(g.home.game.best,24.3)
+  g.seeds++;g.save();assert.ok(store.flush())
+  assert.equal(boot(protect(raw)).seeds,prefix?89:38)
+ }
+})
 test('A stopped cottage purchase reloads with both the payment and plot or neither',()=>{
  for(let stop=1;stop<=5;stop++){
   const raw=storage(),first=protect(raw),g=boot(first)

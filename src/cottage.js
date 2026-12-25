@@ -16,6 +16,7 @@ function sketch(code){
  if(roof===2)art+='<path d="M104 35V9M86 15H122L113 8M122 15L113 22" fill="none"/><path d="M95 15Q82 -5 80 14Q84 21 95 15Z" fill="#d8ac4b"/>'
  if(roof===3)art+='<path d="M92 36V15H116V36Z" fill="#ffd764"/><path d="M85 18L104 4L123 18Z" fill="'+colour+'"/><path d="M104 20V35"/>'
  if(porch===2)for(let i=-3;i<=3;i++)art+='<rect x="'+(98+i*12)+'" y="76" width="12" height="16" rx="3" fill="'+(i%2?'#fff6d6':colour)+'" stroke-width="1"/>'
+ if(porch===2)art+='<g transform="translate(62 125)" stroke-width="1.5"><circle cy="1" r="5" fill="none"/><path fill="#427b72" d="M-6 2H6V14H-6L-16 1L-6 7Z"/></g>'
  if(porch===3){
   art+='<path d="M50 78Q104 92 158 78" fill="none"/>'
   for(let i=-3;i<=3;i++)art+='<ellipse cx="'+(104+i*16)+'" cy="'+(90-i*i*.7)+'" rx="5" ry="7" fill="#ffc354" stroke-width="1.5"/>'

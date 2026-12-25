@@ -1,4 +1,4 @@
-// Build-time substitutions for the phone edition. Keep the alpha's world seed,
+// Build-time substitutions for the phone edition. Keep the game's world seed,
 // colliders, quests, and stored object IDs independent of render detail.
 
 // Reuse the HDR finish pass for edge smoothing. Filter along high-contrast
@@ -117,13 +117,9 @@ const changes={
   ['Math.abs(e.x-p.x)<110&&Math.abs(e.z-p.z)<110','distance(e,p)<(phoneTier.ultra?110:76)'],
   ['for(let i=0;i<12;i++){\n  let obj=new T.Group(),wings=[]','for(let i=0;i<6;i++){\n  let obj=new T.Group(),wings=[]']
  ],
- 'src/places.js':[
-  ['map.anisotropy=4',`const filter=()=>{map.anisotropy=phoneTier.ultra?4:2;map.needsUpdate=true}
-    filter();phoneTier.onSwitch(filter)`]
- ],
  'src/barber.js':[
   // Dye materials are shallow copies. Bind the new coat when tiers change.
-  ['copies.set(src,m)','copies.set(src,m);phoneTier.onSwitch(()=>{m.map=src.map;m.needsUpdate=true})'],
+  ['copies.set(src,m)','copies.set(src,m);phoneTier.onSwitch(()=>{m.map=m.bumpMap=src.map;m.needsUpdate=true})'],
   ['const model=hero.root.clone(true)',`const model=hero.root.clone(true)
    const live=[],preview=[]
    hero.root.traverse(o=>{if(o.isMesh)live.push(o)})
@@ -134,14 +130,14 @@ const changes={
   ['if(!mats.has(o.material))mats.set(o.material,o.material.clone())',`if(!mats.has(o.material)){
    const base=o.material,copy=base.clone()
    mats.set(base,copy)
-   if(base.map)phoneTier.onSwitch(()=>{copy.map=base.map;copy.needsUpdate=true})
+   if(base.map)phoneTier.onSwitch(()=>{copy.map=copy.bumpMap=base.map;copy.needsUpdate=true})
   }`],
   ['w=body?1536:384,h=body?768:384','w=phoneTier.ultra?(body?1536:384):(body?1024:256),h=body?w/2:w'],
   ['body?54200:7900','phoneTier.ultra?(body?54200:7900):(body?25000:3800)'],
   ['t.anisotropy=4','t.anisotropy=phoneTier.ultra?4:2'],
   [' return shared\n}',` phoneTier.onSwitch(()=>{
    for(const [mat,body] of [[shared.coat,true],[shared.arm,false]]){
-    mat.map.dispose();mat.map=furTexture(body);mat.needsUpdate=true
+    mat.map.dispose();mat.map=mat.bumpMap=furTexture(body);mat.needsUpdate=true
    }
   })
   return shared

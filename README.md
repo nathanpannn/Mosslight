@@ -1,8 +1,12 @@
 # Mosslight · The Living Valley
 
-[Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Download the newest alpha](https://github.com/nathanpannn/Mosslight/releases) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
+[Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
 
-The newest release has three downloads. Choose the **win-x64.exe** app for Windows, **Mosslight.html** for desktop browsers or **Mosslight-Mobile.html** for touch controls. The [Windows app](desktop/README.md#updates) checks for updates at startup from v0.4.0-alpha onward. Downloaded HTML files stay at their original version. Reopen the play link for the current online game.
+## [v0.5.0](https://github.com/nathanpannn/Mosslight/releases/tag/v0.5.0)
+
+High and Ultra no longer show extra eyes on the three Totoros. Look for ripples on the Lily pond, curled leaves by the trail and a watering can beside cottages with awnings. Raspberry clusters, paired blueberries and goldenberry husks now carry through to baskets and seed pouches. Photo zoom brings out small fittings, wood grain and stitches on nearby objects.
+
+The newest release has three downloads. Choose the **win-x64.exe** app for Windows, **Mosslight.html** for desktop browsers or **Mosslight-Mobile.html** for touch controls. If you played an earlier Windows version, **download v0.5.0 or later once**. The [Windows app](desktop/README.md#updates) now checks for stable releases at startup and keeps the existing save profile. Downloaded HTML files stay at their original version. Reopen the play link for the current online game.
 
 On a phone, tap **Stories** to visit a new friend or **Items** for the inventory, crafting, farm plots, barber and Acorn Shop. Drag the paw stick to walk and swipe the scenery to look around. Open **Settings → Graphics → Ultra** for adaptive resolution. Progress stays in the current browser or app profile.
 
@@ -30,7 +34,7 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 * **Nature** lists eight discoveries. Visit a habitat in the right conditions and interact with what you find. Four discoveries open the sky gate. Look inside the cave for quartz.
 * **Festival** follows **Settings → Landscapes**. Carve a pumpkin and hunt for treasure in autumn. Win the summer fishing challenge for fireworks. Build a snowman and exchange a gift at the Christmas market. Enter the spring flower show with a wild garden or wildflower. Stamps remain in your passport between rounds.
 
-Village progress transfers with the other records through **Settings → Export save** and **Import save**. Use the updated version on both devices to preserve new features.
+Village progress transfers with the other records through **Settings → Saves → Export Save** and **Import Save**. Use the updated version on both devices to preserve new features.
 
 ## Seasonal photography journal
 
@@ -40,15 +44,21 @@ Watch for **In frame**. The **1×** button cycles through 2× and 4× magnificat
 
 Each season has three pictures, including the same house through the year. At four photos, equip the Goldfinch beret in **Barber → Wardrobe**. At eight, look for glass wind chimes on the porch at Orchard House. At twelve, the Starlight cap joins your wardrobe.
 
+## Updating without losing progress
+
+Keep the same browser profile and edition. For the [web game](https://nathanpannn.github.io/Mosslight/), reload the same site. For an offline update, export a backup in **Settings → Saves**, close the game and replace the old HTML file in the same folder with the same name. A new filename, numbered copy, different browser profile or Android file address may get separate storage. If you see a fresh valley, use **Import Save** with your backup. Keep the old copy until you have checked your progress.
+
+Release numbers and Git tags do not select a save. The web game, desktop and touch downloads, and Windows app can have separate storage. The Windows app keeps using its existing WebView2 profile across updates.
+
 ## Move your save
 
-1. Open the updated game in the browser and profile where you played. Choose **Settings → Saves → Export Save**. On desktop, press **Esc** to open Settings.
+1. Open your original game in the browser and profile where you played. Choose **Settings → Saves → Export Save**. On desktop, press **Esc** to open Settings.
 2. Keep the downloaded `Mosslight-….json` file in a safe place or copy it to another device.
 3. In the destination game, choose **Settings → Saves → Import Save**. Check the date, spirit count, seeds and plots. **Import & reload** replaces progress and settings in this browser. **Cancel** leaves them alone.
 
-You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, purchases, outfit, quests, photo journal, companions, best hide-and-seek time and preferences come with you. A round in progress and the exact position do not transfer. Mobile Ultra falls back to High on desktop. Importing a save from before the journal starts with an empty album.
+You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, purchases, outfit, quests, photo journal, companions, best hide-and-seek time and preferences come with you. A round in progress and the exact position do not transfer. Importing a save from before the journal starts with an empty album.
 
-**Restore previous save** is available in the same tab after an import. Only one previous copy lives in this browser. Keep exported files for longer-term backups. There is no automatic sync between devices. The older v0.2.0-alpha downloads predate this menu.
+**Restore previous save** is available in the same tab after an import. Only one previous copy lives in this browser. Keep exported files for longer-term backups. There is no automatic sync between devices. The older v0.2.0 downloads predate this menu.
 
 ## Four seasons and saved games
 
@@ -180,8 +190,8 @@ Use Node.js 22 or newer. Run `npm ci`, then `npm test` and `npm run build`. For 
 
 ## Automatic releases
 
-[Publish Mosslight](https://github.com/nathanpannn/Mosslight/actions/workflows/release.yml) runs on pushes to `main` except changes limited to Markdown or review captures. It tests the game, rebuilds the two offline pages and packages the desktop page inside the Windows app. All three files must pass upload checks before the alpha becomes public. Only the newest pending build runs after a burst of pushes. Use **Run workflow** on `main` to retry a failed build. An already released commit is skipped.
+[Publish Mosslight](https://github.com/nathanpannn/Mosslight/actions/workflows/release.yml) runs on pushes to `main` except changes limited to Markdown or review captures. It tests the game, rebuilds the two offline pages and packages the desktop page inside the Windows app. All three files must pass upload checks before the release becomes public. Only the newest pending build runs after a burst of pushes. Use **Run workflow** on `main` to retry a failed build. An already released commit is skipped.
 
-The first version in a series comes from [desktop/version.txt](desktop/version.txt). The workflow increments the patch number from existing alpha tags. To start a new series, raise the number in that file and optionally add release notes in `release/0.4.0.md` for a version such as 0.4.0.
+The first version in a series comes from [desktop/version.txt](desktop/version.txt). The workflow increments the patch number from both stable and historical prerelease tags. To start a new series, raise the number in that file and optionally add release notes in `release/0.5.0.md` for a version such as 0.5.0.
 
 GitHub Pages still serves `docs/index.html` from `main`. Include both generated HTML files when pushing gameplay changes so the play link and checked-in desktop game stay in sync with the downloads.

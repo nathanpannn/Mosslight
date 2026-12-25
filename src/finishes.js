@@ -13,7 +13,7 @@ export const reliefNormal=`
 `
 
 // Shared by opaque and camera-faded batches. Colours remain free for dyes.
-const finishes=Object.freeze({matte:0,wood:1,cloth:2,stone:3,brass:4,glass:5,glaze:6,paper:7})
+const finishes=Object.freeze({matte:0,wood:1,cloth:2,stone:3,brass:4,glass:5,glaze:6,paper:7,water:8,soil:9,unassigned:10})
 export function joinery(grains,clear=false,interior=false){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,transparent:clear,opacity:clear?.032:1,depthWrite:!clear})
  mat.userData.finishes=finishes
@@ -50,6 +50,8 @@ export function joinery(grains,clear=false,interior=false){
     if(kind==2.)ridges+=.059*(yarn.x+yarn.y)+.043*yarn.x*yarn.y;
     if(kind==3.)ridges+=(grain.g-.5)*.62+(grain.b-.5)*.49-.12*smoothstep(.72,.87,grain.r);
     if(kind>=4.)ridges*=.36;
+    if(kind==8.)ridges=.042*sin(uvWood.x*21.+grain.r*9.)+.045*(grain.g-.5);
+    if(kind==9.)ridges=.42*(grain.b-.5)+.19*(grain.g-.5);
     float wear=1.-smoothstep(12.,34.,vViewPosition.z);
     diffuseColor.rgb*=1.+ridges*wear;
     float reliefHeight=ridges*(kind==3.?.031:cloth>.5?.005:.014)*wear;
@@ -60,11 +62,17 @@ export function joinery(grains,clear=false,interior=false){
     float slope=clamp((vec4(normal,0.)*viewMatrix).y,0.,1.);
     float wetting=rainCoat*(.24+.76*slope);
     diffuseColor.rgb*=1.-wetting*.26;
-    float polish=metal+pane+float(kind==6.);
+    float pond=float(kind==8.);
+    float polish=metal+pane+float(kind==6.)+pond;
     roughnessFactor=mix(.82+.15*cloth,.28-.12*pane,polish)+ridges*.29;
     metalnessFactor=.62*metal;
     roughnessFactor=mix(roughnessFactor,min(.24,roughnessFactor),wetting);
-    float cap=frost*smoothstep(.57,.86,slope+.25*(grain.g-.5))*(1.-luminous);
+    if(kind==9.){
+      diffuseColor.rgb*=1.-.32*rainCoat;
+      roughnessFactor=.96-.13*rainCoat;
+    }
+    if(pond>.5)roughnessFactor=.22;
+    float cap=(1.-pond)*frost*smoothstep(.57,.86,slope+.25*(grain.g-.5))*(1.-luminous);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.895,1.),cap);
    `).replace('#include <opaque_fragment>',`
     vec3 eyeDir=normalize(vViewPosition);
@@ -72,7 +80,7 @@ export function joinery(grains,clear=false,interior=false){
     vec3 reflection=(vec4(reflect(-eyeDir,normal),0.)*viewMatrix).xyz;
     float skyBand=smoothstep(-.13,.26,reflection.y+.08*reflection.x);
     vec3 softSky=mix(vec3(.12,.083,.05),vec3(.51,.76,1.),skyBand);
-    outgoingLight+=softSky*(.12+rim*.64)*(.95-.69*lamplight)*(pane+.27*polish);
+    outgoingLight+=softSky*(.12+rim*.64)*(.95-.69*lamplight)*(pane+.27*polish)+pond*vec3(.18,.52,.78)*(.12+rim);
     #ifdef COTTAGE_ROOM
      // Project light from the two rear windows across the boards and bedding.
      vec3 at=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
@@ -91,6 +99,7 @@ export function joinery(grains,clear=false,interior=false){
     #else
      outgoingLight+=vec3(2.9,1.23,.245)*luminous*lamplight;
     #endif
+    if(kind==10.)outgoingLight=vec3(3.,0.,3.);
     #include <opaque_fragment>
    `)
  }

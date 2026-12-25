@@ -6,7 +6,7 @@ function isolatedStorage(previous=false,sessionKey=''){
  const saved=sessionKey&&sessionStorage.getItem(sessionKey)
  const data=new Map(saved?JSON.parse(saved):[])
  const persist=()=>{if(sessionKey)sessionStorage.setItem(sessionKey,JSON.stringify([...data]))}
- // Synthetic v0.2.0-alpha values, before the seasonal music preference.
+ // Synthetic v0.2.0 values, before the seasonal music preference.
  if(previous&&!saved){
   data.set('phone.mosslight.save.v1',JSON.stringify({valley:2,seeds:57,awakened:[1,3],trail:[2],wardrobe:{owned:['frog'],equipped:{hat:'frog'}}}))
   data.set('phone.mosslight.garden.v1',JSON.stringify({layout:2,wood:9,fences:4,fruit:[0,3,1]}))

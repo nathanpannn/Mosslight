@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {models} from './detail.js'
 import {assembly} from './magic.js'
 import {figure} from './visitors.js'
 import {rng,distance} from './land.js'
@@ -9,12 +10,15 @@ const {sin,cos,PI}=Math
 export const wood=0x884126,grain=0xdf9b50,cream=0xffe4a0,ink=0x402e31,fern=0x4b893e,gold=0xffc545
 export const colours=[0xc84932,0x27888a,0xe29b30,0x83527f]
 const amber=new T.Color(2.12,1.05,.21)
-function lantern(a,x,y,z,r){
+function lantern(a,x,y,z,r,level=0){
  a.as('paper').ball(amber,x,y,z,r,r*1.48,r)
  for(const side of [-1,1]){
-  a.cylinder(ink,x,y+side*r*1.39,z,r*.59,r*.23,r*.59)
-  a.cylinder(gold,x,y+side*r*1.16,z,r*.685,r*.102,r*.685)
+  a.as('brass','collar').cylinder(ink,x,y+side*r*1.39,z,r*.59,r*.23,r*.59)
+  a.as('brass','collar').cylinder(gold,x,y+side*r*1.16,z,r*.685,r*.102,r*.685)
  }
+ if(level)a.as('brass','patina').cylinder(0x447363,x,y+1.23*r,z,r*.65,r*.071,r*.65)
+ if(level>=2)a.as('cloth','lap seam').box(0xf6b551,x,y,z+r,r*.08,r*1.61,r*.049)
+ if(level===3)for(let j=-2;j<=2;j++)a.as('paper','fold').cylinder(0xffc270,x,y+.31*r*j,z,r*(1.014-j*j*.022),r*.049,r*(1.014-j*j*.022))
  for(let i=0;i<6;i++){
   const u=i*PI/3,dx=cos(u)*r,dz=sin(u)*r
   for(const side of [-1,1])rod(a,wood,[x+dx,y,z+dz],[x+dx*.64,y+side*r*1.14,z+dz*.64],r*.042)
@@ -28,12 +32,13 @@ export function rod(a,c,from,to,r=.1,end=r){
 }
 export const bud=(a,c,x,y,z,w,h=w,d=w)=>a.add(new T.IcosahedronGeometry(),c,x,y,z,w,h,d)
 function petals(a,x,z,y,c,size=.22){
- for(let i=0;i<5;i++)bud(a,c,x+cos(i*1.257)*size*.66,y,z+sin(i*1.257)*size*.66,size*.52,size*.4,size*.52)
- bud(a,gold,x,y+.055,z,size*.44)
+ for(let i=0;i<5;i++)bud(a.as('matte','petal'),c,x+cos(i*1.257)*size*.66,y,z+sin(i*1.257)*size*.66,size*.52,size*.4,size*.52)
+ bud(a.as('matte','petal'),gold,x,y+.055,z,size*.44)
 }
 function trimmings(a,trim,c){
  const [roof,porch,garden]=trim
  if(roof==='2'){
+  a.surface('brass','vane')
   rod(a,ink,[0,4.49,.54],[0,5.52,.54],.05)
   bud(a,gold,0,5.48,.54,.108)
   rod(a,gold,[-.67,5.29,.54],[.76,5.29,.54],.049)
@@ -49,7 +54,9 @@ function trimmings(a,trim,c){
   a.add(new T.ConeGeometry(.78,.61,4),c,0,5.615,.31,1,1,1,0,PI/4)
   bud(a,gold,0,5.98,.31,.124)
  }
+ a.surface('wood')
  if(porch==='2'){
+  a.surface('cloth','awning')
   for(let k=-4;k<=4;k++){
    const x=k*.37,tint=k%2?cream:c
    a.box(tint,x,2.55,1.945,.368,.085,.663,.44)
@@ -67,6 +74,7 @@ function trimmings(a,trim,c){
   for(const k of [-3,3])rod(a,ink,tie(k),[k*.51,2.86,1.64],.036)
  }
  for(const sign of [-1,1]){
+  a.surface('wood')
   const x=sign*2.28,z=1.964
   if(garden==='2'){
    a.cylinder(wood,x,.51,z,.071,1.05,.071)
@@ -77,8 +85,10 @@ function trimmings(a,trim,c){
    a.box(gold,x+.256*sign,1.329,z,.035,.408,.029)
    a.box(0xd64726,x+.256*sign,1.476,z+.086,.037,.132,.181)
   }else if(garden==='3'){
+   a.surface('glaze','pot')
    rod(a,0xad5132,[x,.012,z],[x,.502,z],.18,.279)
    a.cylinder(0xe38b53,x,.49,z,.315,.104,.315)
+   a.surface('matte','flowers')
    for(let k=0;k<8;k++){
     const X=x+.179*sin(2.4*k),Z=z+.17*cos(2.4*k),y=.752+.213*sin(4*k)
     rod(a,fern,[x,.512,z],[X,y,Z],.024)
@@ -89,15 +99,28 @@ function trimmings(a,trim,c){
   }
  }
 }
-function project(p,material){
- const a=assembly(material),{box,ball,cylinder}=a,r=p.rank,c=colours[p.paint]
+export function project(p,material,level=0){
+ const a=assembly(material,'wood'),{box,ball,cylinder}=a,r=p.rank,c=colours[p.paint]
  if(p.kind==='home'){
   box(wood,0,.24,0,4.44,.47,3.66)
   a.as('matte').box(cream,0,1.5,0,4.14,2.64,3.32)
   for(const side of [-1,1]){
    box(wood,side*1.94,1.52,1.67,.18,2.72,.19)
    box(wood,side*1.28,1.56,1.69,1.05,1.3,.096)
-   a.as('glass').box(amber,side*1.28,1.56,1.76,.85,1.1,.073)
+   const paneX=side*1.28
+   a.as('glass').box(amber,paneX,1.56,1.754,.85,1.1,.044)
+   // Within the jamb, keep a band of lit glass between silhouettes.
+   a.as('matte','shelf').box(0x714431,paneX,1.351,1.781,.81,.046,.009)
+   a.as('matte','sill shade').box(0x543527,paneX,.806,1.681,1.095,.071,.04)
+   if(level){
+    a.as('cloth','curtain').box(c,paneX+side*.328,1.685,1.792,.164,.817,.012,0,0,-.076*side)
+    if(level>=2)for(let j=0;j<3;j++)
+     a.as('cloth','fold').box(j===1?cream:c,paneX+side*(.274+.05*j),1.681,1.805,.026,.81,.018,0,0,-.076*side)
+    if(level===3){
+     a.as('glaze','vase').ball(0x39716a,paneX-side*.209,1.441,1.788,.087,.104,.016)
+     for(const k of [-1,1])box(grain,paneX+k*.416,1.56,1.807,.026,1.092,.029)
+    }
+   }
    box(wood,side*1.28,.881,1.78,1.19,.103,.31)
    box(wood,side*1.28,2.24,1.78,1.19,.103,.31)
    // The lane can be approached from any side. Give the rear and both
@@ -119,13 +142,13 @@ function project(p,material){
    box(grain,side*.924,.817,-1.763,1.46,.091,.273)
    for(let j=-3;j<=3;j++){
     const stone=[0x715f50,0x968469,0x84725e][(j+3)%3]
-    a.as('stone').box(stone,j*.627,.234,side*1.814,.604,.41,.113)
+    a.as('stone').box(stone,j*.627,.234,side*(1.814+(level?.023*cos(j*3):0)),.604,.41,.113)
     a.as('stone').box(stone,side*2.21,.234,j*.509,.112,.41,.482)
    }
    box(ink,side*1.28,1.56,1.81,.065,1.09,.066);box(ink,side*1.28,1.57,1.81,.93,.074,.066)
    if(r>=2){
     box(wood,side*1.28,.99,1.88,1.17,.33,.38)
-    for(let j=-2;j<=2;j++)bud(a,j%2?c:0xffeb9d,side*1.28+j*.209,1.26,1.92,.14)
+    for(let j=-2;j<=2;j++)bud(a.as('matte','flowers'),j%2?c:0xffeb9d,side*1.28+j*.209,1.26,1.92,.14)
    }
   }
   for(let j=0;j<12;j++)box(wood,0,2.77+j*.149,0,4.22-j*.337,.164,3.39)
@@ -136,12 +159,21 @@ function project(p,material){
     const d=(j-3.5)*.403
     const x=side*(1.26+d*.801+.105),y=3.464-d*.599+.141
     for(let i=-4;i<=4;i++){
-     const tint=.79+.25*(.5+.5*sin(j*14.83+i*73.1))
+     const tint=.79+.25*(.5+.5*sin(j*14.83+i*73.1))+(level>=2?.067*sin(i*7+j*3+side):0)
      a.as('stone').box(roof.clone().multiplyScalar(tint),x,y,.46*i,.432,.089,.448,0,0,-side*.579)
     }
    }
    for(const z of [-2.086,2.086])box(r===3?gold:ink,side*1.356,3.586,z,3.47,.202,.129,0,0,-side*.642)
    box(wood,side*2.56,2.494,0,.168,.284,4.25)
+   if(level)a.as('matte','drip stain').box(0x725542,side*2.57,2.432,2.129,.026,.131,.011)
+   if(level>=2&&side===1){
+    a.as('brass','gutter').box(0x597265,2.57,2.486,2.12,.213,.233,.097)
+    if(level===3){
+     a.as('brass','bracket').box(ink,2.57,2.42,2.214,.074,.079,.231)
+     for(let j=0;j<7;j++)bud(a.as('stone','wet grit'),j%2?0x53463a:0x716356,2.57+.112*sin(j),.011,2.3+.11*cos(j),.061,.032,.048)
+    }
+    for(let i=0;i<8;i++)a.as('brass','chain').add(new T.TorusGeometry(.051,.012,5,12),0xa06e39,2.57,2.381-i*.105,level===3?2.296:2.156,.71,1.46,1,0,i%2*PI/2)
+   }
    for(let j=-3;j<=3;j++){
     box(wood,side*2.303,2.372,j*.623,.67,.121,.137,0,0,-side*.4)
     a.as('brass').cylinder(gold,side*2.651,2.509,j*.623,.04,.038,.04,0,0,PI/2)
@@ -162,6 +194,14 @@ function project(p,material){
   for(let j=-2;j<=2;j++)box(wood,j*.191,1.282,1.793,.02,1.86,.02)
   bud(a.as('brass'),gold,.34,1.19,1.86,.083)
   box(grain,0,.189,1.99,1.345,.31,.659)
+  for(let i=-5;i<=5;i++)a.as('matte','scuff').box(0xe9b870,i*.063,.345,2.183-.0048*i*i,.066,.005,.046+.013*sin(i),0,.124*i)
+  if(level===3)for(let j=0;j<5;j++)bud(a.as('matte','step chip'),0x8c512c,-.411+j*.025,.334,2.317,.026,.019,.016)
+  if(p.trim?.[1]==='2'){
+   // Fixed to the awning design, outside the resident's doorway.
+   a.as('brass','can').cylinder(0x427b72,-1.34,.223,2.145,.192,.409,.192)
+   a.as('brass','handle').add(new T.TorusGeometry(.148,.022,6,16),0xdeaa5a,-1.34,.468,2.145,1,1,1)
+   rod(a.as('brass','spout'),0x558974,[-1.46,.162,2.145],[-1.764,.456,2.156],.072,.044)
+  }
   if(r>=2){box(0x964a39,1.16,3.89,-.8,.61,1.86,.64);box(ink,1.16,4.8,-.8,.77,.23,.77)}
   if(r===3){
    cylinder(ink,0,3.274,1.71,.45,.13,.45,PI/2)
@@ -169,34 +209,41 @@ function project(p,material){
    for(const k of [-1,1])box(ink,0,3.28,1.899,.06,.704,.055,0,0,k*.78)
   }
   if(p.trim)trimmings(a,p.trim,c)
+  a.surface('wood')
   if(p.guest>=0)for(const side of [-1,1])lantern(a,side*.687,2.13,1.91,.136)
  }else if(p.kind==='bridge'){
-  for(let j=-6;j<=6;j++)box(j%2?grain:wood,0,.084+.132*cos(j*.26),j*.346,3,.18,.33)
+  for(let j=-6;j<=6;j++){
+   const y=.084+.132*cos(j*.26)
+   box(j%2?grain:wood,0,y,j*.346,3,.18,.33)
+   a.as('wood','traffic').box(j%2?0xe4aa67:0x9a5637,.046*sin(j),y+.091,j*.346,1.17+.12*cos(j),.007,.315)
+   if(level>=2)for(const edge of [-1,1])a.cylinder(grain,0,y+.069,j*.346+edge*.146,.023,2.98,.023,0,0,PI/2)
+  }
   for(let k of [-1,1]){
    for(let j=-2;j<=2;j++){
     cylinder(c,1.41*k,.386,j,.092,1.08,.092)
-    bud(a,r>1?gold:grain,1.41*k,.991,j,.129)
+    bud(a.as('brass','cap'),r>1?gold:grain,1.41*k,.991,j,.129)
    }
-   box(c,1.41*k,.8,0,.17,.117,4.456)
-   if(r>1)box(c,1.41*k,.509,0,.104,.098,4.44)
-   if(r===3)for(const z of [-2,2])ball(cream,1.41*k,1.21,z,.219,.288,.219)
+   if(level===3)for(let i=-2;i<=2;i++)a.as('cloth','splice').add(new T.TorusGeometry(.117,.017,5,12),0xecc78a,1.41*k,.802,1.82+i*.03,1,.91,1,0,.047*i)
+   a.as('wood','rail').box(c,1.41*k,.8,0,.17,.117,4.456)
+   if(r>1)a.as('wood','rail').box(c,1.41*k,.509,0,.104,.098,4.44)
+   if(r===3)for(const z of [-2,2])a.as('glaze').ball(cream,1.41*k,1.21,z,.219,.288,.219)
   }
  }else if(p.kind==='pond'){
-  for(let i=0;i<22;i++)bud(a,i%4?0x6e8067:c,2.1*cos(i*PI/11),.06,1.87*sin(i*PI/11),.47,.24,.41)
-  cylinder(0x3ea8bb,0,.027,0,2.11,.09,1.896)
+  for(let i=0;i<22;i++)bud(a.as('stone','rim'),i%4?0x6e8067:c,2.1*cos(i*PI/11),.06,1.87*sin(i*PI/11),.47,.24,.41)
+  a.as('water','pond').cylinder(0x3ea8bb,0,.027,0,2.11,.09,1.896)
   for(let j=0;j<r*3;j++){
    const x=1.38*cos(j*2.4),z=1.24*sin(j*2.4)
-   cylinder(fern,x,.114,z,.328,.034,.333);petals(a,x,z,.211,c)
+   a.as('matte','pad').cylinder(fern,x,.114,z,.328,.034,.333);petals(a,x,z,.211,c)
   }
-  if(r===3)for(let j=0;j<4;j++)cylinder(0x92eaea,0,.12+j*.235,0,.55-j*.147,.25,.62-j*.141)
+  if(r===3)for(let j=0;j<4;j++)a.as('water','fountain').cylinder(0x92eaea,0,.12+j*.235,0,.55-j*.147,.25,.62-j*.141)
  }else if(p.kind==='garden'){
   for(let j of [-1,1]){
-   box(wood,0,.114,j*.813,4,.32,1.4)
-   box(0x59342b,0,.29,j*.813,3.8,.115,1.21)
+   a.as('wood','planter').box(wood,0,.114,j*.813,4,.32,1.4)
+   a.as('soil').box(0x59342b,0,.29,j*.813,3.8,.115,1.21)
    for(let i=-4;i<=4;i++){
     const x=i*.409,y=.69+.17*sin(i*4)+.13*r
-    cylinder(fern,x,y/2,j*.813,.049,y,.049)
-    bud(a,fern,x+.11,y*.72,j*.813,.229,.087,.15)
+    a.as('matte','stem').cylinder(fern,x,y/2,j*.813,.049,y,.049)
+    bud(a.as('matte','leaf'),fern,x+.11,y*.72,j*.813,.229,.087,.15)
     petals(a,x,j*.813,y,i%3?c:cream,.217+r*.03)
    }
    if(r>=2)box(grain,0,.323,j*1.51,4.16,.18,.173)
@@ -211,14 +258,14 @@ function project(p,material){
    }
   }
   box(grain,0,1,0,3.25,.15,1.29)
-  if(r>1)for(let j=-1;j<=1;j++){cylinder(cream,j,1.107,0,.257,.086,.257);bud(a,c,j,1.25,0,.166)}
-  if(r===3){cylinder(wood,0,1.77,0,.066,2.79,.066);a.add(new T.ConeGeometry(2.18,.775,14),c,0,3.21,0,1,1,1)}
+  if(r>1)for(let j=-1;j<=1;j++){a.as('glaze','dish').cylinder(cream,j,1.107,0,.257,.086,.257);bud(a.as('matte','fruit'),c,j,1.25,0,.166)}
+  if(r===3){cylinder(wood,0,1.77,0,.066,2.79,.066);a.as('cloth','parasol').add(new T.ConeGeometry(2.18,.775,14),c,0,3.21,0,1,1,1)}
  }else{
-  for(let j=-2;j<=2;j++)for(let k of [-1,1])box(j%2?0xd6bc80:0xe6cb96,k*.65,.031,j*1.31,1.25,.076,1.249,0,.028*j)
+  for(let j=-2;j<=2;j++)for(let k of [-1,1])a.as('stone','paver').box(new T.Color(j%2?0xd6bc80:0xe6cb96).multiplyScalar(.96+.061*sin(j*36+k)),k*.65,.031,j*1.31,1.25,.076,1.249,0,.028*j)
   if(p.kind==='lamp')for(let k of [-1,1]){
    cylinder(wood,k*1.94,1.25,0,.095,2.59,.095)
    box(wood,k*1.94,2.465,0,1.456,.111,.128)
-   for(let j=0;j<r;j++)lantern(a,k*1.94-.48+j*.48,2.107,.094,.209)
+   for(let j=0;j<r;j++)lantern(a,k*1.94-.48+j*.48,2.107,.094,.209,level)
   }
   for(let j=0;j<r*5;j++)petals(a,(j%2?1:-1)*1.68,j*.43-3,.135,c)
  }
@@ -226,7 +273,7 @@ function project(p,material){
 }
 
 function heart(material){
- const a=assembly(material),rand=rng(678)
+ const a=assembly(material,'wood'),rand=rng(678)
  for(let j=0;j<13;j++){
   const u=j*2.4,x=cos(u),z=sin(u)
   rod(a,j%2?wood:0x653924,[0,2.73,0],[2.542*x,-.115,2.542*z],.873,.203)
@@ -243,7 +290,7 @@ function heart(material){
   }
  }
  a.add(new T.CylinderGeometry(.93,1.512,6.2,17),wood,0,3.13,0,1,1,1)
- a.ball(0x94c755,0,9,0,3.34,2.371,3.34)
+ a.as('matte').ball(0x94c755,0,9,0,3.34,2.371,3.34)
  return a.done()
 }
 
@@ -253,7 +300,7 @@ export function villageWorld(g,halo,grains){
  const t=g.village,{s,v}=t,world=new T.Group(),rand=rng(551)
  world.name='Woodland Village';world.position.copy(villageOrigin)
  const add=(o,x=0,y=0,z=0)=>{world.add(o);o.position.set(x,y,z);return o}
- const solid=joinery(grains),veil=joinery(grains,true),banks=assembly(solid)
+ const solid=joinery(grains),veil=joinery(grains,true),banks=assembly(solid,'wood')
  for(const sign of [-1,1]){
   banks.cylinder(wood,sign*3.35,2.75,-18.7,.203,5.6,.203)
   banks.cylinder(grain,sign*3.35,.4,-18.7,.353,.77,.353)
@@ -295,14 +342,14 @@ export function villageWorld(g,halo,grains){
  for(let j=0;j<136;j++){
   const x=rand()*51.4-25.7
   if(Math.abs(x)<1.45||Math.abs(x-7*Math.round(x/7))<1.41)continue
-  for(const k of [-1,1])bud(banks,j%3?0x778671:0xaeb48a,x,-.213,7+k*1.63,.694,.38,.448)
+  for(const k of [-1,1])bud(banks.as('stone'),j%3?0x778671:0xaeb48a,x,-.213,7+k*1.63,.694,.38,.448)
  }
  for(let j=-18;j<=18;j++){
   const beam=j>=5&&j<=9
   for(let i=-1;i<=1;i++){
    const x=.842*i
-   banks.box(beam?0xa96f41:(i+j)%3?0xdab476:0xe6c289,x,.002,j,.832,.075,.977,0,.008*sin(j+i))
-   if(beam||j%3===0)for(const k of [-1,1])banks.cylinder(ink,x+k*.308,.042,j-.372,.024,.012,.024)
+   banks.as(beam?'wood':'stone').box(beam?0xa96f41:(i+j)%3?0xdab476:0xe6c289,x,.002,j,.832,.075,.977,0,.008*sin(j+i))
+   if(beam||j%3===0)for(const k of [-1,1])banks.as('brass').cylinder(ink,x+k*.308,.042,j-.372,.024,.012,.024)
   }
  }
  for(const l of lots)if(!l.green&&!l.stream){
@@ -319,7 +366,7 @@ export function villageWorld(g,halo,grains){
  particles.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from({length:360*3},(_,i)=>i%3===1?rand()*11:rand()*52-26),3))
  const lights=add(new T.Points(particles,new T.PointsMaterial({map:halo,color:0xffff96,transparent:true,size:.26,blending:T.AdditiveBlending,depthWrite:false})))
  const layers=t.layers.map(factory=>factory({world,add,halo,t,g,oak}))
- const welcome=assembly(solid),lightsByDoor=new Map()
+ const welcome=assembly(solid,'wood'),lightsByDoor=new Map()
  for(const sign of [-1,1]){
   lantern(welcome,sign*1.92,2.14,2.03,.21)
   welcome.cylinder(ink,sign*1.92,2.58,2.03,.025,.38,.025)
@@ -336,7 +383,11 @@ export function villageWorld(g,halo,grains){
    if(plots[i])world.remove(plots[i])
    plots[i]=null
    if(!p)continue
-   if(!cache.has(key))cache.set(key,project(p,solid))
+   if(!cache.has(key)){
+    const design={...p}
+    cache.set(key,p.kind==='home'||p.kind==='bridge'||p.kind==='lamp'?
+     models(1.54,level=>project(design,solid,level)):project(design,solid))
+   }
    const o=plots[i]=add(cache.get(key).clone(),lots[i].x,0,lots[i].z);o.name=key
   }
   // Keep one shared mesh per occupied design, including when a plot moves.

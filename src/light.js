@@ -76,7 +76,10 @@ export function makeLens(renderer,camera,sky,noise){
   float z=zAt(uv0),ao=0.;
   if(z<69.){
     vec2 scale=vec2(pixel.x/pixel.y,1.)*.5/max(.01,unproject[1][1])/max(1.7,z);
-    vec2 a=vec2(1.,0.);
+    // Decorrelate neighbouring kernels without a time seed. Fixed screen
+    // offsets stamp silhouettes from the depth buffer onto smooth surfaces.
+    float turn=bounce*3.141593*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
+    vec2 a=vec2(cos(turn),sin(turn));
     vec3 nearby=vec3(0.);
     float weightSum=.001;
     for(int i=0;i<6;i++){
@@ -95,7 +98,11 @@ export function makeLens(renderer,camera,sky,noise){
        float weight=(1.-smoothstep(r,3.*r,gap))*step(.015,min(min(tap.x,tap.y),min(1.-tap.x,1.-tap.y)));
        // A coplanar surface receiving the same light contributes very little.
        weight*=.14+.86*smoothstep(.04,.86,s/r);
-       nearby+=clamp(texture2D(frame,tap).rgb-c*.64,vec3(0.),vec3(1.9))*weight;
+       // Transfer diffuse tint only. Neutral catchlights, pupils and
+       // white trim must never project a copy of the framebuffer.
+       vec3 donor=texture2D(frame,tap).rgb;
+       float neutral=min(donor.r,min(donor.g,donor.b));
+       nearby+=clamp(donor-neutral-c*.14-.045,vec3(0.),vec3(1.25))*weight;
        weightSum+=weight;
        }
      }

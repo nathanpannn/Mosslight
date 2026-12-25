@@ -1,13 +1,14 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {models} from './detail.js'
 import {assembly} from './magic.js'
 import {rod,bud} from './villageArt.js'
 import {spots,furniture} from './cottageFurniture.js'
 const {PI,cos,sin}=Math
 const dark=0x532f25,wood=0x99542d,rim=0xc98247,gold=0xe8ac4e,ivory=0xffe5b1,ink=0x30252a
 const blue=0x408484,rose=0xb54539,moss=0x658449
-function model(kind,mat){
- const a=assembly(mat),{box,cylinder,ball}=a
+function model(kind,mat,level){
+ const a=assembly(mat,'wood'),{box,cylinder,ball}=a
  function legs(w,d,h){
   for(const x of [-w,w])for(const z of [-d,d])rod(a,dark,[x*1.05,0,z*1.05],[x,h,z],.061,.094)
  }
@@ -29,10 +30,20 @@ function model(kind,mat){
    const width=(w-.25)/seats,x=seats===1?0:(j?1:-1)*width
    a.add(new RoundedBoxGeometry(2*width-.02,.285,1.069,2,.127),c,x,.571,.131,1,1,1)
    ball(c,x,.672,.11,width,.093,.544)
+   if(level>=2){
+    rod(a,0x743c2e,[x-width+.116,.687,.567],[x+width-.116,.687,.567],.013)
+    if(level===3){
+     for(const s of [-1,1])rod(a,ivory,[x+s*(width-.11),.557,.663],[x+s*(width-.034),.557,.571],.014)
+     for(let i=-5;i<=5;i++)box(ivory,x+i*width*.134,.571,.669,.035+.005*cos(i),.011,.009)
+    }
+   }
    rod(a,chair?0xffbe73:0xacc960,[x-width+.11,.557,.663],[x+width-.11,.557,.663],.015)
   }
   ball(chair?ivory:gold,-w*.39,.945,-.184,.35,.331,.155,-.21,0,.32)
-  bud(a,rose,-w*.39,.95,-.032,.075)
+  if(level===3){
+   a.add(new T.TorusGeometry(.082,.026,6,16),chair?ivory:gold,-w*.39,.95,-.043,1,1,1)
+   bud(a,rose,-w*.39,.95,-.036,.051)
+  }else bud(a,rose,-w*.39,.95,-.032,.075)
  }else if(kind==='table'){
   legs(.804,.492,.64)
   box(dark,0,.577,0,1.806,.176,1.032)
@@ -60,8 +71,14 @@ function model(kind,mat){
    if(j===4)continue
    for(let i=0;i<10;i++){
     const x=-.769+i*.167,h=.26+.18*Math.abs(cos(i+2*j))
-    box([blue,ivory,moss,rose,gold,dark][(i+2*j)%6],x,y+.05+h/2,.016,.145,h,.428)
-    a.as('brass').box(gold,x,y+.11,.237,.131,.026,.024)
+    if(i===2+j||i===8)continue
+    const lean=level&&i===3+j?-.213:level&&i===7?.19:0
+    const cover=[blue,ivory,moss,rose,gold,dark][(i+2*j)%6]
+    const spine=x-Math.sin(lean)*h*.5
+    a.as('cloth','spine').box(cover,spine,y+.05+h/2,.016,.145,h,.428,0,0,lean)
+    a.as('matte','pages').box(i%2?0xffdda2:ivory,spine,y+.052+h/2,.009,.112,h,.389,0,0,lean)
+    if(level)a.as('cloth','cover').box(cover,spine,y+.05+h/2,.234,.149,h,.015,0,0,lean)
+    a.as('brass').box(gold,x-.06*Math.sin(lean),y+.11,.247,.131,.026,.024,0,0,lean)
    }
   }
   box(dark,0,2.464,0,2.095,.106,.788)
@@ -81,6 +98,13 @@ function model(kind,mat){
    if((j+k)%2===0)box(gold,x,.866,z,.15,.012,.15,0,PI/4)
   }
   box(ivory,0,.862,-.286,1.72,.033,.158)
+  if(level>=2){
+   cylinder(ivory,0,.831,1.129,.042,1.745,.042,0,0,PI/2)
+   if(level===3){
+    for(const s of [-1,1])cylinder(ivory,s*.857,.83,1.026,.028,.226,.028,PI/2)
+    for(let i=-13;i<=13;i++)box(rose,i*.061,.849,1.164,.036+.009*cos(i),.011,.009)
+   }
+  }
  }else if(kind==='plant'){
   a.surface('matte')
   rod(a,0xaa5239,[0,.02,0],[0,.73,0],.305,.466)
@@ -151,7 +175,7 @@ export function furnishingArt(world,g,mat,halo){
   objects.length=0
   for(const [i,piece] of layout.entries())if(piece){
    const {kind,turn}=piece
-   if(!library.has(kind))library.set(kind,model(kind,mat))
+   if(!library.has(kind))library.set(kind,models(1.5,level=>model(kind,mat,level)))
    const o=library.get(kind).clone(),[x,z]=spots[i]
    o.position.set(x,(i===3||i===4)&&h.room().style[2]!==3?.097:.006,z);o.rotation.y=turn*PI/2
    if(kind==='lamp'){

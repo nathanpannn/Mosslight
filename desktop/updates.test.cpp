@@ -11,24 +11,24 @@ static void check(bool condition, const char* what) {
 
 static std::string entry(std::string tag, std::string hash = std::string(64, 'a')) {
     const auto name = "Mosslight-" + tag + "-win-x64.exe";
-    return R"({"prerelease":true,"draft":false,"author":{"id":41898282},"tag_name":")" + tag +
+    return R"({"prerelease":false,"draft":false,"author":{"id":41898282},"tag_name":")" + tag +
         R"(","assets":[{"uploader":{"id":41898282},"state":"uploaded","size":123,"name":")" + name +
         R"(","browser_download_url":"https://github.com/nathanpannn/Mosslight/releases/download/)" +
         tag + "/" + name + R"(","digest":"sha256:)" + hash + R"("}]})";
 }
 
 static void metadata() {
-    const auto before = parse(L"v0.3.9-alpha");
-    auto json = "[" + entry("v0.3.10-alpha") + "," + entry("v0.3.9-alpha") + "]";
+    const auto before = parse(L"v0.3.9");
+    auto json = "[" + entry("v0.3.10") + "," + entry("v0.3.9") + "]";
     auto best = newer(json, before);
-    check(best && best->tag == L"v0.3.10-alpha", "numeric version ordering");
-    check(!newer(json, parse(L"v0.3.10-alpha")), "equal and older releases skipped");
+    check(best && best->tag == L"v0.3.10", "numeric version ordering");
+    check(!newer(json, parse(L"v0.3.10")), "equal and older releases skipped");
     auto reject = [&](std::string input) { return !newer("[" + input + "]", before); };
-    check(reject(entry("v9.0.0-beta")) && reject(entry("v1.0.0-alpha/other")) &&
-          reject(entry("v1.0.0-alpha","bad")), "reject malformed versions and digests");
-    const auto correct = entry("v1.0.0-alpha");
+    check(reject(entry("v1.0.0-alpha")) && reject(entry("v9.0.0-beta")) && reject(entry("v1.0.0/other")) &&
+          reject(entry("v1.0.0","bad")), "reject malformed versions and digests");
+    const auto correct = entry("v1.0.0");
     for (const auto& [from,to] : std::vector<std::pair<std::string,std::string>>{
-        {"false","true"}, {"41898282","1"}, {"github.com","example.org"}, {"uploaded","new"},
+        {R"("draft":false)",R"("draft":true)"}, {R"("prerelease":false)",R"("prerelease":true)"}, {"41898282","1"}, {"github.com","example.org"}, {"uploaded","new"},
         {"-win-x64.exe",".zip"}, {"123","900000000"}}) {
         auto bad = correct;
         bad.replace(bad.find(from), from.size(), to);
@@ -47,7 +47,7 @@ static void exercise(const path& dir, const Release& item, const Bytes& game) {
     damaged.back() ^= 1;
     check(!install(dir,item,damaged,pretend), "corrupted download rejected");
     Release wrong = item;
-    wrong.tag = L"v99.98.97-alpha";
+    wrong.tag = L"v99.98.97";
     bool refused = false;
     try { install(dir,wrong,game,pretend); } catch (...) { refused = true; }
     check(refused && !active(dir), "product version mismatch rejected");

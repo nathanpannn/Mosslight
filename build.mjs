@@ -29,4 +29,4 @@ ${await readFile('src/photos.css','utf8')}
 <div id="splash"><small>A Totoro adventure</small><h1>Mosslight</h1><p>Growing the meadow…</p></div>
 <script>window.onerror=(m)=>{const d=document.getElementById('splash');d.hidden=false;d.textContent='Could not start the game. Check WebGL 2 support. '+m}</script>
 <!-- Font licenses\n${faces.map(f=>f.notice).join('\n')} -->\n<!-- Three.js license\n${license} --> <script>${script}</script></body></html>`
-let out=qa?'qa/runtime.html':'Mosslight.html';await writeFile(out,html);console.log(out,Math.round(html.length/1024)+' KiB')
+let out=qa?'qa/runtime.html':'Mosslight.html';await writeFile(out,html.replaceAll('\r\n','\n'));console.log(out,Math.round(html.length/1024)+' KiB')

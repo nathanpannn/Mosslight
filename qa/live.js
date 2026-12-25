@@ -1,3 +1,5 @@
+import {checkEyes} from './eyes.js'
+import {mapStats} from '../src/detail.js'
 import {shopRoute} from './shopRoute.js'
 import {audioSystem} from '../src/audio.js'
 import {valleyRoute} from './valleyRoute.js'
@@ -10,12 +12,14 @@ const log=console.error
 console.error=(...a)=>{errors.push(a.map(String).join(' ').slice(0,4000));log(...a)}
 const frame=()=>new Promise(r=>requestAnimationFrame(r))
 async function route(){
+ if(location.hash==='#eyes')return checkEyes(send)
  await loadLettering()
  const start=performance.now(),app=boot(true)
  const {g,camera,stage,hud,simulate,draw,resize,renderer,foliage,terrain,hero,ui,party}=app
  const report={errors,init:Math.round(performance.now()-start),checks:[],frames:[],trees:foliage.trees.length,breakables:g.items.length}
  const c=document.createElement('canvas'),ctx=c.getContext('2d'),gl=renderer.getContext()
  const info=gl.getExtension('WEBGL_debug_renderer_info')
+ report.device=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'Unknown'
  report.softwareRendering=info?/SwiftShader|llvmpipe|Microsoft Basic Render|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):null
  const check=(name,v)=>{report.checks.push({name,pass:!!v});if(!v)errors.push(name)}
  const key=k=>g.press(k.length===1?'Key'+k:k)
@@ -60,7 +64,7 @@ async function route(){
   ctx.drawImage(stage,0,0,c.width,c.height);ctx.drawImage(hud,0,0,c.width,c.height)
   let e=gl.getError();if(e)errors.push(name+': GL error '+e)
   if(!camera.matrixWorld.elements.every(Number.isFinite)||(!g.inside&&g.p.y<terrain.floor(g.p.x,g.p.z)-.012))errors.push(name+': camera or floor error')
-  report.frames.push({name,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,arm:+g.arm.toFixed(2)})
+  report.frames.push({name,preset:g.options.quality,width:stage.width,height:stage.height,...g.detailStats,maps:mapStats(app.scene),draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,arm:+g.arm.toFixed(2)})
   await send(name+'.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',.951)))
   await frame()
  }
@@ -117,7 +121,7 @@ async function route(){
    }
    times.sort((a,b)=>a-b)
    const {calls,triangles}=renderer.info.render
-   report.presets.push({mode,width:stage.width,height:stage.height,medianMs:+((times[9]+times[10])*.5).toFixed(2),p95Ms:times[18],calls,triangles})
+   report.presets.push({mode,width:stage.width,height:stage.height,medianMs:+((times[9]+times[10])*.5).toFixed(2),p95Ms:times[18],calls,triangles,...g.detailStats,maps:mapStats(app.scene),textures:renderer.info.memory.textures})
    check(mode+' has a valid frame buffer',gl.getError()===0&&stage.width>0&&stage.height>0)
   }
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
@@ -308,7 +312,11 @@ async function route(){
  key('Mouse0');hold(86,'Mouse0');hold(17);await snap('timber')
  check('Held smash fells a choppable tree',tree.felled)
  hold(77);check('Toppled tree detached',!tree.root.parent)
- key('R');hold(8);check('Felled tree returns upright',!tree.felled&&tree.root.parent&&tree.root.rotation.z===0)
+ key('R');hold(8)
+ check('Regrow leaves an intact stump for replanting',tree.felled&&tree.stump?.parent===app.scene)
+ const beforeReplant=g.seeds
+ key('E');hold(48)
+ check('Felled tree returns upright after replanting',g.seeds===beforeReplant-1&&!tree.felled&&!tree.stump&&tree.root.parent===app.scene&&tree.root.rotation.z===0&&tree.root.scale.y===1)
  stageAt(-17.5341,39.5772,2.77249,.29752,0);await snap('canopy')
  const seeds=g.seeds
  key('Q');hold(81,'Space');check('Wind call spends five seeds',g.seeds===seeds-5&&g.glide)

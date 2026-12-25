@@ -148,7 +148,6 @@ export function makeSettings(g,store,apply,hdr){
    if(g.album&&store.warning)g.album.persisted=false
    if(panel.open&&!elem('.save-panel').hidden&&!elem('.save-choices').hidden)resetSave(true)
   })
-  window.addEventListener('pagehide',()=>{if(store.pending&&!g.loadingSave)store.flush()})
  }
  return g.settings={open,close,quality,weather,panel}
 }

@@ -7,7 +7,7 @@ export const saveMarkup=`
   <div class="save-stats"></div>
   <div class="save-health" role="status"></div>
   <button type="button" class="save-retry" hidden>Retry save</button>
-  <p>Take your progress, photo journal and settings to another device. Choose Export Save here, then Import Save on the other device.</p>
+  <p>Keep this browser profile and game address when updating. Before moving or renaming a download, choose Export Save here and Import Save in the new copy.</p>
   <div class="save-buttons">
    <button type="button" class="save-out">${arrow(true)}Export Save</button>
    <button type="button" class="save-in">${arrow(false)}Import Save</button>

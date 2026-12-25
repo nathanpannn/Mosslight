@@ -16,7 +16,7 @@ test('Every furniture footprint fades before the boundary, with dark spots under
 })
 
 test('Rotating a beam preserves local grain and one-off material overrides end after one piece',()=>{
- const mat=joinery(null),a=assembly(mat)
+ const mat=joinery(null),a=assembly(mat,'wood')
  const beam=angle=>a.box(0xffffff,0,0,0,3,.3,.1,0,0,angle)
  const u=beam(0).attributes.stock,v=beam(Math.PI/2).attributes.stock
  assert.deepEqual(u.array,v.array)

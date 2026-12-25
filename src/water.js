@@ -224,7 +224,9 @@ export function makeWater(scene,terrain,tex){
       float rings=warp*87.+6.2*knot+3.4*pores.r;
       float line=sin(rings)*(1.-smoothstep(1.,3.,fwidth(rings)));
       float split=smoothstep(.67,.83,pores.g)*smoothstep(.43,.69,growth.r);
-      float wood=.77+.39*growth.r+.12*line+.2*(pores.b-.5)-.41*split-.48*knot*knot;
+      float deckOffset=min(abs(timberP.z-30.),abs(timberP.z-92.));
+      float traffic=1.-smoothstep(.26,1.64,deckOffset+.36*growth.g);
+      float wood=.77+.39*growth.r+.12*line+.2*(pores.b-.5)-.41*split-.48*knot*knot+.115*traffic;
       diffuseColor.rgb*=mix(vec3(.91,.94,.99)*max(.26,wood),vec3(.81+.35*growth.g),hardware);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
@@ -419,6 +421,7 @@ export function makeWater(scene,terrain,tex){
 
   flush('Moss and basalt');
 
+  const impacts=[];
   function cascade(x,y,z,endY,fallZ,width,spread){
     const p=[],uv=[],id=[],cols=width<2?14:42,rows=25;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
@@ -427,6 +430,7 @@ export function makeWater(scene,terrain,tex){
       const xx=x+(s-.5)*(width+v*spread)+.159*v*Math.cos(a*4)+.21*Math.sin(v*7+s);
       const yy=y+(endY-y)*v*v+wobble*(1-v);
       const zz=z+v*(fallZ-z)+wobble+.44*Math.sin(a*3)*v*v;
+      if(j===rows)impacts.push(xx,Math.max(.026,yy+.23),zz);
       p.push(xx,yy,zz);uv.push(s,v);
       if(i>0&&j>0)id.push(k-cols-2,k-1,k-cols-1,k-1,k,k-cols-1);
     }
@@ -438,13 +442,14 @@ export function makeWater(scene,terrain,tex){
   cascade(42.023,12.57,-27.457,6.94,-24.134,1.21,.164);
   cascade(43.673,9.212,-25.811,-.43,-18.952,.782,.334);
   cascade(31.251,11.776,-27.941,5.56,-23.429,.688,.215);
-  const spray=[];
+  const spray=[],origins=[];
   for(let i=0;i<469;i++){
-    const ledge=i%3===0;
-    spray.push(rnd(-1,1),rng01(),rng01(),ledge?1:0);
+    const anchor=(i*67%(impacts.length/3))*3;
+    origins.push(impacts[anchor],impacts[anchor+1],impacts[anchor+2]);
+    spray.push(rnd(-1,1),rng01(),rng01(),0);
   }
   const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(spray.length/4*3),3));
+  g.setAttribute('position',new T.Float32BufferAttribute(origins,3));
   g.setAttribute('seed',new T.Float32BufferAttribute(spray,4));
   const drops=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:u,
     vertexShader:`
@@ -452,10 +457,10 @@ export function makeWater(scene,terrain,tex){
       void main(){
         float mist=1.-step(.145,seed.z);
         float t=fract(seed.y+tick*(.79+seed.z*.42-.498*mist));
-        vec3 p=mix(vec3(35.6,.031,-20.21),vec3(35.1,7.075,-24.43),seed.w);
-        p.x+=seed.x*(3.87+t*.66);
+        vec3 p=position;
+        p.x+=seed.x*(.12+t*.66);
         p.y+=4.*t*(1.-t)*(.12+1.136*seed.z)+mist*t*1.6;
-        p.z+=sin(seed.x*23.)*.46+t*(.27+seed.z*1.89);
+        p.z+=sin(seed.x*23.)*.13+t*(.27+seed.z*1.89);
         fade=(.85-.6*t)*smoothstep(0.,.3,1.-t)*(1.-.802*mist);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
@@ -469,7 +474,7 @@ export function makeWater(scene,terrain,tex){
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`}));
-  drops.name='Pearl spray';g.boundingSphere=new T.Sphere(new V(35.55,4,-22),10);scene.add(drops);
+  drops.name='Pearl spray';g.boundingSphere=new T.Sphere(new V(35.55,4,-22),14);scene.add(drops);
 
   let current=-1,lastTime=0,sunStrength=1
   const swatches=['deep','shallow','foam','sky'].map(k=>u[k].value)

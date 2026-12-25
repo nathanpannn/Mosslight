@@ -63,7 +63,7 @@ static Version parse(const wstring& tag) {
         }
         if (part + 1 < numbers.size() && (i == tag.size() || tag[i++] != L'.')) throw std::invalid_argument("separator");
     }
-    if (tag.substr(i) != L"-alpha") throw std::invalid_argument("channel");
+    if (i != tag.size()) throw std::invalid_argument("channel");
     return numbers;
 }
 
@@ -83,7 +83,7 @@ static std::optional<Release> newer(const std::string& json, Version current) {
     for (auto const& entry : JsonArray::Parse(winrt::to_hstring(json))) {
         try {
             auto release = entry.GetObject();
-            if (release.GetNamedBoolean(L"draft") || !release.GetNamedBoolean(L"prerelease") ||
+            if (release.GetNamedBoolean(L"draft") || release.GetNamedBoolean(L"prerelease") ||
                 release.GetNamedObject(L"author").GetNamedNumber(L"id") != bot) continue;
             Release item{release.GetNamedString(L"tag_name").c_str()};
             auto number = parse(item.tag);
@@ -378,7 +378,7 @@ static bool offer(const Release& item) {
     const wstring heading = L"Mosslight " + item.tag + L" is available";
     const wstring text = L"Update from " + version() + L" now? The Windows app will download " +
         std::to_wstring((item.size + 999999) / 1000000) + L" MB from GitHub and start the new game. "
-        L"Your saves and settings stay in place.\n\nThis Windows alpha is unsigned.";
+        L"Your saves and settings stay in place.\n\nThis Windows app is unsigned.";
     dialog.pszMainInstruction = heading.c_str();
     dialog.pszContent = text.c_str();
     TASKDIALOG_BUTTON buttons[]{{IDYES, L"Update and play"}, {IDCANCEL, L"Play current version"}};

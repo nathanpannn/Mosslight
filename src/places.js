@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {registerMaps} from './detail.js';
 import {paintedRelief} from './relief.js';
 import {inClearing} from './villageMap.js';
 
@@ -16,14 +17,14 @@ function randomStream(seed) {
   return () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0) / 4294967296);
 }
 
-function surfaceTexture(wood,canvas=false) {
-  const n=256, data=new Uint8Array(n*n*4), random=randomStream(wood?61:32);
-  const field=Float32Array.from({length:n*n},random);
+export function surfaceTexture(kind,n) {
+  const wood=kind==='timber',canvas=kind==='trim',data=new Uint8Array(n*n*4), random=randomStream(wood?61:32);
+  const field=Float32Array.from({length:64*64},random),fibre=randomStream(913);
   const noise=(u,v,p)=>{
     const x=u*p, y=v*p, i=Math.floor(x), j=Math.floor(y);
     let f=x-i, g=y-j;
     f=f*f*(3-2*f); g=g*g*(3-2*g);
-    const a=i&(p-1),b=(i+1)&(p-1),c=(j&(p-1))*n,d=((j+1)&(p-1))*n;
+    const a=i&(p-1),b=(i+1)&(p-1),c=(j&(p-1))*64,d=((j+1)&(p-1))*64;
     return ((1-f)*field[a+c]+f*field[b+c])*(1-g)+((1-f)*field[a+d]+f*field[b+d])*g;
   };
   for(let y=0,k=0;y<n;y++) for(let x=0;x<n;x++,k+=4) {
@@ -32,8 +33,22 @@ function surfaceTexture(wood,canvas=false) {
     const weave=canvas?6*(sin(u*TAU*32)+sin(v*TAU*40))+9*sin((u+v)*TAU*16):0;
     const grain=wood ? 22*(.5+.5*sin(TAU*swirls))**3+17*(1-noise(v,u,32)) :
       canvas?weave:12*n3+16*Math.max(0,1-Math.abs(n2+n1*.36-.57)*14);
-    const raw=Math.min(255, 223+19*n1+12*n2+10*random()-grain);
+    if(kind==='copper'){
+      const patina=Math.max(0,Math.min(1,(n1*.54+n2*.32+n3*.14-.52)*5))
+      const nick=Math.pow(Math.max(0,sin(TAU*(u*87+.46*n3))),18)*Math.max(0,n2-.52)
+      data[k]=241-99*patina+23*nick;data[k+1]=222+28*patina+9*nick
+      data[k+2]=197+51*patina;data[k+3]=255;continue
+    }
+    const raw=Math.min(255, 223+19*n1+12*n2+10*fibre()-grain);
     data[k]=raw; data[k+1]=raw; data[k+2]=raw; data[k+3]=255;
+    // The opaque cloth's spare channel carries four padded trim tiles.
+    if(canvas){
+      const a=2*((u*2)%1)-1,b=2*((v*2)%1)-1,d=Math.hypot(a,b)
+      const rings=sin(49*d+3*n1+1.6*n3)
+      const f=v<.5?(u<.5?.86+.13*rings:.94-.47*Math.exp(-32*(d-.72)**2)):
+        (u<.5?.81+.16*sin(26*a+14*b)+.03*sin(94*b):.84+.13*n2-.27*Math.exp(-35*(b+.08*n3)**2))
+      data[k+3]=Math.min(255,255*f)
+    }
   }
   const map=new T.DataTexture(data,n,n);
   map.wrapS=map.wrapT=T.RepeatWrapping;
@@ -42,17 +57,25 @@ function surfaceTexture(wood,canvas=false) {
   return map;
 }
 
-function supplies() {
-  const wallMap=surfaceTexture(false), woodMap=surfaceTexture(true),linen=surfaceTexture(false,true);
-  const woodDetail=paintedRelief(woodMap,true),wallDetail=paintedRelief(wallMap,false);
-  const paint=(map,roughness,metalness=0)=>new T.MeshStandardMaterial({
-    vertexColors:true,map,roughness,metalness,...(map===woodMap?woodDetail:wallDetail)
-  });
+function supplies(scene) {
+  const trim=scene.userData.trimSheet={value:null}
+  function paint(family,roughness,metalness=0){
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness,metalness})
+    registerMaps(scene,family,n=>{
+      const map=surfaceTexture(family,n)
+      map.name=family
+      const relief=paintedRelief(map,family==='timber')
+      return {map,...relief}
+    },maps=>{Object.assign(material,maps);if(family==='trim')trim.value=maps.map})
+    if(family==='copper')material.normalScale.setScalar(.095)
+    if(family==='trim')material.side=T.DoubleSide
+    return material
+  }
   return {
-    clay:paint(wallMap,.92), wood:paint(woodMap,.85), copper:paint(wallMap,.39,.43),
+    clay:paint('plaster',.92), wood:paint('timber',.85), copper:paint('copper',.39,.43),
     leaf:new T.MeshLambertMaterial({vertexColors:true}),
     light:new T.MeshBasicMaterial({vertexColors:true}),
-    cloth:new T.MeshStandardMaterial({vertexColors:true,map:linen,...paintedRelief(linen,false),roughness:1,side:T.DoubleSide})
+    cloth:paint('trim',1)
   };
 }
 
@@ -72,12 +95,12 @@ function prism(points,depth) {
 }
 
 export function makePlaces(scene,terrain) {
-  const solids=[], animate=[], mat=supplies(), random=randomStream(481096);
+  const solids=[], animate=[], mat=supplies(scene), random=randomStream(481096);
   const choose=colors=>colors[Math.floor(random()*colors.length)];
   const rnd=(a,b)=>a+(b-a)*random();
   const matrix=new T.Matrix4(), linear=new T.Matrix3(), quaternion=new T.Quaternion(), euler=new T.Euler();
   const v=new V(),w=new V(),scale=new V(),color=new T.Color();
-  let frame=new T.Matrix4(),batch=new Map(),site,host;
+  let seam=false,frame=new T.Matrix4(),batch=new Map(),site,host;
   function start(x,z,rotation,name) {
     site=new T.Group();
     site.name=name;site.position.set(x,terrain.height(x,z),z);site.rotation.y=rotation;
@@ -129,7 +152,7 @@ export function makePlaces(scene,terrain) {
     matrix.compose(v.set(x,y,z),quaternion,scale.set(sx,sy,sz)).premultiply(frame);
     linear.getNormalMatrix(matrix);color.setHex(c);
     const {position:P,normal:N,uv:U}=g.attributes;
-    const bright=key==='light'?1.95:rnd(.92,1.06);
+    const bright=key==='light'?1.95:seam?.98:rnd(.92,1.06);
     for(let i=0;i<P.count;i++){
       v.fromBufferAttribute(P,i).applyMatrix4(matrix);
       w.fromBufferAttribute(N,i).applyMatrix3(linear).normalize();
@@ -200,7 +223,12 @@ export function makePlaces(scene,terrain) {
       const r=.269*sqrt(1-(.091*j/.38)**2);
       can(j%3?red:dark,x,y+.091*j*s,z,(r+.008)*s,.027*s,'wood',12);
     }
-    for(let q of [-1,1])can(dark,x,y+q*.36*s,z,.16*s,.11*s,'wood',12);
+    for(let q of [-1,1])can(q>0?bronze:0x527465,x,y+q*.36*s,z,.16*s,.11*s,'copper',12);
+    // A lap seam, damp paper strip and pinched folds against the ribs.
+    seam=true;
+    box(0xe19355,x+.045*s,y,z+.264*s,.015*s,.38*s,.009*s,'cloth');
+    for(let i=-1;i<=1;i++)box(0xc16834,x+.045*s,y+i*.091*s,z+.267*s,.033*s,.013*s,.011*s,'cloth',0,0,i*.16)
+    seam=false;
     can(red,x,y-.50*s,z,.052*s,.22*s,'cloth',8);
   }
   function porthole(x,y,z,r,trim=timber) {

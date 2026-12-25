@@ -1,24 +1,33 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V,PI,TAU,clamp,mix,rng,noise,ease,beacons,lifts,distance,sites} from './land.js'
-import {paintedRelief} from './relief.js'
+import {registerMaps,models} from './detail.js'
+import {address,paintedRelief} from './relief.js'
 import {haloTexture} from './sky.js'
 
 const colors={berry:[0xd73b43,0x95d957,0x318155],rock:[0x71868b,0xa5b4ae,0x788a72],crystal:[0x2195c6,0x36d2e3,0x91fbff],wood:[0x91582d,0xb3773e,0xdeae68],tree:[0x819d36,0x8ac441,0xb17d3e]}
 const albedo=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
-export function assembly(material=albedo){
+export function assembly(material=albedo,defaultFinish){
  const pieces=[]
  // Encode the material and grain before rotating a part into a batch. Meshes
  // that do not use the joinery shader pay no extra vertex storage.
  const types=material.userData.finishes
- let base='wood',once
- function surface(name){base=name}
- function as(name){once=name;return this}
+ if(types && !defaultFinish)throw Error('Choose a default finish for this assembly')
+ const parts=[]
+ let base=defaultFinish,label=base,once,part,start=0
+ function surface(name,group=name){base=name;label=group}
+ function as(name,group=name){once=name;part=group;return this}
  function add(shape,tint,x,y,z,w,h,d,rx=0,ry=0,rz=0){
   let geo=shape.index?shape.toNonIndexed():shape
   geo.scale(w,h,d)
+  if(material.userData.trims){
+   const count=geo.attributes.position.count
+   if(!geo.attributes.trim)geo.setAttribute('trim',new T.BufferAttribute(new Float32Array(count).fill(shape.userData.trim||0),1))
+  }
   if(types){
-   const type=types[once||base],p=geo.attributes.position
+   const finish=once||base,type=types[finish],p=geo.attributes.position
+   parts.push({name:part||label,finish,start,count:p.count})
+   start+=p.count
    if(type===undefined)throw Error('Unknown finish '+(once||base))
    const uv=new Float32Array(3*p.count)
    const axis=w>=h&&w>=d?0:h>=d?1:2
@@ -30,12 +39,12 @@ export function assembly(material=albedo){
    }
    geo.setAttribute('stock',new T.BufferAttribute(uv,3))
   }
-  once=null
+  once=part=null
   geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z)
-  if(!material.map)geo.deleteAttribute('uv')
+  if(!material.map&&!material.userData.textured)geo.deleteAttribute('uv')
   const col=new T.Color(tint),n=geo.attributes.position.count,v=[],paint=geo.attributes.color
   for(let i=0;i<n;i++){
-   const f=(.86+.14*geo.attributes.normal.getY(i))*(material.map?1.18:1)
+   const f=(.86+.14*geo.attributes.normal.getY(i))*(material.map||material.userData.textured?1.18:1)
    if(paint)v.push(col.r*f*paint.getX(i),col.g*f*paint.getY(i),col.b*f*paint.getZ(i))
    else v.push(col.r*f,col.g*f,col.b*f)
   }
@@ -46,18 +55,17 @@ export function assembly(material=albedo){
  const ball=(color,...a)=>add(new T.SphereGeometry(1,13,9),color,...a)
  const cylinder=(color,...a)=>add(new T.CylinderGeometry(1,1,1,14),color,...a)
  function done(){
-  let mesh=new T.Mesh(mergeGeometries(pieces),material);mesh.castShadow=mesh.receiveShadow=true;return mesh
+  let mesh=new T.Mesh(mergeGeometries(pieces),material);if(types)mesh.geometry.userData.parts=parts
+  mesh.castShadow=mesh.receiveShadow=true;return mesh
  }
  return {add,box,ball,cylinder,done,as,surface}
 }
 
 // Tileable end-to-end grain, and stone whose raised lichen follows the top
 // of each UV sphere. The same relief is used for the close-up bump pass.
-const finishes=new Map()
-function finish(type){
- if(finishes.has(type))return finishes.get(type)
- const timber=type==='wood',side=256,pixels=new Uint8ClampedArray(side*side*4)
- const rand=rng(timber?442:1044)
+export function propMap(type,side=256){
+ const timber=type==='wood',pixels=new Uint8ClampedArray(side*side*4)
+ const rand=rng(timber?442:1044),cracks=rng(4763),scale=side/256
  for(let j=0,k=0;j<side;j++)for(let i=0;i<side;i++,k+=4){
   const u=i/side,v=j/side
   const band=n=>noise(u*n,v*n,n-1)
@@ -86,29 +94,70 @@ function finish(type){
   // Branching seams follow the grain of the rock. The lower lip catches light.
   function fissure(x,y,direction,length,width){
    let a=direction
+   const radius=Math.ceil(2*scale)
    for(let j=0;j<length;j++){
-    if(j%4===0)a=direction+(rand()-.5)*1.44
+    if(j===0||Math.floor(j/(4*scale))!==Math.floor((j-1)/(4*scale)))a=direction+(cracks()-.5)*1.44
     const w=width*(1-.79*j/length)
-    for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){
+    for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
      const h=Math.floor(y)+dz
      if(h<0||h>=side)continue
-     const d=Math.hypot(dx+Math.floor(x)-x,h-y)
+     const d=Math.hypot(dx+Math.floor(x)-x,h-y)/scale
      const shade=1-.84*ease(w+.65,w-.38,d)+.16*ease(.62,0,Math.abs(d-w-.89))
-     const k=4*(h*side+((Math.floor(x)+dx)&255))
+     const k=4*address(Math.floor(x)+dx,h,side)
      for(let c=0;c<3;c++)pixels[k+c]*=shade
     }
     x+=Math.cos(a);y+=Math.sin(a)
     if(width>.86&&j===Math.floor(length*.43))fissure(x,y,direction+.97,length*.49,.51)
    }
   }
-  for(let i=0;i<6;i++)fissure(i*42,95+rand()*38,.8+1.5*rand(),32+rand()*29,.92)
+  for(let i=0;i<6;i++)fissure(i*42*scale,(95+cracks()*38)*scale,.8+1.5*cracks(),(32+cracks()*29)*scale,.92)
  }
  const tex=new T.DataTexture(new Uint8Array(pixels.buffer),side,side)
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true;tex.anisotropy=4
  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
- const material=new T.MeshStandardMaterial({vertexColors:true,map:tex,...paintedRelief(tex,timber),
-  roughness:timber?.87:.96})
- finishes.set(type,material)
+ tex.name=type
+ return tex
+}
+
+function finish(scene,type){
+ const timber=type==='wood'
+ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:timber?.87:.96})
+ material.userData.textured=true
+ material.userData.trims=timber
+ material.customProgramCacheKey=()=> 'harvest-'+type
+ material.onBeforeCompile=s=>{
+  const trim=timber?'varying float patchId;\n':''
+  s.vertexShader=trim+(timber?'attribute float trim;\n':'')+s.vertexShader.replace('#include <uv_vertex>',`
+   #include <uv_vertex>
+   // Move the entire relief together, keyed by the object's ground anchor.
+   vec2 shift=fract(modelMatrix[3].xz*vec2(.123,.383));
+   vMapUv+=shift;vNormalMapUv+=shift;vRoughnessMapUv+=shift;vAoMapUv+=shift;
+   ${timber?'patchId=trim;if(trim>.5)vMapUv=uv;':''}
+  `)
+  if(!timber)return
+  s.uniforms.trimSheet=scene.userData.trimSheet||{value:null}
+  s.fragmentShader=trim+'uniform sampler2D trimSheet;\n'+s.fragmentShader
+   .replace('#include <map_fragment>',`
+     vec2 tile=vec2(mod(patchId-1.,2.),step(2.5,patchId));
+     vec2 local=clamp(vMapUv,.0,1.)*.88+.06;
+     float wear=texture2D(trimSheet,(tile+local)*.5).a;
+     vec3 woodTone=texture2D(map,vMapUv).rgb;
+     diffuseColor.rgb*=patchId>.5?vec3(wear):woodTone;
+   `).replace('#include <normal_fragment_maps>',`
+     vec3 baseNormal=normal;
+     #include <normal_fragment_maps>
+     if(patchId>.5){
+       normal=baseNormal;
+       bool fixing=abs(patchId-2.)<.1;
+       roughnessFactor=fixing?.39:.89;
+       metalnessFactor=fixing?.48:0.;
+     }
+   `)
+ }
+ registerMaps(scene,timber?'crate':'stone',n=>{
+  const map=propMap(type,n)
+  return {map,...paintedRelief(map,timber)}
+ },maps=>Object.assign(material,maps))
  return material
 }
 
@@ -154,7 +203,7 @@ function boulder(seed){
 }
 
 const mineral=new T.MeshStandardMaterial({vertexColors:true,roughness:.23,metalness:.12,emissive:0x03202c})
-function quartz(h,r,tone,tip,phase){
+function quartz(h,r,tone,tip,phase,level=0){
  const {quad,tri,geometry}=facets()
  const body=new T.Color(tone),cap=new T.Color(tip)
  function point(i,y,s,c){
@@ -168,7 +217,7 @@ function quartz(h,r,tone,tip,phase){
   cuts.push([
    point(i,0,.81,new T.Color(0x145785)),
    point(i,h*(.36+.17*Math.sin(i*3.3)),.91,body.clone().multiplyScalar(.63*k)),
-   point(i,y-.029,1,body.clone().multiplyScalar(1.25*k)),
+   point(i,y-(level>=2&&i===2?.093:.029),1,level===3&&i%3===0?new T.Color(0x89e2fa):body.clone().multiplyScalar(1.25*k)),
    point(i,y,.967,cap.clone().multiplyScalar(1.05*k))
   ])
  }
@@ -195,7 +244,13 @@ function beam(length,width,depth,offset,panel=false){
  if(!panel)for(let i=1;i<7;i++){
   tri(left[0],left[i+1],left[i]);tri(right[0],right[i],right[i+1])
  }
- return geometry()
+ const geo=geometry(),uv=geo.attributes.uv,p=geo.attributes.position
+ const tags=new Float32Array(p.count)
+ if(!panel)for(let i=8*6;i<p.count;i++){
+  tags[i]=1;uv.setXY(i,.5+p.getY(i)/width,.5+p.getZ(i)/depth)
+ }
+ geo.setAttribute('trim',new T.BufferAttribute(tags,1))
+ return geo
 }
 
 function binding(){
@@ -207,7 +262,7 @@ function binding(){
   const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
   return [0,1,2,3,4].map(j=>{
    const cross=j*TAU/5,dh=.023*Math.sin(cross)
-   return [.023*Math.cos(cross),y+dh*Math.sin(angle),z-dh*Math.cos(angle),i*.18,j*.12]
+   return [.025*Math.cos(cross),y+dh*Math.sin(angle),z-dh*Math.cos(angle),i/12,j/4]
   })
  })
  for(let i=0;i<rings.length;i++){
@@ -217,7 +272,8 @@ function binding(){
  return geometry()
 }
 
-function crate(a){
+function trimmed(geo,slot){geo.userData.trim=slot;return geo}
+function crate(a,level){
  const {add,box}=a
  // A shadowed interior shows between the thin slats. The corner posts and
  // rails carry the lid above it, with two continuous hemp lashings.
@@ -229,45 +285,59 @@ function crate(a){
   function piece(g,color,u,y,d){
    add(g,color,u*Math.cos(turn)+d*Math.sin(turn),y,d*Math.cos(turn)-u*Math.sin(turn),1,1,1,0,turn)
   }
+  piece(trimmed(new T.BoxGeometry(1.09,.022,.012),4),0x68351f,0,1.119,.646)
+  if(level){
+   piece(trimmed(new T.BoxGeometry(.37,.042,.007),4),0xeab773,0,1.221,.686)
+   piece(beam(.175,.009,.006,face*.08).rotateZ(.19),0x673818,-.38,1.202,.686)
+  }
+  if(level>=2)for(const x of [-.493,.493])for(const y of [.08,1.22]){
+   piece(trimmed(new T.TorusGeometry(.04,.009,5,12),2),0x69402c,x,y,.688)
+   if(level===3)piece(trimmed(new T.BoxGeometry(.039,.008,.003).rotateZ(face+.32),2),0x271d1a,x,y,.699)
+  }
+  if(level===3)for(let i=0;i<4;i++)
+   piece(trimmed(new T.ConeGeometry(.009,.058,4).rotateZ(i*.18),4),0xeac292,.58+i*.013,1.322,.638)
   for(let i=-2;i<=2;i++)
    piece(beam(1.16,.223,.048,face*.569+i*.189,true).rotateZ(PI/2),i%2?0xb97431:0xd88e44,i*.229,.626,.589)
   piece(beam(1.34,.14,.15,.313*face).rotateZ(PI/2),0xf0b35f,.604,.65,.604)
   for(let i of [-1,1]){
    piece(beam(1.12,.167,.125,.246*face+i*.043),0xb67537,0,.65+.57*i,.62)
    for(let j of [-1,1])
-    piece(new T.ConeGeometry(.033,.019,7,1,true).rotateX(PI/2),0x634831,j*.493,.65+i*.57,.69)
+    piece(trimmed(new T.CylinderGeometry(.033,.037,.014,9).rotateX(PI/2),2),0x634831,j*.493,.65+i*.57,.69)
   }
   piece(beam(1.42,.15,.097,.125*face).rotateZ(face%2?-.745:.745),face%2?0xf5c670:0xf1b45c,0,.65,.636)
   for(const s of [-1,1]){
    piece(beam(.139,.14,.026,.12),0x76503b,.604,.65+s*.465,.686)
-   piece(new T.CylinderGeometry(.032,.041,.02,8).rotateX(PI/2),0xd8a34b,.604,.65+s*.465,.703)
+   piece(trimmed(new T.CylinderGeometry(.032,.041,.02,8).rotateX(PI/2),2),0xd8a34b,.604,.65+s*.465,.703)
   }
  }
  for(let side of [-1,1]){
-  add(binding(),0xeac47d,side*.385,0,0,1,1,1)
-  add(new T.IcosahedronGeometry(),0xc89253,side*.385,1.19,.701,.05,.037,.039)
+  if(level===3)for(let i=0;i<6;i++)add(trimmed(new T.TorusGeometry(.024,.005,4,9),3),0xf7dd98,side*.385,1.053+i*.026,.705,1,1,1,PI/2,0,.32)
+  add(trimmed(binding(),3),0xeac47d,side*.385,0,0,1,1,1)
+  add(trimmed(new T.IcosahedronGeometry(),3),0xc89253,side*.385,1.19,.701,.05,.037,.039)
  }
 }
 
-function fence({add}){
+function fence({add},level){
  for(const s of [-1,1]){
   add(new T.CylinderGeometry(.95,1,1,9),0x95502a,s*.97,.47,0,.137,1.31,.14)
+  if(level)add(trimmed(new T.CylinderGeometry(1,1,1,11),1),0xe9aa5d,s*.97,1.135,0,.12,.021,.12,0,0,level===3?s*.045:0)
   add(new T.CylinderGeometry(.85,1,1,9),0x774322,s*.97,1.035,0,.16,.16,.166)
   for(const y of [.246,1.063])
    add(new T.CylinderGeometry(1,1,1,9,1,true),0xe0b06a,s*.97,y,0,.161,.045,.166)
   add(beam(2.22,.17,.163,s*.298),s<0?0xdfa252:0xce8d46,0,.65+s*.24,.075,1,1,1,0,0,.036*s)
   for(const x of [-.97,.97])
-   add(new T.ConeGeometry(.04,.022,7,1,true),0x634831,x,.65+s*.24+.036*x*s,.164,1,1,1,PI/2)
+   add(trimmed(new T.ConeGeometry(.04,.022,7,1,true),2),0x634831,x,.65+s*.24+.036*x*s,.164,1,1,1,PI/2)
  }
 }
 
-function shape(kind,chipped=false){
- const a=assembly(kind==='rock'?finish('rock'):kind==='crystal'?mineral:finish('wood'))
+function shape(kind,material,chipped,level){
+ const a=assembly(material)
  const {add,done}=a
  if(kind==='rock'){
   for(let [x,y,z,s,c] of [[0,.39,0,1,0x789395],[.63,.15,.26,.58,0x809598],[-.54,.25,.09,.64,0x9da49f],[-.2,.91,0,.69,0x91a896]]){
    if(chipped&&x!==0&&y<.4)continue
    const stone=add(boulder(x*17+y*2),c,x,y,z,s,s*.875,s*.85,.17,x*2,-.14)
+   if(level>=2&&y>.9)add(new T.DodecahedronGeometry(),0x95a3a2,.214,1.24,.434,.148,.143,.093,.28,1,.34)
    if(y>.9){
     const p=stone.attributes.position
     let peak=0
@@ -280,17 +350,21 @@ function shape(kind,chipped=false){
    }
   }
  }else if(kind==='crystal'){
-  add(new T.DodecahedronGeometry(),0x527582,0,.24,0,1,.5,.83)
+  add(new T.DodecahedronGeometry(),0x345268,0,.24,0,1,.5,.83)
+  if(level)for(let i=0;i<(chipped?4:9);i++){
+   const a=i*2.39
+   add(new T.IcosahedronGeometry(),i%2?0x30546c:0x668883,.72*Math.cos(a),.432,.61*Math.sin(a),.16,.124,.147,0,a,.13)
+  }
   for(let j=0;j<(chipped?3:8);j++){
    const a=j*2.4
    add(quartz(.28+.14*Math.cos(a),.085,0x519dba,0xe3fff2,a),0xffffff,.77*Math.cos(a),.603,.69*Math.sin(a),1,1,1,.48*Math.sin(a),a,-.48*Math.cos(a))
   }
   for(let i=0;i<(chipped?3:5);i++){
    let a=i*2.38,s=i===0?0:.53,h=i===0?1.56:.84+i*.072,r=i===0?.34:.23,x=Math.cos(a)*s,z=Math.sin(a)*s,b=i%2
-   add(quartz(h,r,b?0x469fd5:0x4fd1cd,b?0x98e8f7:0xaffffa,a),0xffffff,x,h*.5+.27,z,1,1,1,.18*z,.51,-.41*x)
+   add(quartz(h,r,b?0x469fd5:0x4fd1cd,b?0x98e8f7:0xaffffa,a,level),0xffffff,x,h*.5+.27,z,1,1,1,.18*z,.51,-.41*x)
   }
- }else if(kind==='wood')crate(a)
- else fence(a)
+ }else if(kind==='wood')crate(a,level)
+ else fence(a,level)
  return done()
 }
 
@@ -335,15 +409,20 @@ export function seedShape(){
 }
 export function scenery(scene,t,trees,solids){
  const rand=rng(2933),items=trees.map(e=>Object.assign(e,{tree:true,max:3,respawn:e.root.position.clone()})),pool={}
+ const wood=finish(scene,'wood'),rock=finish(scene,'rock')
+ function design(kind,chipped=false){
+  const mat=kind==='rock'?rock:kind==='crystal'?mineral:wood
+  return models(kind==='wood'?1.4:2,level=>shape(kind,mat,chipped,level))
+ }
  function place(x,z,kind,sz,rot=0){
   const h=t.height(x,z),r=sz*({crystal:.86,rock:1.01,wood:.79,fence:1.04})[kind]
   if(Math.hypot(x+10,z+112)<19||h<.45||t.slope(x,z)>.55||Math.hypot(x,z)>150||Math.hypot(x,z-48)<3.65)return false
   const p={x,z}
   if(solids.some(o=>distance(o,p)<r+o.r+.22)||items.some(o=>distance(o,p)<o.r+r+.11)||beacons.concat(lifts).some(o=>distance(o,p)<r+3.4))return false
-  const source=pool[kind]??=shape(kind),root=source.clone()
+  const source=pool[kind]??=design(kind),root=source.clone()
   root.position.set(x,h-.07,z);root.scale.setScalar(sz);root.rotation.y=rot;scene.add(root)
   let fracture=null
-  if(kind==='rock'||kind==='crystal')fracture=pool[kind+'-chipped']??=shape(kind,true).geometry
+  if(kind==='rock'||kind==='crystal')fracture=pool[kind+'-chipped']??=design(kind,true).geometry
   items.push({root,x,z,r,kind,original:root.geometry,fracture,scale:sz,h:sz*({rock:1.43,wood:1.24,crystal:2,fence:1.1})[kind],max:kind==='crystal'||kind==='rock'?2:1,respawn:root.position.clone()})
   return true
  }

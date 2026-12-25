@@ -1,6 +1,6 @@
 # Mosslight for Windows
 
-Download the file ending in **-win-x64.exe** from the [newest release](https://github.com/nathanpannn/Mosslight/releases) and double-click it. The game opens in its own window, with no game installer or local server. This preview is unsigned.
+Download the file ending in **-win-x64.exe** from the [newest release](https://github.com/nathanpannn/Mosslight/releases/latest) and double-click it. The game opens in its own window, with no game installer or local server. This build is unsigned.
 
 The app targets Windows 10 or 11 on x64 and requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and hardware-accelerated WebGL 2. If WebView2 is unavailable, download **Mosslight.html** instead and open it in a compatible desktop browser.
 
@@ -10,9 +10,9 @@ The app serves the embedded game from memory. Progress and preferences live in t
 
 ## Updates
 
-If you have an older copy, download the Windows app from v0.4.0-alpha or later once. You can rename it to **Mosslight.exe** and keep using that file or a shortcut to it. The title bar shows the version actually running.
+If you have an older copy, download **Mosslight-v0.5.0-win-x64.exe** or a later stable release once. Earlier launchers only recognize prereleases. You can rename it to **Mosslight.exe** and keep using that file or a shortcut to it. The title bar shows the version actually running.
 
-On each normal launch, the app checks the public Mosslight GitHub releases. If a new Windows alpha is available, choose **Update and play** to download, verify and start it, or **Play current version** to skip. The check times out after a few seconds. Offline play uses the last verified version available on this PC. No GitHub login or administrator rights are needed.
+On each normal launch, the app checks the public Mosslight GitHub releases. If a new stable Windows release is available, choose **Update and play** to download, verify and start it, or **Play current version** to skip. The check times out after a few seconds. Offline play uses the last verified version available on this PC. No GitHub login or administrator rights are needed.
 
 The app accepts Windows x64 releases from this project's GitHub Actions publisher. It checks the download size, SHA-256 digest from GitHub and embedded product version. The build remains unsigned. Two update slots and a Windows-protected version record live in `%LOCALAPPDATA%\Mosslight\Updates`, separate from the save folder. Only the update check and approved download use GitHub. Save files stay local.
 
@@ -32,6 +32,6 @@ The script embeds the repository's **Mosslight.html**, the app icon and the SDK 
 
 If you edit the game source, run `npm ci`, `npm test` and `npm run build` from the repository root before running `desktop\build.cmd`.
 
-The default version comes from `version.txt`. To reproduce the version number of a particular tag, check out that tag and pass the numeric part to the build script, for example `.\build.cmd 0.3.0`.
+The default version comes from `version.txt`. To reproduce the version number of a particular tag, check out that tag and pass the numeric part to the build script, for example `.\build.cmd 0.5.0`.
 
-Run `.\build.cmd 0.4.0 test` to include the native updater tests. They use a temporary directory under **out** and launch a copy of the test program. For a separate online check, run `.\out\update-tests.exe --live` from this folder. It checks the current Windows release without executing the download.
+Run `.\build.cmd 0.5.0 test` to include the native updater tests. They use a temporary directory under **out** and launch a copy of the test program. For a separate online check, run `.\out\update-tests.exe --live` from this folder. It checks the current Windows release without executing the download.

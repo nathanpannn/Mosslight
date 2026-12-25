@@ -3,12 +3,15 @@ import assert from 'node:assert/strict'
 import {nextVersion} from '../release/plan.mjs'
 import {bundle, publish} from '../release/publish.mjs'
 
-test('Start an alpha series, increment numerically, skip a repeated commit', () => {
+test('Start a stable series, increment numerically, skip a repeated commit', () => {
   const tags = ['v0.2.0-alpha','v0.3.10-beta','unrelated']
   assert.equal(nextVersion('0.3.0',tags,[]),'0.3.0')
   tags.push('v0.3.2-alpha','v0.3.10-alpha')
   assert.equal(nextVersion('0.3.0',tags,[]),'0.3.11')
   assert.equal(nextVersion('0.3.0',tags,['v0.3.10-alpha']),null)
+  assert.equal(nextVersion('0.5.0',tags,[]),'0.5.0')
+  assert.equal(nextVersion('0.5.0',['v0.5.0','v0.5.9','v0.5.12'],[]),'0.5.13')
+  assert.equal(nextVersion('0.5.0',[],['v0.5.0']),null)
   assert.throws(() => nextVersion('wrong',tags,[]))
 })
 
@@ -55,10 +58,14 @@ function fixture() {
   return state
 }
 
-test('Publish one prerelease after three verified uploads and keep it unchanged on retry',async () => {
+test('Publish a stable release after three verified uploads and keep it unchanged on retry',async () => {
   const s = fixture()
   assert.equal(await s.run(),'published')
-  assert.equal(s.releases[0].prerelease,true)
+  assert.equal(s.releases[0].prerelease,false)
+  assert.equal(s.releases[0].tag_name,'v0.3.0')
+  assert.equal(s.releases[0].make_latest,'true')
+  assert.equal(files[0].name,'Mosslight-v0.3.0-win-x64.exe')
+  assert.ok(!s.releases[0].body.includes('-alpha'))
   assert.equal(s.releases[0].draft,false)
   assert.equal(s.releases[0].assets.length,3)
   await assert.rejects(s.run,/Refusing/)
@@ -81,7 +88,7 @@ test('Superseded commits and unrelated drafts cannot replace a download',async (
   await s.run()
   assert.equal(s.releases.length,0)
   s.head = 'current'
-  s.releases.push({draft:true,tag_name:'v0.3.0-alpha',author:{login:'owner'}})
+  s.releases.push({draft:true,tag_name:'v0.3.0',author:{login:'owner'}})
   await assert.rejects(s.run,/Refusing/)
   assert.equal(s.uploads,0)
 })

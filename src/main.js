@@ -1,5 +1,6 @@
 import {protect} from './autosave.js'
 import * as T from 'three'
+import {detailPass,updateMaps} from './detail.js'
 import {renderProfile} from './renderProfile.js'
 import {daylight} from './daylight.js'
 import {makeTerrain,drawLand,shrineSolids,sleeperSolids,clamp} from './land.js'
@@ -72,7 +73,7 @@ export function boot(qa=false){
  if(!qa){try{store=window.localStorage}catch{}}
  if(!qa)store=protect(store)
  const g=makePlay(terrain,items,solids,store,(name,data)=>{magicFx.notify(name,data);sound.trigger(name,data)})
- const understory=groundLife(scene,terrain,foliage.trees)
+ const understory=groundLife(scene,terrain,foliage.trees,items.concat(solids))
  const damp=wetSurfaces(scene)
  const rain=makeRain(scene,terrain,tex)
  const pool={mirrorVP:{value:new T.Matrix4()},mirrorMap:{value:null},mirrorPixel:{value:new T.Vector2()},mirrorOn:{value:0},planeY:{value:0}}
@@ -184,17 +185,21 @@ export function boot(qa=false){
   damp(g);rain.update(dt,g,camera)
   sky.update(t,g.p,camera,g.mode,g.cloud)
   water.update(t,g.p,g.mode,sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
-  places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p)
+  places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p,g.options.quality)
   garden.update();lootArt.update();pointer.update()
   hollow.update(dt,t);party.update(dt,camera);guests.update(dt,camera)
   const [a,b]=party.friends.map(f=>f.root.position)
   foliage.tracks.value.set(a.x,a.z,b.x,b.z)
-  foliage.viewDepth.value=g.arm
+  foliage.viewDepth.value=g.free?0:g.arm
   magicFx.update(dt,g);breeze.update(dt,g,camera)
  }
+ const details=detailPass()
  function draw(){
   renderer.info.reset()
   photos.update()
+  updateMaps(scene,g)
+  const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
+  g.detailStats=details(activeScene,camera,g)
   if(valley.zone&&valley.zone!=='village'&&guests.current){
    renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
   }
@@ -230,9 +235,15 @@ export function boot(qa=false){
  stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted=''})
  if(qa)return {life,holiday,buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
  // The outgoing session must never overwrite newly imported plots or quests.
- window.addEventListener('pagehide',()=>{
-  if(!g.loadingSave){g.farm.save();valley.save()}
- })
+ // Flush after staging the last farm and story records. Mobile browsers
+ // may suspend a hidden tab before another frame or pagehide is delivered.
+ function saveSession(){
+  if(g.loadingSave)return
+  g.farm.save();valley.save()
+  if(store.pending)store.flush()
+ }
+ window.addEventListener('pagehide',saveSession)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSession()})
  const keys=g.keys
  function interact(k){
   if(!g.panel&&!g.inside&&g.free&&k==='KeyO'){photos.snap();return}

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {emblem} from './fruit.js'
+import {models} from './detail.js'
 import {assembly,seedShape} from './magic.js'
 import {crops} from './farm.js'
 
@@ -13,21 +15,26 @@ function logBundle(){
  for(const z of [-.21,.21])a.add(new T.TorusGeometry(.316,.037,7,24),0xffd583,0,-.01,z,1,.98,1)
  return a.done()
 }
-function pouch(tint){
+export function pouch(index,level){
  const a=assembly()
- a.ball(0xe1994b,0,-.076,0,.318,.323,.246)
+ a.ball(0xe1994b,0,-.076,0,.318,level===3?.289:.323,.246)
+ a.cylinder(0xf2bb6c,0,.176,0,.197,.038,.151)
+ if(level){
+  a.add(new T.TorusGeometry(.166,.031,6,16),0xf9d485,0,.249,0,1,.82,1,Math.PI/2)
+  for(const s of [-1,1])a.cylinder(0x623620,.199,.101,.031*s,.014,.163,.013,.19*s,0,.73)
+ }
+ if(level>=2)a.ball(0xa45b27,.198,.132,0,.043,.039,.037)
  a.ball(0xffce80,0,.205,0,.209,.106,.133)
  a.cylinder(0x754129,0,.127,0,.205,.057,.151)
  for(const side of [-1,1]){
-  for(const [x,y] of [[-.074,-.037],[.074,-.037],[0,-.142]])
-   a.ball(tint,x,y,.246*side,.082,.084,.039)
+  emblem(a,index,.246,side,level)
   a.ball(0x72bc49,.045,.067,.224*side,.106,.049,.036,0,0,.38)
  }
  for(const s of [-1,1])a.ball(s<0?0x88c948:0xb7d948,.125*s,.371,0,.186,.065,.085,0,0,.45*s)
  return a.done()
 }
 export function makeLootArt(scene,g,halo){
- const log=logBundle(),bags=crops.map(c=>pouch(c.tint)),seed=seedShape()
+ const log=logBundle(),bags=crops.map((_,i)=>models(.68,level=>pouch(i,level))),seed=seedShape()
  const active=new Map(),glow=new T.SpriteMaterial({map:halo,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending,color:0xffc23a})
  const ring=new T.Mesh(new T.RingGeometry(.38,.422,32),new T.MeshBasicMaterial({color:0xffeb96,side:T.DoubleSide,transparent:true,opacity:.88,depthWrite:false}))
  ring.rotation.x=-Math.PI/2
