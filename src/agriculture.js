@@ -85,9 +85,9 @@ export const agriculture={
    if(i===2)consume()
    f.buffs[i]=Math.min(180,(has(2)?180:90)+(bond(0)?30:0));t.skills?.earn('cooking',10);f.meals++;t.save();return true
   }
-  function reel(now){
-   if(!cast)return false
-   const elapsed=now-cast;cast=0
+  function reel(now,seaStart){
+   if(seaStart===undefined&&!cast)return false
+   const elapsed=now-(seaStart??cast);if(seaStart===undefined)cast=0
    const phase=(elapsed%2400)/2400
    if(elapsed<0||Math.abs(phase-.5)>(broad()?.24:.15))return false
    const index=(f.casts+season())%9===8?3:Math.floor((f.casts*5+season())%9/3)

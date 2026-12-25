@@ -21,10 +21,10 @@ export function patchWorld(bg,night=false){
  sun.position.set(-7,13,7);world.add(sun,new T.HemisphereLight(night?0xacbbff:0xfff7df,0x927378,night?1.04:1.68))
  return world
 }
-export function follow(g,camera){
+export function follow(g,camera,height=0){
  const p=g.valley.pos,k=Math.max(1,.91/camera.aspect)
- camera.position.set(p.x*.88,11*k,p.z+8.5*k)
- camera.lookAt(p.x*.92,.6,p.z-1.55);camera.updateMatrixWorld();g.arm=14
+ camera.position.set(p.x*.88,height+11*k,p.z+8.5*k)
+ camera.lookAt(p.x*.92,height+.6,p.z-1.55);camera.updateMatrixWorld();g.arm=14
 }
 export function estateArt(g){
  const t=g.village,s=t.s.estate,world=patchWorld(0xcde5d8)

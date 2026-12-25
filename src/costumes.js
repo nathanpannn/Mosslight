@@ -219,11 +219,16 @@ function hat(id){
   a.ball(0xffd541,.352,2.653,.294,.061,.178,.036,0,0,-.64)
   a.ball(ink,.309,2.588,.326,.067,.059,.028)
  }else if(id.startsWith('trail')){
-  const c=regions[Number(id.at(-1))].color
-  a.ball(c,0,2.564,0,.44,.27,.445)
-  disc(cream,.493,.49,.073,2.419)
-  a.add(new T.OctahedronGeometry(),gold,0,2.814,0,.14,.17,.14)
-  for(const j of [-1,1])a.ball(cream,j*.23,2.62,.34,.085,.035,.042,0,0,j*.53)
+  const k=Number(id.at(-1)),c=regions[k].color
+  a.ball(c,0,2.564,0,.44,k===2?.39:.27,.445)
+  disc(cream,k===1?.57:.493,k===1?.57:.49,k===2?.16:.073,2.419)
+  if(k===0)for(const j of [-1,1])a.ball(c,.17*j,2.92,0,.128,.31,.06,0,0,-j*.58)
+  if(k===1){disc(c,.32,.33,.22,2.82);disc(cream,.393,.39,.088,2.94)}
+  if(k===2)a.ball(cream,0,3.03,0,.173,.16,.16)
+  if(k===3)for(let j=0;j<6;j++)a.ball(0xffadbc,.21*Math.sin(j*1.047),2.805,.21*Math.cos(j*1.047),.115,.092,.26,0,j*1.047,0)
+  if(k===4)for(let j=-1;j<=1;j++)a.add(new T.ConeGeometry(1,1,5),gold,.235*j,2.844,0,.173,.45-.15*Math.abs(j),.175,0,0,-j*.22)
+  if(k===5)for(const j of [-1,1])for(let n=0;n<3;n++)a.ball(cream,j*(.48-.031*n),2.83-.107*n,0,.29-.04*n,.07,.11,0,0,j*.54)
+  a.add(new T.OctahedronGeometry(),gold,0,2.663,.41,.111,.128,.084)
  }else if(id==='starcap'){
   a.ball(0x293954,0,2.564,0,.411,.32,.401)
   disc(cream,.419,.44,.122,2.419)

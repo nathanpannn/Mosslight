@@ -378,7 +378,7 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   const zone=v.zone,wide=zone==='castle',time=g.time
   if(zone==='expedition'||zone==='estate'||zone==='dwelling'||zone==='loft'||g.village.forest.room()){
    const region=g.village.s.journeys.area
-   const place=worlds[zone==='expedition'?zone+region:zone]??=zone==='expedition'?crossing(g,region,hero):zone==='estate'?estateArt(g):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
+   const place=worlds[zone==='expedition'?zone+region+g.village.journeys.variant(region):zone]??=zone==='expedition'?crossing(g,region,hero):zone==='estate'?estateArt(g):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(zone==='dwelling'?.76:1);hero.root.position.copy(v.pos)

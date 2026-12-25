@@ -113,6 +113,7 @@ test('Walk or sail all routes, reject wrong runes and retain the six expedition 
     if(Math.hypot(dx,dz)<1.6&&i!==5)break
     r.move(1/60,key=>({KeyA:dx<-.12,KeyD:dx>.12,KeyW:dz<-.12,KeyS:dz>.12}[key]||false))
    }
+   if(i===0||i===1)for(let n=0;n<55;n++)r.move(1/60,()=>false)
    if(i===4)assert.ok(!r.collect(3))
    if(i!==5)assert.ok(r.collect([2,0,1][j]))
    assert.equal(s.journeys.steps[i],j+1)
@@ -133,4 +134,16 @@ test('Pinning a goal keeps a trail across reload and grants one short event grac
  assert.equal(s.events.index,0);assert.equal(guardian.grace('event'),12)
  s.wildlife.time=176;events.tick();assert.equal(s.events.index,1)
  assert.equal(load().s.guardian.trail,'goal6')
+})
+
+test('Alternate trails retain records and bought finishes across saves',()=>{
+ const {journeys:r,s,load}=start(),j=s.journeys
+ j.gems[0]=j.gems[1]=3
+ assert.ok(r.paint(0)&&r.paint(1)&&r.paint(0))
+ assert.equal(load().s.journeys.paints,3)
+ assert.equal(j.gems[0],0);assert.ok(!r.paint(2))
+ const first=r.route(4)[0].x
+ j.awards[4]=1;j.steps[4]=3
+ assert.equal(r.route(4)[0].x,first)
+ j.steps[4]=0;assert.notEqual(r.route(4)[0].x,first);assert.equal(r.rune(0),1)
 })

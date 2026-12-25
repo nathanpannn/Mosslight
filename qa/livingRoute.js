@@ -41,6 +41,7 @@ export async function livingRoute({g,click,snap,check}){
     if(Math.hypot(dx,dz)<1.4&&i!==5)break
     t.journeys.move(1/60,key=>({KeyA:dx<-.15,KeyD:dx>.15,KeyW:dz<-.15,KeyS:dz>.15}[key]||false))
    }
+   if(i===0||i===1)for(let n=0;n<55;n++)t.journeys.move(1/60,()=>false)
    if(i!==5){g.press('KeyE');field('journeys:'+(i===4?'rune:'+[2,0,1][j]:'take'))}
    check('Expedition beacon '+i+' '+j,t.s.journeys.steps[i]===j+1)
   }

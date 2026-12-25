@@ -29,7 +29,11 @@ const art={
  snow:'<path fill="#fff9e9" d="M8 22q7-16 16-8 9-8 16 8l-5 1q6 11-11 19Q7 34 13 23Z"/><path d="M24 17Q16 31 5 22m19-5q8 14 19 5M20 30l4 6 4-6"/>'
 }
 function icon(id){
- if(id.startsWith('trail'))id='starcap'
+ if(id.startsWith('trail')&&!art[id]){
+  const k=Number(id.at(-1)),c=['50ae66','329dcc','97cbea','4ac3b2','d48346','9972cf'][k]
+  const top=['M24 19Q8 16 12 4q11 4 12 15Q26 6 37 4Q35 17 24 19Z','M13 22 9 9h30l-4 13Z','M17 11a7 7 0 1 1 14 0a7 7 0 1 1-14 0','M24 22Q8 22 7 11l11 3 6-10 6 10 11-3Q40 22 24 22','M12 21 7 6l11 8 6-11 6 11L41 6l-5 15','M11 29Q2 24 2 9l15 10h14L46 9q-1 16-9 20'][k]
+  art[id]='<path fill="'+(['#7dbe47','#ffffff','#fffefa','#ffadbc','#ffc43c','#ffffff'][k])+'" d="'+top+'"/><path fill="#'+c+'" d="M8 33Q8 14 24 14T40 33Z"/><path fill="#fffbd4" d="M4 32h40v6H4Z"/><path fill="#ffd357" d="m24 19 5 6-5 6-5-6Z"/>'
+ }
  return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="#493729" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+art[id]+'</svg>'
 }
 const btn=(id,label,active=false,disabled=false)=>'<button type="button" data-run="'+id+'" class="'+(active?'active':'')+'" '+(disabled?'disabled':'')+'>'+label+'</button>'

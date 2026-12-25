@@ -4,10 +4,11 @@ import {project} from './villageArt.js'
 import {creature} from './wildArt.js'
 import {rng} from './land.js'
 import {patchWorld,follow} from './estateArt.js'
+import {wake} from './wake.js'
 import {regions} from './regionList.js'
 
 export function crossing(g,i,hero){
- const s=g.village.s.journeys,{route,color}=regions[i],rand=rng(159+i)
+ const s=g.village.s.journeys,{color}=regions[i],r=g.village.journeys,route=r.route(i),rand=rng(159+i)
  const world=patchWorld([0xc3e3ad,0xbce6f1,0xcddfec,0x173751,0xffdaa1,0xb3d9ff][i],i===3)
  const a=assembly(),water=i===1||i===3,sky=i===5
  const ground=[0x799e4b,0x2ba6b8,0xdfeefa,0x218183,0xc19461][i]
@@ -57,10 +58,25 @@ export function crossing(g,i,hero){
    hut.position.set(j*5.23,.18,-18+Math.sin(j));world.add(hut)
   }
  }
- if(i===2)for(let j=0;j<9;j++){
-  const x=-3+5.45*Math.sin(j*.39),y=1.42+4.85*Math.cos(j*.39)
-  a.add(new T.DodecahedronGeometry(),0x60aed6,x,y,-13.8,1.67,1.56,1.32)
-  a.add(new T.ConeGeometry(1,1,5),0xd1efff,x,y-.97,-13,.31,1.54,.33,Math.PI)
+ const sign=Math.sign(route[2].x)
+ if(i===1){
+  for(let j=0;j<11;j++)a.box(0xd5a56a,sign*(11-j*.58),.15,-11.5,.55,.3,1.84)
+  a.cylinder(0x854526,sign*5.4,1,-12,.08,2,.08);a.box(0xeb6648,sign*5,1.73,-12,.79,.49,.08)
+ }
+ if(i===2)for(let l=0;l<5;l++)for(let j=0;j<9;j++){
+  const x=sign*3+5.45*Math.cos(j*.3927),y=.42+5.34*Math.sin(j*.3927)-l*.25
+  a.add(new T.DodecahedronGeometry(),l?0x427493:0x60aed6,x,y,-13.8-l*1.9,1.67,1.56,1.32)
+  a.add(new T.ConeGeometry(1,1,5),0xd1efff,x,y-.97,-13-l*1.9,.31,1.54,.33,Math.PI)
+ }
+ if(i===3)for(let j=0;j<90;j++){
+  const h=j%3,from=route[h-1]||{x:0,z:12},to=route[h],u=(j%30)/30
+  const side=j%2?1:-1
+  for(let m=0;m<3;m++){
+   const x=from.x+(to.x-from.x)*u+side*(3.2+rand()),z=from.z+(to.z-from.z)*u+side*(1.7+rand())
+   const height=.7+rand()*.9
+   a.cylinder(0x35645c,x,height*.5,z,.044,height,.06)
+   a.ball(0x7fe4bf,x,height,z,.072,.18,.072)
+  }
  }
  if(i===3)for(let j=0;j<30;j++){
   const x=Math.sin(j*.97)*12,z=Math.cos(j*2.1)*11
@@ -76,10 +92,26 @@ export function crossing(g,i,hero){
  const shade=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x202437,transparent:true,opacity:.23,depthWrite:false}))
  shade.rotation.x=-Math.PI/2;shade.scale.set(water?1.22:1,water?1.97:.72,1)
  if(!sky)world.add(shade)
+ const ripple=water?wake(world,i===3?0x65ffde:0xe8fbff):null
+ const sparks=[]
+ if(i===2||sky)for(let j=0;j<24;j++){
+  const dot=new T.Mesh(new T.SphereGeometry(.085,5,4),new T.MeshBasicMaterial({color:sky?0xe5ffff:0xaff2ff}))
+  world.add(dot);sparks.push(dot)
+ }
+ if(sky){
+  a.cylinder(0x819a58,0,-.45,-12,3.45,.91,3.46)
+  a.cylinder(0xffecaf,0,.05,-12,2.88,.09,2.88)
+  for(const k of [-1,1])a.box(0xd09152,k*.59,.104,-12,.29,.03,2.4)
+  a.box(0xd09152,0,.105,-12,1.24,.03,.29)
+ }
  const glow=new T.MeshBasicMaterial({color:0xffdb52})
  const markers=route.map(({x,z},j)=>{
   const node=new T.Group();node.position.set(x,0,z);world.add(node)
-  const ring=new T.Mesh(new T.TorusGeometry(sky?2.49:1.24,.09,7,40),glow)
+  const ring=new T.Mesh(new T.TorusGeometry(sky?2.49:1.24,.09,7,40),glow.clone())
+  if(sky&&j>0){
+   const high=new T.Mesh(new T.TorusGeometry(1.72,.11,8,42),new T.MeshBasicMaterial({color:0xa350d7}))
+   high.position.y=5.55;node.add(high)
+  }
   ring.position.y=sky?1.4:.13;ring.rotation.x=sky?0:Math.PI/2;node.add(ring)
   const b=assembly()
   if(sky){
@@ -92,10 +124,24 @@ export function crossing(g,i,hero){
   if(i===0){
    b.ball(0x1d4136,0,0,0,.15,.18,.34)
    for(const side of [-1,1])b.ball(0x79eb85,side*.21,.1,0,.22,.052,.31,0,0,side*.24)
+  }else if(i===4){
+   const glyph=r.rune(j),gold=0xffe89c
+   b.box(0x463849,0,0,0,2.11,1.88,.23)
+   if(glyph===0){
+    b.ball(gold,0,0,.16,.37,.37,.065)
+    for(let l=0;l<8;l++)b.box(gold,.57*Math.sin(l*.785),.57*Math.cos(l*.785),.2,.09,.25,.05,0,0,-l*.785)
+   }else if(glyph===1){
+    b.ball(gold,0,0,.16,.62,.65,.08);b.ball(0x463849,.23,.14,.25,.51,.58,.046)
+   }else{
+    b.ball(0xb4ea84,0,0,.19,.37,.79,.06,0,0,-.64);b.box(0x486943,0,-.12,.27,.053,1.39,.04,0,0,-.64)
+   }
+  }else if(i===3){
+   for(let k=0;k<10;k++)b.ball(k%2?0xffadbd:0xffcdec,Math.sin(k*.628)*.54,.08,Math.cos(k*.628)*.54,.24,.155,.51,0,k*.628,0)
+   b.ball(0xffcd59,0,.24,0,.32,.19,.32)
   }else b.add(new T.OctahedronGeometry(),color,0,0,0,.41,.64,.41)
   const gem=b.done();if(!sky)node.add(gem)
   const pillar=new T.Mesh(new T.CylinderGeometry(.046,.046,5,6),glow);pillar.position.y=3.3;node.add(pillar)
-  return {node,gem}
+  return {node,gem,ring}
  })
  const boat=new T.Group()
  if(water||i===2||sky){
@@ -113,14 +159,39 @@ export function crossing(g,i,hero){
   const m=creature([2,3,1,4,0,5][i],i===2)
   world.add(m);animals.push(m)
  }
- world.add(a.done())
+ const groundMesh=a.done();if(i===2)groundMesh.rotation.x=-.1293;world.add(groundMesh)
  const guide=new T.Mesh(new T.ConeGeometry(.29,.79,7),glow);world.add(guide)
  return {world,update(dt,camera){
   const p=g.valley.pos,time=g.time,k=s.steps[i],q=route[k]
-  const y=sky?.92+.13*Math.sin(time*2):water?.34+.06*Math.sin(time*2):i===2?.33:.05
-  hero.root.position.y=y;shade.position.set(p.x,.07,p.z)
+  const slope=i===2?p.z*.13:0
+  const y=slope+(sky?.92+r.alt+.13*Math.sin(time*2):water?.34+.06*Math.sin(time*2):i===2?.33:.05)
+  hero.root.position.y=y;shade.position.set(p.x,.07+slope,p.z)
+  if(i===2){shade.rotation.x=-Math.PI/2-.129;boat.rotation.x=-.129}
+  ripple?.(dt,p,g.speed>.3)
+  sparks.forEach((dot,j)=>{
+   const u=(j/24+time*(sky?.41:1.58))%1,ang=j*2.4+time*2
+   dot.visible=sky||g.speed>1
+   if(sky)dot.position.set(Math.sin(ang)*1.57,u*5,3+Math.cos(ang)*1.57)
+   else dot.position.set(p.x+(j%2?1:-1)*(.91+u),slope+.22+Math.sin(u*Math.PI)*.78,p.z+u*2.13)
+  })
   boat.position.set(p.x,sky?y:y-(i===2?.33:.34),p.z);boat.rotation.y=g.heading
-  markers.forEach(({node,gem},j)=>{node.visible=j===k;gem.position.y=1.14+.21*Math.sin(time*2);gem.rotation.y=time})
+  markers.forEach(({node,gem,ring},j)=>{
+   node.visible=j===k
+   if(!node.visible)return
+   const d=Math.hypot(p.x-q.x,p.z-q.z)
+   if(i===2)node.position.y=q.z*.13
+   if(i===0){
+    const u=r.settled()?0:Math.min(1,.25+d*.55)
+    gem.position.set(1.14+Math.sin(time*3)*u*1.6,1.43+Math.cos(time*5)*.36*u,Math.sin(time*2)*u)
+    gem.rotation.y=u*time*2
+   }else if(i===1){
+    const bite=d<2.55&&r.bite()
+    ring.material.color.setHex(bite?0x5dfb72:0xffdb52);ring.scale.setScalar(bite?2.31:1)
+    gem.position.y=bite?2.52:.67+Math.sin(time*5)*.16
+   }else if(i===3){gem.scale.setScalar(.24+.86*Math.max(0,1-d/7));gem.position.set(1.14,.22,-.72)}
+   else if(i===4){gem.position.set(0,4.13,.63);gem.rotation.x=-.64}
+   else{gem.position.y=1.14+.21*Math.sin(time*2);gem.rotation.y=time}
+  })
   animals.forEach((m,j)=>{
    const u=time*.44+j*2
    m.position.set((j-1)*6+Math.sin(u)*2,sky?3:water?.07:.04,Math.cos(u)*2-j*5+5);m.rotation.y=u+1.57
@@ -131,6 +202,6 @@ export function crossing(g,i,hero){
    guide.position.set(p.x+Math.sin(u)*2.38,y+.9,p.z+Math.cos(u)*2.38)
    guide.rotation.order='YXZ';guide.rotation.set(Math.PI/2,u,0)
   }
-  follow(g,camera)
+  follow(g,camera,slope+r.alt)
  }}
 }
