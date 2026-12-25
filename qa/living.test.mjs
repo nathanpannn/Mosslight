@@ -56,3 +56,16 @@ test('Invitations wait for story completion, share rewards once and respond to r
  g.rain=.8;s.wildlife.time+=101;o.tick();assert.equal(o.current.i,5)
  assert.equal(o.join(),false)
 })
+
+test('All eight events cycle, pay once, survive saves and bring the lost kit home',()=>{
+ const {v,s,g,events:e,load}=start()
+ g.farm.beds.push({crop:1,age:0})
+ for(let i=0;i<8;i++){
+  s.wildlife.time=i*150;e.tick()
+  for(let j=0;j<3&&e.target();j++){
+   assert.ok(v.go(e.target()));assert.ok(e.finish());assert.equal(e.finish(),false)
+  }
+  assert.equal(s.events.count,i+1)
+ }
+ assert.equal(g.farm.beds[0].age,32);assert.equal(load().s.events.seen,255)
+})

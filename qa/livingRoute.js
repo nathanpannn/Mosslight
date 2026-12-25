@@ -17,4 +17,9 @@ export async function livingRoute({g,click,snap,check}){
  open();field('social');field('social:go');await snap()
  open();field('social');field('social:join');check('Shared moment',t.s.social.visits===1);hit('back')
  open();field('social');check('Outings page',width());hit('back')
+ for(let j=0;j<3;j++){
+  open();field('events');field('events:go');await snap()
+  open();field('events');field('events:act');hit('back')
+ }
+ check('Firefly trail',t.s.events.count===1)
 }

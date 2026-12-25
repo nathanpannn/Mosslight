@@ -6,6 +6,6 @@ import '../src/party.js'
 import {extensions} from '../src/village.js'
 
 test('Production import order initializes each village feature before first play',()=>{
- assert.deepEqual(extensions.map(e=>e.key),['farmstead','neighbours','forest','power','fair','guide','wildlife','social'])
+ assert.deepEqual(extensions.map(e=>e.key),['farmstead','neighbours','forest','power','fair','guide','wildlife','social','events'])
  for(const feature of extensions)assert.ok(feature.valid(feature.fresh()))
 })
