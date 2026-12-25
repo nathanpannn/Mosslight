@@ -103,7 +103,7 @@ export function makeJournal(g,store,party){
   if(id==='plant')return ['E','Plant your first seed','Press E or select a seed and right-click the soil.',8]
   if(id==='water')return ['E','Water the seedlings','Press E to make your fruit grow twice as fast.',10]
   if(id==='pick')return ['E','Pick your first fruit','Press E to add 3 berries and a seed to your inventory.',11]
-  if(task==='fruit')return ['Tab','Growing berries · '+f.seconds(target)+'s','Wait or explore. Choose Inventory or Barber from Actions.',10]
+  if(task==='fruit')return ['Tab','Growing berries · '+f.seconds(target)+'s','Try Tab → Acorn Shop. Spirit seeds buy accessories.',10]
  }
  function guidance(){
   if(!g.inside&&g.village?.tracking&&j.override)return {title:gate.name,tip:'Follow the paw prints to the south gate',target:gate}

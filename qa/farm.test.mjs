@@ -89,6 +89,7 @@ function openLesson(g){
  g.keys.add('KeyW');advance(g,153);g.keys.clear()
  assert.equal(tutorial(g)[0],'LMB')
  hit(g);assert.equal(choices(g)[0].id,'restore')
+ assert.match(g.toast,/spirit seeds.*accessories.*Acorn Shop/)
  use(g);assert.equal(g.farm.task,'bush')
 }
 function firstPlot(g){

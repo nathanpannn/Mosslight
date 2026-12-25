@@ -4,6 +4,7 @@ import {clamp,distance,mix,V} from './land.js'
 // the source so a reload can't duplicate credit or invent a different reward.
 export function makePickups(g,saved,emit){
  const all=new Map()
+ let shopHint=!g.seeds&&!g.wardrobe?.owned?.length
  function create(source,landing){
   const dx=g.p.x-source.x,dz=g.p.z-source.z
   const d=Math.max(.001,Math.hypot(dx,dz))
@@ -55,7 +56,10 @@ export function makePickups(g,saved,emit){
   g.seeds+=reward
   const message=g.farm?.loot(o)
   if(!message)g.farm?.highlight(0)
-  g.message(message||'+'+reward+' spirit seeds',1.55)
+  const tip=reward>0&&shopHint&&g.journal?.enabled
+  if(tip)shopHint=false
+  const summary=message||'+'+reward+' spirit seeds'
+  g.message(summary+(tip?'   ·   Buy accessories in the Acorn Shop':''),tip?4:1.55)
   g.save()
   emit('find',q.point.clone())
  }

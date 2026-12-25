@@ -56,6 +56,8 @@ When updating on mobile, reopen [the same game link](https://nathanpannn.github.
 
 ## Acorn Shop and Barber
 
+Choose **How to buy accessories** in the Acorn Shop for a three-step tutorial. On mobile, open **Items → Shop**. Try the Sir Whiskers moustache for free, buy it for 4 spirit seeds if you like it, then choose **Try in Barber → Save look**. The lesson never spends seeds.
+
 Press **Tab → Acorn Shop** immediately below **Barber**. You can also open **Inventory → Shop** or **U → Supplies & outfits → Acorn Shop**. Select clothes, hats, glasses or moustaches and use the turn buttons to check the fit. Look for the duck on the back of the rain jacket.
 
 Each of the four racks has six pieces. Mix and match freely, or try a coordinated look.

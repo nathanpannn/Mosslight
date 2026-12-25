@@ -34,9 +34,9 @@ function icon(id){
 const btn=(id,label,active=false,disabled=false)=>'<button type="button" data-run="'+id+'" class="'+(active?'active':'')+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 export function tailorMenu(g){
  const w=g.wardrobe
- let gear,selected,pane,note
+ let gear,selected,pane,note,lesson
  function reset(){
-  gear={...w.equipped};selected=catalogue[0];pane='style';note=''
+  gear={...w.equipped};selected=catalogue[0];pane='style';note='';lesson=false
  }
  function mirror(){
   return '<section class="mirror"><div id="portrait"></div><div class="turn">'+btn('left','↶ Turn left')+btn('right','Turn right ↷')+'</div></section>'
@@ -56,6 +56,18 @@ export function tailorMenu(g){
   return '<div class="studio">'+mirror()+'<div class="looks"><div class="switcher">'+btn('style','Hair & fur',pane==='style')+btn('wardrobe','Wardrobe · '+w.owned.length,pane==='wardrobe')+'</div>'+
    (pane==='style'?style+(gear.hat?'<p class="shopNote">Remove your hat in Wardrobe to see your hair and accessories.</p>':''):closet())+'<div class="row finish">'+btn('reset','Reset')+btn('apply','Save look',true)+'</div></div></div>'
  }
+ function shoppingLesson(){
+  const sample=byId.get('curl')
+  return `<section class="shopLesson" aria-label="Buying accessories">
+   <h3>Your first accessory</h3>
+   <ol>
+    <li><strong>Gather spirit seeds</strong>Break a crate or chop a tree. Walk over the glowing drop. One tree gives you 4 spirit seeds.</li>
+    <li><strong>Try something on</strong>Preview any accessory for free. To keep ${sample.name}, choose <b>Buy · ${sample.price} spirit seeds</b>.</li>
+    <li><strong>Wear it in the valley</strong>Choose <b>Try in Barber</b>, then <b>Save look</b>. Your purchases stay in <b>Barber → Wardrobe</b>.</li>
+   </ol>
+   <button type="button" data-run="sample" class="active">${icon(sample.id)}<span>Preview ${sample.name}<small>Free to try · ${w.owned.includes(sample.id)?'Owned':sample.price+' spirit seeds to buy'}</small></span></button>
+  </section>`
+ }
  function shop(){
   const {id,name,slot,price,line}=selected,owned=w.owned.includes(id),credit=availableAcorns(g)
   const options=catalogue.filter(p=>p.slot===slot).map(p=>{
@@ -63,16 +75,21 @@ export function tailorMenu(g){
    return btn('try-'+p.id,icon(p.id)+'<span>'+p.name+'</span><small>'+label+'</small>',id===p.id)
   }).join('')
   const cost=owned?btn('fit','Try in Barber',true):
-   btn('pay-seed','Buy · '+price+' seeds',true,g.seeds<price)+btn('pay-acorn','Buy · 1 acorn',false,!credit)
+   btn('pay-seed','Buy · '+price+' spirit seeds',true,g.seeds<price)+btn('pay-acorn','Buy · 1 acorn',false,!credit)
   const shortfall=price-g.seeds
   let hint='Each mountain acorn can be spent once. Your trail progress stays intact.'
   if(owned)hint='Yours to wear. Choose Save look in the Barber.'
   else if(shortfall>0&&!credit)hint='Collect '+shortfall+' more spirit seed'+(shortfall===1?'':'s')+(g.trail.size===7?'.':' or find a mountain acorn.')
-  return '<div class="studio store">'+mirror()+'<section class="boutique"><div class="row shopHead"><h2>Acorn Shop</h2><div class="wallet"><span>'+g.seeds+' seeds</span><span>'+credit+' acorn'+(credit===1?'':'s')+'</span></div></div>'+
+  const head='<div class="studio store">'+mirror()+'<section class="boutique"><div class="row shopHead"><h2>Acorn Shop</h2>'+btn('lesson',lesson?'Back to shop':'How to buy accessories')+'</div>'+
+   '<div class="wallet"><span>'+g.seeds+' spirit seed'+(g.seeds===1?'':'s')+'</span><span>'+credit+' acorn'+(credit===1?'':'s')+'</span></div>'
+  if(lesson)return head+shoppingLesson()+'</section></div>'
+  return head+
   '<div class="switcher categories">'+Object.entries(racks).map(([k,title])=>btn('rack-'+k,title,k===slot)).join('')+'</div><div class="catalogue">'+options+'</div>'+
   '<div class="purchase"><strong>'+name+'</strong><p>'+line+'</p><div class="payments">'+cost+'</div><p class="shopNote" role="status">'+(note||hint)+'</p></div></section></div>'
  }
  function handle(id){
+  if(id==='lesson'){lesson=!lesson;return {focus:id}}
+  if(id==='sample'){lesson=false;note='';selected=byId.get('curl');return {focus:'try-curl'}}
   const [act,val]=id.split('-')
   const fits=['style','wardrobe','off','undress','wear','rack','try','pay','fit']
   if(!fits.includes(act))return

@@ -125,6 +125,10 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   await frame()
   click('#ml-items');bag('shop')
   check('Shop protects an empty wallet',$('[data-run="pay-seed"]').disabled&&$('[data-run="pay-acorn"]').disabled)
+  bag('lesson')
+  check('Shop lesson lists three steps on touch',document.querySelectorAll('.shopLesson li').length===3&&!$('[data-run="pay-seed"]'))
+  bag('sample')
+  check('Free preview with no spirit seeds',$('[data-run="try-curl"]').classList.contains('active')&&!g.seeds&&!g.wardrobe.owned.length)
   g.seeds=240;g.trail.add(1)
   for(const [i,p] of catalogue.entries()){
    bag('rack-'+p.slot);bag('try-'+p.id)
