@@ -31,10 +31,41 @@ function leaves(reeds){
  geo.computeVertexNormals()
  return geo
 }
+// Folded, three-lobed wood sorrel at the edge of the canopy. The pale
+// midrib and the two sides of a leaflet share a seam, not a flat card.
+function sorrel(){
+ const positions=[],colours=[]
+ for(let j=0;j<5;j++){
+  const u=j*2.4,h=.28+.11*Math.cos(j*2),x=.28*Math.cos(u),z=.22*Math.sin(u)
+  for(let k=0;k<3;k++){
+   const angle=u+k*TAU/3,c=Math.cos(angle),s=Math.sin(angle)
+   const point=(r,w,y,f)=>{
+    positions.push(x+c*r-s*w,h+y,z+s*r+c*w)
+    colours.push(.31*f,.57*f,.077*f)
+   }
+   for(const side of [-1,1]){
+    point(0,0,0,.39);point(.088,side*.072,.067,.82);point(.148,0,.034,1.1)
+    point(.148,0,.034,1.1);point(.088,side*.072,.067,.82);point(.182,side*.036,.072,.9)
+   }
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+ g.computeVertexNormals()
+ return g
+}
 function clump(kind,material){
  const a=assembly(material)
  const stick=(colour,x,y,z,r,h,angle)=>a.add(new T.CylinderGeometry(.91,1,1,6),colour,x,y,z,r,h,r,0,0,angle)
  if(kind==='bank'||kind==='grove')a.add(leaves(kind==='bank'),0xffffff,0,0,0,1,1,1)
+ if(kind==='sorrel'){
+  a.add(sorrel(),0xffffff,0,0,0,1,1,1)
+  for(let j=0;j<5;j++){
+   const h=.28+.11*Math.cos(j*2)
+   stick(0x678138,.28*Math.cos(2.4*j),h*.5-.023,.22*Math.sin(2.4*j),.012,h+.05,0)
+  }
+ }
  if(kind==='bank'){
   for(const s of [-1,1]){
    const h=1.03+.12*s
@@ -79,9 +110,19 @@ export function groundLife(scene,t,trees){
    for(let j=0;j<5;j++)place('bank',x+rand()*2-1,z+rand()*2-1,.62+rand()*.74)
   }
  }
+ groups.sorrel=[]
+ // Populate this layer last to keep the other plants at their saved locations.
+ for(const tree of trees){
+  const phase=rand()*TAU
+  if(noise(tree.x*.065,tree.z*.065)<.36)continue
+  for(let k=0;k<6;k++){
+   const a=phase+rand()*1.51,r=tree.r+1+2.31*rand()
+   place('sorrel',tree.x+r*Math.cos(a),tree.z+r*Math.sin(a),.78+.72*rand())
+  }
+ }
  const dummy=new T.Object3D()
  const sets=Object.entries(groups).map(([kind,items])=>{
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:kind==='grove'||kind==='bank'?T.DoubleSide:T.FrontSide})
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:['grove','bank','sorrel'].includes(kind)?T.DoubleSide:T.FrontSide})
   const mesh=new T.InstancedMesh(clump(kind,mat),mat,items.length)
   mesh.name='Understory / '+kind;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -98,12 +139,13 @@ export function groundLife(scene,t,trees){
 
   for(const {mesh,items,kind} of sets){
    mesh.count=0
-   if(winter&&(kind==='cap'||kind==='grove')||low&&kind==='cap')continue
+   if((winter||low)&&(kind==='cap'||kind==='sorrel')||winter&&kind==='grove')continue
+   const limit=kind==='sorrel'?range*.62:range
    for(const item of items){
     const d=(item.x-x)**2+(item.z-z)**2
-    if(d>=range*range||g.farm.beds.some(p=>Math.abs(item.x-p.x)<2.59&&Math.abs(item.z-p.z)<2.59))continue
+    if(d>=limit*limit||g.farm.beds.some(p=>Math.abs(item.x-p.x)<2.59&&Math.abs(item.z-p.z)<2.59))continue
     dummy.position.set(item.x,item.y,item.z);dummy.rotation.y=item.turn
-    dummy.scale.setScalar(item.size*ease(range,range*.69,Math.sqrt(d)))
+    dummy.scale.setScalar(item.size*ease(limit,limit*.69,Math.sqrt(d)))
     dummy.updateMatrix()
     mesh.setMatrixAt(mesh.count,dummy.matrix);mesh.setColorAt(mesh.count++,item.tint)
    }

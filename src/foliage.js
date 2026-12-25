@@ -323,14 +323,16 @@ function materials(autumn,calendar={value:1}){
             float paint=texture2D(leafGrain,planeA*grainScale).r*.69+
               texture2D(leafGrain,planeB*grainScale*1.61).r*.31;
             float splotch=(paint-.535)*mix(.72,1.48,brush.w);
-            if(brush.w<.5){
-              float grain=brush.x*39.+brush.z*26.+brush.y*1.86+paint*4.6;
-              float grooves=.5+.5*cos(grain+sin(grain*.54+brush.y*.73)*1.72);
-              splotch+=.052-.21*grooves*grooves*grooves;
-            }
             float nearDetail=1.-smoothstep(9.,34.,vViewPosition.z);
             float chip=texture2D(leafGrain,planeB*vec2(.91,.7)+paint*.014).r;
             float bark=1.-smoothstep(.05,.41,brush.w);
+            // Filter the fine fissures at a distance. Use the bark mask to
+            // keep the same streaks off the lower half of each leaf spray.
+            float grain=brush.x*39.+brush.z*26.+brush.y*1.86+paint*4.6;
+            float grooves=.5+.5*cos(grain+sin(grain*.54+brush.y*.73)*1.72+chip*.95);
+            float cracks=grooves*grooves*grooves*(1.-smoothstep(1.1,3.1,fwidth(grain)));
+            float flecks=smoothstep(.62,.79,chip)*smoothstep(.37,.67,paint);
+            splotch+=bark*nearDetail*(.052-.31*cracks+.29*flecks);
             float moss=bark*(1.-smoothstep(.11,1.28,brush.y))*smoothstep(.35,.64,.69*paint+.31*chip);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.103,.158,.036)*(.59+chip),moss*.79);
             splotch+=nearDetail*(chip-.43)*.43;
@@ -540,13 +542,24 @@ function treeGeometry(kind,seed,detail){
     const path=new T.CatmullRomCurve3(trunk).getPoints((trunk.length-1)*3);
     const radii=path.map((q,i)=>mix(girth[Math.floor(i/3)],girth[Math.ceil(i/3)],i%3/3));
     limb(b,path,radii,37,seed,bark);
+    // Old limb scars and raised lips grow out of the curved trunk. Keep the
+    // canopy generator untouched so that replanting restores the same tree.
+    for(let j=0;j<2;j++){
+      const i=7+j*3,a=angle+j*2.4+seed*.42,p=path[i],r=radii[i]
+      const q=(f,h)=>V(p.x+cos(a)*r*f,p.y+h,p.z+sin(a)*r*f)
+      const rim=q(1.24,.084)
+      limb(b,[q(.51,-.16),q(.97,.023),rim],[.204,.148,.095],9,j+4,bark)
+      limb(b,[rim,q(1.26,.093),q(1.28,.099)],[.089,.063,.001],9,j,rgb(0xbf8653))
+    }
   }else limb(b,trunk,girth,8,seed,bark);
   if(detail){
     for(let i=0;i<8;i++){
       let a=TAU*i/8+.41*fol(),cx=cos(a),sz=sin(a),l=.93+fol()*.66;
       const root=[V(cx*.24,1.13+.33*sin(i*4),sz*.24),V(cx*.4,.63,sz*.46),
         V(cx*.62-sz*.083,.29,sz*.63+cx*.083),V(cx*.87,.11,sz*.81),V(cx*l,-.46,sz*l)];
-      limb(b,root,[.152,.204,.241,.168,.039],9,i,bark);
+      const flare=1+.18*cos(i*3.24+seed)
+      limb(b,root,[.152,.204*flare,.241*flare,.168,.039],9,i,bark);
+      if(i%3===1)limb(b,[root[1],V(.69*cx+.21*sz,.23,.69*sz-.21*cx),V(1.27*cx+.34*sz,-.2,1.27*sz-.34*cx)],[.121,.129,.027],6,i+17,bark)
       // Short split roots and fern fans are part of the same mesh, including
       // when a tree falls. Keep the random stream for the canopy unchanged.
       const split=V(cx*1.24-sz*.49,-.35,sz*1.24+cx*.49)

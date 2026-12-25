@@ -111,8 +111,12 @@ export function makeSky(scene,tex){
     float gorge=smoothstep(.2,.71,crest.r*.52+ledge*.32+strata.r*.16);
     diffuseColor.rgb*=.78+.36*strata.r+.09*strata.g;
     diffuseColor.rgb*=mix(vec3(.51,.62,.75),vec3(1.22,1.16,1.12),gorge);
-    float snowLine=coldSeason==2.?34.:71.;
+    float ravine=smoothstep(.31,.66,strata.g*.61+crest.r*.39);
+    float facets=smoothstep(.28,.73,ledge+.22*strata.b);
+    diffuseColor.rgb*=mix(vec3(.74,.84,.97),vec3(1.14,1.087,1.),.63*ravine+.37*facets);
+    float snowLine=coldSeason==2.?34.:coldSeason==3.?58.:coldSeason==1.?78.:70.;
     float snow=smoothstep(snowLine,snowLine+9.,highland.y+crest.g*13.-gorge*26.+ledge*8.);
+    snow*=.72+.28*ravine;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.84,.91)*(.68+.48*ledge),snow);
    `).replace('#include <fog_fragment>',`
     float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(.72,.38,smoothstep(19.,117.,highland.y)));

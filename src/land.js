@@ -2,6 +2,7 @@ import * as T from 'three'
 import {landscape,villageFloor,villageLane,villageOrigin} from './villageMap.js'
 import {longShadows} from './distance.js'
 import {groundRelief,gravel} from './relief.js'
+import {reliefNormal} from './finishes.js'
 import {caustics,waterLight} from './waterLight.js'
 export const PI=Math.PI, TAU=2*PI, V=T.Vector3, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),mix=(a,b,t)=>a+(b-a)*t
 export function ease(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
@@ -192,7 +193,7 @@ export function drawLand(scene,t,tex){
   s.uniforms.landSeason=scene.userData.calendar||{value:0}
   s.uniforms.autumn=scene.userData.autumn||{value:0};s.uniforms.player={value:player};s.uniforms.grains={value:tex}
   s.vertexShader='attribute vec3 zone;attribute float lantern;varying float lamplight;varying vec3 landPos,fields;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlandPos=position;fields=zone;lamplight=lantern;')
-  s.fragmentShader='varying float lamplight;\n'+s.fragmentShader
+  s.fragmentShader=reliefNormal+'varying float lamplight;\n'+s.fragmentShader
   s.fragmentShader=caustics+longShadows+'uniform float autumn,landSeason;uniform vec3 player;uniform sampler2D grains;varying vec3 landPos,fields;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 d=landPos.xz-player.xz;
    float contact=1.-smoothstep(0.,1.3+abs(player.y-landPos.y)*.3,length(d));
@@ -219,6 +220,14 @@ export function drawLand(scene,t,tex){
    float crag=fields.z*smoothstep(.22,.78,sediment.r+.18*soil.b);
    vec3 mineral=mix(vec3(.49,.58,.66),vec3(1.27,1.18,1.09),sediment.r+.15*grit.r);
    diffuseColor.rgb*=mix(vec3(1.),mineral,fields.z);
+   // Thin iron-rich seams follow elevation and erode at the trail edge.
+   // Warp the coordinates in metres to break up repeated noise on long slopes.
+   float seam=landPos.y*4.3+landPos.x*.41-landPos.z*.18+5.*large.g+sediment.g;
+   float cut=(1.-smoothstep(.08,.32,abs(sin(seam))))*(1.-smoothstep(.28,1.3,fwidth(seam)));
+   float shelf=fields.z*(1.-road)*(.45+.55*soil.g);
+   diffuseColor.rgb*=1.-shelf*cut*vec3(.27,.32,.36);
+   float meadow=(1.-road)*(1.-fields.z)*fields.y;
+   diffuseColor.rgb*=1.+meadow*(smoothstep(.29,.7,large.b+.19*sediment.r)-.56)*vec3(.28,.14,-.15);
    float lichens=crag*smoothstep(.41,.77,large.r+.22*grit.r);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.158,.226,.085)*(.54+soil.g),lichens*.51);
    float edge=smoothstep(150.,167.,length(landPos.xz));
@@ -253,6 +262,7 @@ export function drawLand(scene,t,tex){
    roughnessFactor*=1.-.15*crag-.12*road*sediment.r;
    vec2 slope=(aggregate.rg-.502)*loose;
    normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,.0,slope.y));
+   normal=reliefNormal(vViewPosition,normal,shelf*(.054*sediment.r-.033*cut)*reliefDetail);
   `).replace('#include <opaque_fragment>',`
    if(landPos.y<0. && landPos.x>0. && landPos.x<93. && landPos.z> -36. && landPos.z<174.){
     vec2 waterWave=texture2D(grains,landPos.xz*.026+waterTime*vec2(-.003,.008)).rg-.5;
