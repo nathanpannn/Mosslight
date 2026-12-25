@@ -71,6 +71,18 @@ test('Conditions, four sightings, daily samples, sky travel and safe exits',()=>
  tick(120);f.observe(6);assert.equal(s.forest.quartz,2)
  assert.ok(validVillage(s));assert.equal(s.forest.seen,255)
 })
+test('Mature tree unlocks hats, heavy loads and the treetop library',()=>{
+ const {v,g,power:p,s,tick,load}=start()
+ assert.ok(!p.climb()&&!p.hat(0))
+ s.memory=90;g.journal.marks.add('seek')
+ assert.ok(p.hat(0)&&p.hat(1))
+ v.pos.set(0,0,16);assert.ok(p.haul(true)&&!p.haul(false))
+ v.pos.set(0,0,-5.8);assert.ok(p.haul(false)&&!p.haul(false))
+ assert.equal(g.farm.wood,18);assert.ok(!p.available())
+ tick(120);assert.ok(p.available()&&p.climb())
+ assert.ok(v.leave()&&v.zone==='village'&&validVillage(s))
+ assert.deepEqual(load().s.power.hats,[1,1])
+})
 test('Starter logs, refunds, survival of the ford and older village saves',()=>{
  const {g,v,load,change,build,s,blocked,score}=start()
  assert.equal(g.farm.wood,12)

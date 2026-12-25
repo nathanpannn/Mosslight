@@ -126,15 +126,16 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   if(i===5?g.found:g.activated.has(i)){warp(i);return}
   g.marker=i;g.panel='';message('Following  ·  '+destinations[i].name)
  }
- function restore(all=false){
+ function restore(all=false,treesOnly=false){
   let n=0
   for(const e of items){
-   if(e.felled&&!drops.all.has(e.id)&&e.kind!=='berry'&&(all||distance(e,p)<11)&&distance(e,p)>e.r+radius+.43){
+   if((!treesOnly||e.tree)&&e.felled&&!drops.all.has(e.id)&&e.kind!=='berry'&&(all||distance(e,p)<11)&&distance(e,p)>e.r+radius+.43){
     e.felled=false;e.hp=e.max;e.recoil=0;g.harvested.delete(e.id);n++;emit('restore',e)
    }
   }
   if(n)g.journal?.record('restore')
   message(n?'Regrew '+n+(n===1?' object':' objects'):'Nothing nearby to regrow')
+  if(treesOnly){save();return n}
   save()
  }
  function nextTarget(){
@@ -308,6 +309,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   let top=g.glide?(g.valley?.done(5)?17:12):g.swim?5:boost?11.6:6.65
   if(g.swing)top*=.48
   if(g.slam)top*=.16
+  if(g.glide&&g.village?.s.claimed&&g.village.age()>=1)top*=1.18
   if(g.glide&&g.village?.neighbours.bond(5))top*=1.2
   if(!g.glide&&g.village?.farmstead.active(g.swim?'swim':'stride'))top*=g.swim?1.6:1.25
   let friction=1-Math.exp(-(g.grounded?18:g.glide?4:7.3)*dt)

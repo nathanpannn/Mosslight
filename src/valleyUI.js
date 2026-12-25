@@ -39,6 +39,7 @@ export function makeValleyUI(g){
   g.keys.clear();g.panel='valley';g.greeting=null
   if(!d.open)d.showModal()
   key=k;act=null;seq=[]
+  if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+b('back','Close book')+'</footer></section>')
   if(k==='town')return townMenu(sub)
   if(k==='book')return book()
   if(k==='companions')return friends()
@@ -234,6 +235,7 @@ export function makeValleyUI(g){
    if(code==='Tab'||code==='Escape')v.leave()
    return true
   }
+  if(v.zone==='loft'&&code==='KeyU'){open('read');return true}
   if(code==='KeyU'&&!v.flight){open();return true}
   if(v.flight){
    if(['KeyE','Escape','Tab'].includes(code))v.land(g.p.x,g.p.z)

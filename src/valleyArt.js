@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {treetop} from './heart.js'
 import {fieldLife,hideaway} from './forestArt.js'
 import {villageWorld} from './villageArt.js'
 import {assembly} from './magic.js'
@@ -255,6 +256,7 @@ export function valleyArt(scene,g,hero,halo,party){
  hatMesh.name='Straw hat';belt.name='Red sash';scarf.name='Ribbon scarf'
  lantern.name='Star lantern';feather.name='Flight feathers'
  function wear(){
+  if(v.zone!=='village')hero.root.rotation.x=0
   const {coat,hat}=g.wardrobe.equipped
   hatMesh.visible=s.hat&&!hat;scarf.visible=s.outfit>0&&!coat;belt.visible=s.sash&&!coat;lantern.visible=s.light&&v.bag.lamp>0
   flame.material.opacity=g.mode===2?1:.48
@@ -356,13 +358,18 @@ export function valleyArt(scene,g,hero,halo,party){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='village'||g.village.forest.room()){
-   const place=worlds[zone]??=zone==='village'?villageWorld(g,halo):hideaway(g,zone,halo)
+  if(zone==='loft'||zone==='village'||g.village.forest.room()){
+   const place=worlds[zone]??=zone==='village'?villageWorld(g,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(1);hero.root.position.copy(v.pos)
    hero.root.position.y=zone==='village'&&Math.abs(v.pos.z-7)<1.68&&Math.abs(v.pos.x)>2?.29:.04
-   hero.root.rotation.y=g.heading;g.vy=0;hero.update(dt,g);wear()
+   const pose=g.village.pose,u=pose?(time-pose.at)/2:1
+   const anim=zone==='village'&&u<1&&g.speed<.1
+   hero.root.rotation.x=anim&&pose.a==='bow'?Math.sin(Math.PI*u)*.61:0
+   hero.root.rotation.y=g.heading+(anim&&pose.a==='dance'?u*4*Math.PI:0)
+   if(anim&&pose.a==='dance')hero.root.position.y+=.33*Math.abs(Math.sin(u*Math.PI*4))
+   g.vy=0;hero.update(dt,g);wear()
    place.update(dt,camera);party.local(dt,camera,true);return
   }
   if(!worlds[zone]){

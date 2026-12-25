@@ -81,6 +81,7 @@ export function makeValley(g,store){
   if(v.zone==='castle')return points.exit
  }
  function near(){
+  if(v.zone==='loft')return pos.z< -1.42?{key:'read',name:'Read the tree’s story',x:0,z:-3}:null
   if(v.zone==='village')return g.village.near()
   if(g.inside||v.flight||g.free||g.rest||g.farm.placing)return
   let win,rank=Infinity
@@ -172,6 +173,7 @@ export function makeValley(g,store){
   g.message(areas[area]);return true
  }
  function leave(){
+  if(v.zone==='loft'){g.village.enter();pos.set(0,0,-5.7);return true}
   if(realms.includes(v.zone))return enter('castle',points.portal)
   return land(g.p.x,g.p.z)
  }
@@ -222,6 +224,7 @@ export function makeValley(g,store){
   }
  }
  function blocked(x,z){
+  if(v.zone==='loft')return Math.hypot(x,z)>6.55||z< -3.47
   if(g.village?.forest.room())return Math.hypot(x,z)>6.94
   if(v.zone==='village')return g.village.blocked(x,z)
   const hit=(u,w,rx,rz)=>Math.abs(x-u)<rx&&Math.abs(z-w)<rz
