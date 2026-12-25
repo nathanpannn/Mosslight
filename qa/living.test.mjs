@@ -100,3 +100,25 @@ test('Ancient Heart and seven different seals are required to bloom exactly once
  assert.ok(!q.blossom());v.pos.set(0,0,-5);assert.ok(q.blossom())
  assert.ok(!q.blossom());assert.equal(load().s.guardian.bloom,true)
 })
+
+test('Walk or sail all routes, reject wrong runes and retain the six expedition trophies',()=>{
+ const {journeys:r,s,g,v,load}=start()
+ g.wardrobe={owned:[]}
+ for(let i=0;i<6;i++){
+  assert.ok(r.enter(i));assert.ok(!r.collect())
+  for(let j=0;j<3;j++){
+   const p=r.goal()
+   for(let n=0;n<900&&s.journeys.steps[i]===j;n++){
+    const dx=p.x-v.pos.x,dz=p.z-v.pos.z
+    if(Math.hypot(dx,dz)<1.6&&i!==5)break
+    r.move(1/60,key=>({KeyA:dx<-.12,KeyD:dx>.12,KeyW:dz<-.12,KeyS:dz>.12}[key]||false))
+   }
+   if(i===4)assert.ok(!r.collect(3))
+   if(i!==5)assert.ok(r.collect([2,0,1][j]))
+   assert.equal(s.journeys.steps[i],j+1)
+  }
+  assert.ok(v.leave())
+ }
+ assert.equal(g.wardrobe.owned.length,6)
+ assert.deepEqual(load().s.journeys.awards,[1,1,1,1,1,1])
+})

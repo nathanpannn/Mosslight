@@ -1,3 +1,4 @@
+import {regions} from './regionList.js'
 export const racks={coat:'Clothes',hat:'Hats',eyes:'Glasses',lip:'Moustaches'}
 export const catalogue=[
  ['raincoat','coat','Puddle jumper',12,'A buttercup rain jacket with a duck on the back.'],
@@ -26,7 +27,7 @@ export const catalogue=[
  ['sprig','lip','Mr Sprout',4,'Two fresh green leaves, still growing under your nose.']
 ].map(([id,slot,name,price,line])=>({id,slot,name,price,line}))
 // Earned accessories belong to the wardrobe and never appear for sale.
-export const outfits=[...catalogue,{id:'finch',slot:'hat',name:'Goldfinch beret'},{id:'starcap',slot:'hat',name:'Starlight cap'}]
+export const outfits=[...catalogue,{id:'finch',slot:'hat',name:'Goldfinch beret'},{id:'starcap',slot:'hat',name:'Starlight cap'},...regions.map((r,i)=>({id:'trail'+i,slot:'hat',name:r.ore+' cap'}))]
 export const byId=new Map(outfits.map(p=>[p.id,p]))
 export function outfitFor(owned,draft){
  const equipped={}

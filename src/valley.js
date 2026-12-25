@@ -82,6 +82,7 @@ export function makeValley(g,store){
   if(v.zone==='castle')return points.exit
  }
  function near(){
+  if(v.zone==='expedition')return g.village.journeys.near()
   if(v.zone==='estate')return g.village.estate.near()
   if(v.zone==='dwelling')return g.village.dwelling.near()
   if(v.zone==='loft')return pos.z< -1.42?{key:'read',name:'Read the tree’s story',x:0,z:-3}:null
@@ -269,6 +270,7 @@ export function makeValley(g,store){
   return false
  }
  function move(dt,x,z,down){
+  if(v.zone==='expedition')return g.village.journeys.move(dt,down)
   if(v.zone==='village'&&g.village.route.mapped)return false
   if(v.zone){
    const town=v.zone==='village',wide=v.zone==='castle',r=v.zone==='estate'?14.4:town?25.7:wide?11.4:7.2,d=v.zone==='estate'?13.9:town?18.8:wide?8.9:6.5

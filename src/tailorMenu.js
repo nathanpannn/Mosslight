@@ -29,6 +29,7 @@ const art={
  snow:'<path fill="#fff9e9" d="M8 22q7-16 16-8 9-8 16 8l-5 1q6 11-11 19Q7 34 13 23Z"/><path d="M24 17Q16 31 5 22m19-5q8 14 19 5M20 30l4 6 4-6"/>'
 }
 function icon(id){
+ if(id.startsWith('trail'))id='starcap'
  return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="#493729" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+art[id]+'</svg>'
 }
 const btn=(id,label,active=false,disabled=false)=>'<button type="button" data-run="'+id+'" class="'+(active?'active':'')+'" '+(disabled?'disabled':'')+'>'+label+'</button>'

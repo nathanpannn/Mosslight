@@ -2,6 +2,7 @@ import * as T from 'three'
 import {project} from './villageArt.js'
 import {assembly} from './magic.js'
 import {creature} from './wildArt.js'
+import {regions} from './regionList.js'
 import {beds,cabin} from './estate.js'
 import {rng} from './land.js'
 
@@ -66,9 +67,14 @@ export function estateArt(g){
   if(!n)a.box(0xefd595,0,.064,0,1.05,.09,1.05,0,.785)
   p.add(a.done());cache.set(n,p);return p.clone()
  }
+ const lamp=new T.Mesh(new T.OctahedronGeometry(.42),new T.MeshBasicMaterial())
+ lamp.position.set(-1.14,2.76,-9.86);world.add(lamp)
  const lots=[],homes=[]
  let last='',image=''
  return {world,update(dt,camera){
+  const region=t.s.journeys.decor
+  lamp.visible=region>=0
+  if(lamp.visible){lamp.material.color.setHex(regions[region].color);lamp.rotation.y=g.time}
   const key=s.rank+':'+s.plots.join(',')
   if(key!==last){
    last=key

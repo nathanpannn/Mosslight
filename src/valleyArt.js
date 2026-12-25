@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {treetop} from './heart.js'
 import {fieldLife,hideaway} from './forestArt.js'
+import {crossing} from './regionArt.js'
 import {estateArt,trailGate} from './estateArt.js'
 import {dwellingArt} from './dwellingArt.js'
 import {villageWorld} from './villageArt.js'
@@ -375,8 +376,9 @@ export function valleyArt(scene,g,hero,halo,party,grains){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='estate'||zone==='dwelling'||zone==='loft'||g.village.forest.room()){
-   const place=worlds[zone]??=zone==='estate'?estateArt(g):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
+  if(zone==='expedition'||zone==='estate'||zone==='dwelling'||zone==='loft'||g.village.forest.room()){
+   const region=g.village.s.journeys.area
+   const place=worlds[zone==='expedition'?zone+region:zone]??=zone==='expedition'?crossing(g,region,hero):zone==='estate'?estateArt(g):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(zone==='dwelling'?.76:1);hero.root.position.copy(v.pos)

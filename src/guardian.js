@@ -48,9 +48,9 @@ export const guardian={key:'guardian',fresh,valid,create(t,s){
   scene.add(crown,flowers,spray);crown.position.set(villageOrigin.x,villageOrigin.y,villageOrigin.z-9)
   const a=assembly(new T.MeshStandardMaterial({vertexColors:true,emissive:0xe95398,emissiveIntensity:.46}))
   a.cylinder(0x834344,0,12,0,1.06,16,1.06)
-  for(let j=0;j<55;j++){
+  for(let j=0;j<92;j++){
    const u=j*2.4,r=rand()*12
-   a.add(new T.IcosahedronGeometry(1),j%2?0xffc9dd:0xff81b5,Math.sin(u)*r,26-r*.56+rand()*3,Math.cos(u)*r,4.74,3.24,4.6)
+   a.add(new T.IcosahedronGeometry(2),j%2?0xffc9dd:0xff81b5,Math.sin(u)*r,26-r*.56+rand()*3,Math.cos(u)*r,4.74,3.24,4.6)
   }
   crown.add(a.done())
   for(let i=0;i<7;i++){

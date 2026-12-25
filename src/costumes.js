@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {fabricPoint,atFace} from './totoro.js'
+import {regions} from './regionList.js'
 import {byId} from './tailor.js'
 
 const tau=Math.PI*2,sides=[-1,1],ink=0x201c29,butter=0xffe39b,cream=0xfff5db,gold=0xf6ad32
@@ -217,6 +218,12 @@ function hat(id){
   a.ball(0x873938,.036,2.699,0,.053,.041,.048)
   a.ball(0xffd541,.352,2.653,.294,.061,.178,.036,0,0,-.64)
   a.ball(ink,.309,2.588,.326,.067,.059,.028)
+ }else if(id.startsWith('trail')){
+  const c=regions[Number(id.at(-1))].color
+  a.ball(c,0,2.564,0,.44,.27,.445)
+  disc(cream,.493,.49,.073,2.419)
+  a.add(new T.OctahedronGeometry(),gold,0,2.814,0,.14,.17,.14)
+  for(const j of [-1,1])a.ball(cream,j*.23,2.62,.34,.085,.035,.042,0,0,j*.53)
  }else if(id==='starcap'){
   a.ball(0x293954,0,2.564,0,.411,.32,.401)
   disc(cream,.419,.44,.122,2.419)

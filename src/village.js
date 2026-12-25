@@ -1,3 +1,4 @@
+import {journeys} from './journeys.js'
 import {guardian} from './guardian.js'
 import {skills} from './skills.js'
 import {estate} from './estate.js'
@@ -27,7 +28,7 @@ export const plans={
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
-export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide,wildlife,social,events,estate,skills,guardian]
+export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide,wildlife,social,events,estate,skills,guardian,journeys]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})

@@ -21,7 +21,7 @@ export function fieldMenu(g,{action,heading,render,close}){
    '<section class="v-desk"><nav>'+pages.map(e=>button(e.id,e.label,false,page===e?'selected':'')).join('')+'</nav>'+
    '<div class="v-stats"><span>'+v.count('wood')+' wood</span><span>'+v.count('fruit')+' fruit</span><span>'+v.count('coin')+' coins</span><span>'+g.seeds+' spirit seeds</span></div>'+
    (note?'<p class="v-note" role="status">'+note+'</p>':'')+content+
-   '<footer>'+action(v.zone==='village'?'town/plan':'book','Back')+action('back','Close')+'</footer></section>','field/'+page.id)
+   '<footer>'+action(v.zone==='village'?'town/plan':v.zone==='expedition'?'field/journeys':v.zone==='estate'?'field/estate':'book','Back')+action('back','Close')+'</footer></section>','field/'+page.id)
   v.dialog.querySelector('section').scrollTop=0
  }
 }

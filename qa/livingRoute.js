@@ -30,4 +30,20 @@ export async function livingRoute({g,click,snap,check}){
  v.leave();await snap();v.leave();check('Home exit',!v.zone)
  open();field('skills');check('Career progress',width()&&t.s.skills.care>0);hit('back')
  open();field('guardian');check('Guardian objectives',width()&&!t.guardian.blossom());hit('back')
+ for(let i=0;i<6;i++){
+  open();field('journeys');field('journeys:start:'+i);await snap()
+  check('Region '+i,v.zone==='expedition')
+  for(let j=0;j<3;j++){
+   const p=t.journeys.goal()
+   for(let n=0;n<1200&&t.s.journeys.steps[i]===j;n++){
+    const dx=p.x-v.pos.x,dz=p.z-v.pos.z
+    if(Math.hypot(dx,dz)<1.4&&i!==5)break
+    t.journeys.move(1/60,key=>({KeyA:dx<-.15,KeyD:dx>.15,KeyW:dz<-.15,KeyS:dz>.15}[key]||false))
+   }
+   if(i!==5){g.press('KeyE');field('journeys:'+(i===4?'rune:'+[2,0,1][j]:'take'))}
+   check('Expedition beacon '+i+' '+j,t.s.journeys.steps[i]===j+1)
+  }
+  g.press('KeyU');field('journeys:craft:'+i);field('journeys:leave')
+  check('Region keepsake',t.s.journeys.decor===i&&!v.zone&&g.wardrobe.owned.includes('trail'+i))
+ }
 }
