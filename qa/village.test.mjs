@@ -39,6 +39,17 @@ test('Market deliveries respect daily limits, prices, storage caps and reloads',
  assert.equal(bag.harvest[0],0);assert.equal(g.seeds,12)
  assert.ok(validVillage(next.s))
 })
+test('Cottage designs validate each digit and survive moving, painting and reloading',()=>{
+ const {s,change,build,g,load}=start()
+ assert.ok(build(16,'home')&&build(0,'garden'))
+ const wood=g.farm.wood
+ assert.ok(!change(0,'finish','2132'))
+ for(const n of ['1101','4314','3333x',[],1121,null])assert.ok(!change(16,'finish',n))
+ assert.ok(change(16,'finish','4322')&&change(16,'move',1)&&change(1,'paint'))
+ assert.equal(g.farm.wood,wood)
+ assert.deepEqual(load().s.plots[1],{kind:'home',rank:1,paint:0,guest:-1,trim:'322'})
+ s.plots[1].trim='0xx';assert.ok(!validVillage(s))
+})
 function start(){
  const records=new Map()
  const store={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)}

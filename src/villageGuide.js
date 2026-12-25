@@ -32,7 +32,7 @@ export const villageGuide={key:'guide',fresh,valid,create(t,d){
   const plots=t.list(),f=s.farmstead
   const evidence={
    home:plots.some(p=>p.kind==='home'),bridge:plots.some(p=>p.kind==='bridge'),
-   style:plots.some(p=>p.paint||p.rank>1),sow:f.beds.some(Boolean)||f.yields,
+   style:plots.some(p=>p.paint||p.rank>1||p.trim&&p.trim!=='111'),sow:f.beds.some(Boolean)||f.yields,
    pick:f.yields,catch:f.casts,meal:f.meals,craft:f.crafted,invite:t.homes().length,
    friend:s.neighbours.some(p=>p.xp),nature:s.forest.seen,hats:s.power.hats.some(Boolean),
    cedar:s.power.hauled>=0,fair:s.fair.rounds.some(Boolean),passport:s.fair.rounds.every(Boolean)
@@ -65,7 +65,7 @@ export const villageGuide={key:'guide',fresh,valid,create(t,d){
    case 'pick':return ['Crops take up to 38 seconds of play. Menus pause growth. Choose Explore village, then '+open+' and return to Farm. Choose Harvest when a bed is ripe.','farm','Check beds']
    case 'sell':return ['Find Your basket in Market. Choose Sell one beside a crop or fish. Keep one crop for lunch. The trader sells wood and changes stock every two minutes of play.','market','Open Market']
    case 'meal':return ['Choose Cook & eat under Harvest lunch to speed up crops. For Fish stew, first choose Fillet for cooking in Market. An Orchard tart uses valley fruit.','kitchen','Open kitchen']
-   case 'style':return ['Open a built plot and choose Recolour for free, or Upgrade to add growth. Move keeps its level. Dismantle refunds timber once the resident has moved out.',...manage(plots.findIndex(Boolean))]
+   case 'style':return ['Pick a cottage and choose Decorate. Try the four rows for free, then Save & view. Share the design number with a friend. Recolour works on any project. Moving keeps its style and level. Dismantle refunds timber once the resident has moved out.',...manage(plots.findIndex(Boolean))]
    case 'fair':return [festival[g.options.season],'fair','Open Festival']
    case 'nature':return ['In Nature, visit the Crystal grotto habitat and '+use+' at the glowing entrance. Look for quartz inside. Four discoveries open the sky island. Samples return each village day.','nature','Open Nature']
    case 'craft':return ['In Market, scroll to Workshop. Spend 8 coins and 1 wood on Pole upgrade for easier fishing. Rich compost increases yields and Lunch basket extends meals.','market','Open Market']

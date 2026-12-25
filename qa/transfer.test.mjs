@@ -94,6 +94,7 @@ test('A pre-village save can start a village, transfer it and reject malformed p
  installSave(phone,JSON.stringify(original),sample())
  const g=boot(phone),t=g.village
  assert.ok(t.enter()&&t.build(1,'garden')&&t.build(16,'home')&&t.farmstead.plant(0))
+ assert.ok(t.change(16,'finish','3231'))
  t.tick(15)
  const data=exportSave(g)
  installSave(desktop,data,sample())

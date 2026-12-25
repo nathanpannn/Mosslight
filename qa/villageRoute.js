@@ -21,6 +21,13 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  v.steps[0]=stories[0].length
  key('E');act('invite:16:0');await snap()
  check('Resident appears',t.residents[0]?.id===0)
+ key('U');act('plot:16');act('decorate:16')
+ act('pick:16:0:2');act('pick:16:1:3');act('pick:16:2:2');act('pick:16:3:3')
+ check('Local preview leaves current cottage alone',document.querySelector('.v-style strong').textContent==='Design 2323'&&!t.s.plots[16].trim)
+ act('plot:16');act('decorate:16')
+ check('Cancel restores original look',document.querySelector('.v-style strong').textContent==='Design 1111')
+ act('pick:16:0:2');act('pick:16:1:3');act('pick:16:2:2');act('pick:16:3:3');act('apply:16');await snap()
+ check('View furnished cottage',!g.panel&&t.s.plots[16].trim==='323'&&t.s.plots[16].paint===1&&t.s.guide.marks.includes('style'))
  key('U');act('friends');act('friend:0');act('friend:0:celebrate')
  check('Birthday party',t.s.neighbours[0].xp===3&&v.bag.coin===4)
  act('plan');act('plot:23');act('build:23:bridge');await snap()

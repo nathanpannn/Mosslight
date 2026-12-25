@@ -1,4 +1,5 @@
 import {lots,plans,levels,colors,ages} from './village.js'
+import {designer} from './cottage.js'
 import {people} from './stories.js'
 
 export function villageMenu(g,{render,heading,close,action}){
@@ -8,6 +9,7 @@ export function villageMenu(g,{render,heading,close,action}){
  const row=(...items)=>'<div class="row">'+items.join('')+'</div>'
  const card=(title,line,buttons='')=>'<article><h3>'+title+'</h3><p>'+line+'</p>'+buttons+'</article>'
  const stats=()=>'<div class="v-stats"><b>'+('★'.repeat(t.stars())+'☆'.repeat(5-t.stars()))+'</b><span>'+g.farm.wood+' wood</span><span>'+v.bag.coin+' coins</span><span>'+t.score()+' growth</span></div>'
+ const decorate=designer(t,{btn,primary,row,render,heading,close},colors)
  const ctx={g,t,v,s,btn,primary,row,card,show,run,close}
  function show(title,content,focus='plan'){
   const note=t.notice;t.notice=''
@@ -47,7 +49,7 @@ export function villageMenu(g,{render,heading,close,action}){
   }
   const n=3*p.rank,level=p.rank===3?'Fully upgraded':n+' wood to upgrade'
   let html=card(plans[p.kind][0]+' · '+l.label,'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
-   row(primary('upgrade:'+i,'Upgrade',p.rank===3||wood<n),btn('paint:'+i,'Recolour'),btn('go:'+i,'Visit'),btn('relocate:'+i,'Move'),btn('remove:'+i,'Dismantle',p.guest>=0)))
+   row(primary('upgrade:'+i,'Upgrade',p.rank===3||wood<n),p.kind==='home'?primary('decorate:'+i,'Decorate'):'',btn('paint:'+i,'Recolour'),btn('go:'+i,'Visit'),btn('relocate:'+i,'Move'),btn('remove:'+i,'Dismantle',p.guest>=0)))
   if(p.kind==='home'){
    if(p.guest>=0)html+=card(people[p.guest].name+' lives here','You can invite them back any time.',row(btn('release:'+i,'Move out')))
    else html+=card('Invite a resident','Finish a friend’s story to invite them. Each friend needs their own cottage.',
@@ -72,6 +74,7 @@ export function villageMenu(g,{render,heading,close,action}){
    if(op==='tree')v.pos.set(0,0,-5.7)
    return
   }
+  if(['decorate','pick','apply'].includes(op))return decorate(op,i,b,c)
   if(op==='heart')return heart()
   if(op==='plot')return plot(i)
   if(op==='relocate')return plan(i)

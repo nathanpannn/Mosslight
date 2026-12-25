@@ -31,6 +31,64 @@ function petals(a,x,z,y,c,size=.22){
  for(let i=0;i<5;i++)bud(a,c,x+cos(i*1.257)*size*.66,y,z+sin(i*1.257)*size*.66,size*.52,size*.4,size*.52)
  bud(a,gold,x,y+.055,z,size*.44)
 }
+function trimmings(a,trim,c){
+ const [roof,porch,garden]=trim
+ if(roof==='2'){
+  rod(a,ink,[0,4.49,.54],[0,5.52,.54],.05)
+  bud(a,gold,0,5.48,.54,.108)
+  rod(a,gold,[-.67,5.29,.54],[.76,5.29,.54],.049)
+  for(const k of [-1,1]){
+   rod(a,gold,[.5,5.29+.16*k,.54],[.76,5.29,.54],.064,.024)
+   a.ball(0x669d78,-.45,5.29+.1*k,.54,.33,.124,.049,0,0,-k*.42)
+  }
+ }else if(roof==='3'){
+  a.box(ink,0,4.56,.31,1.03,.19,1.03)
+  a.box(amber,0,4.96,.31,.68,.68,.69)
+  for(const k of [-1,1])for(const j of [-1,1])a.box(wood,k*.366,4.96,.31+j*.36,.102,.697,.105)
+  a.box(grain,0,5.29,.31,1.05,.11,1.05)
+  a.add(new T.ConeGeometry(.78,.61,4),c,0,5.615,.31,1,1,1,0,PI/4)
+  bud(a,gold,0,5.98,.31,.124)
+ }
+ if(porch==='2'){
+  for(let k=-4;k<=4;k++){
+   const x=k*.37,tint=k%2?cream:c
+   a.box(tint,x,2.55,1.945,.368,.085,.663,.44)
+   a.box(tint,x,2.31,2.221,.368,.211,.081)
+   a.ball(tint,x,2.21,2.222,.179,.087,.043)
+  }
+ }else if(porch==='3'){
+  const tie=k=>[k*.51,2.62+.027*k*k,2.117]
+  for(let k=-3;k<=3;k++){
+   const [x,y,z]=tie(k)
+   if(k<3)rod(a,ink,tie(k),tie(k+1),.021)
+   rod(a,ink,[x,y,z],[x,y-.124,z],.016)
+   lantern(a,x,y-.22,z,.104)
+  }
+  for(const k of [-3,3])rod(a,ink,tie(k),[k*.51,2.86,1.64],.036)
+ }
+ for(const sign of [-1,1]){
+  const x=sign*2.28,z=1.964
+  if(garden==='2'){
+   a.cylinder(wood,x,.51,z,.071,1.05,.071)
+   a.box(c,x,1.107,z,.47,.33,.469)
+   a.cylinder(c,x,1.273,z,.233,.472,.233,PI/2)
+   a.box(ink,x,1.24,z+.248,.312,.052,.031)
+   a.box(cream,x,1.097,z+.248,.175,.069,.032)
+   a.box(gold,x+.256*sign,1.329,z,.035,.408,.029)
+   a.box(0xd64726,x+.256*sign,1.476,z+.086,.037,.132,.181)
+  }else if(garden==='3'){
+   rod(a,0xad5132,[x,.012,z],[x,.502,z],.18,.279)
+   a.cylinder(0xe38b53,x,.49,z,.315,.104,.315)
+   for(let k=0;k<8;k++){
+    const X=x+.179*sin(2.4*k),Z=z+.17*cos(2.4*k),y=.752+.213*sin(4*k)
+    rod(a,fern,[x,.512,z],[X,y,Z],.024)
+    bud(a,fern,X,.64,Z,.157,.213,.141)
+    bud(a,k%2?0xff94b6:0x9480ea,X,y+.15,Z,.151)
+    bud(a,cream,X,y+.188,Z+.112,.058)
+   }
+  }
+ }
+}
 function project(p){
  const a=assembly(),{box,ball,cylinder}=a,r=p.rank,c=colours[p.paint]
  if(p.kind==='home'){
@@ -104,6 +162,7 @@ function project(p){
    cylinder(gold,0,3.274,1.8,.325,.115,.325,PI/2)
    for(const k of [-1,1])box(ink,0,3.28,1.899,.06,.704,.055,0,0,k*.78)
   }
+  if(p.trim)trimmings(a,p.trim,c)
   if(p.guest>=0)for(const side of [-1,1])lantern(a,side*.687,2.13,1.91,.136)
  }else if(p.kind==='bridge'){
   for(let j=-6;j<=6;j++)box(j%2?grain:wood,0,.084+.132*cos(j*.26),j*.346,3,.18,.33)
@@ -266,13 +325,18 @@ export function villageWorld(g,halo,grains){
  const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
  function refresh(){
   for(const [i,p]of s.plots.entries()){
-   const key=p?[p.kind,p.paint,p.rank,p.guest>=0].join('/'):''
+   const key=p?[p.kind,p.paint,p.rank,p.guest>=0,p.trim||'111'].join('/'):''
    if(key===(plots[i]?.name||''))continue
    if(plots[i])world.remove(plots[i])
    plots[i]=null
    if(!p)continue
    if(!cache.has(key))cache.set(key,project(p))
    const o=plots[i]=add(cache.get(key).clone(),lots[i].x,0,lots[i].z);o.name=key
+  }
+  // Keep one shared mesh per occupied design, including when a plot moves.
+  const active=new Set(plots.filter(Boolean).map(o=>o.name))
+  for(const [key,mesh] of cache)if(!active.has(key)){
+   mesh.geometry.dispose();cache.delete(key)
   }
   for(const o of guests.values())o.visible=false
   for(const o of lightsByDoor.values())o.visible=false
@@ -307,7 +371,7 @@ export function villageWorld(g,halo,grains){
   veilTree(covers(0,-9,scale*4.1,scale*11))
   for(const [i,o]of plots.entries())if(o){
    const l=lots[i],tall=s.plots[i].kind==='home'||s.plots[i].kind==='seat'&&s.plots[i].rank===3
-   o.material=tall&&covers(l.x,l.z,3.06,4.95)?veil:solid
+   o.material=tall&&covers(l.x,l.z,3.06,s.plots[i].trim?.[0]==='3'?6.1:4.95)?veil:solid
   }
   for(const r of t.residents){
    const trip=t.neighbours.at(r.id)

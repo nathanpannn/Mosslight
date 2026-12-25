@@ -26,6 +26,16 @@
 #valley .v-map .lived{background:#ffb798}
 #valley .v-map strong,#valley .v-recipes strong{display:block;font-size:20px;color:#365d4b;line-height:1.2}
 #valley .v-map small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#694028;letter-spacing:0}
+#valley .v-style>div:first-child{display:grid;grid-template-columns:minmax(152px,28%) 1fr;gap:18px;margin-bottom:14px}
+#valley .v-style aside{text-align:center;align-self:center;color:#375538}
+#valley .v-style aside p{font-size:14px;line-height:1.32}
+#valley .v-style svg{width:100%;max-width:240px;display:block;margin:0 auto 7px}
+#valley .v-style fieldset{border:0;min-width:0;margin:0 0 7px;padding:0}
+#valley .v-style legend{color:#385233;font-weight:800;margin-bottom:3px}
+#valley .v-style button{padding:9px 11px;min-height:40px}
+#valley .v-style fieldset button{font-size:15px}
+#valley .v-style button[aria-pressed=true]{background:#365e45;color:#fff8d7;border-color:#31513d}
+@media(max-width:600px){#valley .v-style>div:first-child{display:block}#valley .v-style aside{display:flow-root;text-align:left}#valley .v-style svg{float:left;width:36%;margin-right:10px}#valley .v-style fieldset button{font-size:14px;padding:8px}}
 #valley .v-desk progress{display:block;width:100%;accent-color:#47825a;margin:10px auto}
 @media(max-width:520px){#valley .v-map{gap:3px}#valley .v-desk{padding:10px}#valley .v-desk nav button{font-size:14px}#valley .v-map small{font-size:10px}}
 #valley:not(:has(.cards)){width:min(94vw,660px)}

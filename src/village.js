@@ -9,6 +9,7 @@ import {distance} from './land.js'
 
 import {lots} from './lots.js'
 import {connectVillage} from './villageMap.js'
+import {validTrim,validCode} from './cottage.js'
 export {lots}
 export const plans={
  home:['Cottage',5,'⌂'],garden:['Wild garden',2,'✿'],pond:['Lily pond',3,'≈'],
@@ -30,6 +31,7 @@ export function validVillage(s){
   if(p===null)continue
   if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind)||
    !whole(p.rank,3)||!p.rank||!whole(p.paint,3)||!Number.isInteger(p.guest)||p.guest< -1||p.guest>=people.length)return false
+  if(p.trim!==undefined&&(p.kind!=='home'||!validTrim(p.trim)))return false
   if(p.guest>=0){
    if(p.kind!=='home'||assigned.has(p.guest))return false
    assigned.add(p.guest)
@@ -105,7 +107,10 @@ export function makeVillage(g){
  function change(i,act,value){
   const p=s.plots[i]
   if(!p)return false
-  if(act==='paint')p.paint=(p.paint+1)%colors.length
+  if(act==='finish'){
+   if(p.kind!=='home'||!validCode(value))return false
+   p.paint=Number(value[0])-1;p.trim=value.slice(1)
+  }else if(act==='paint')p.paint=(p.paint+1)%colors.length
   else if(act==='upgrade'){
    if(p.rank>=3||!v.pay({wood:p.rank*3}))return false
    p.rank++

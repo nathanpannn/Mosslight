@@ -16,6 +16,8 @@ Select a green + on the village plan to spend your starter timber on a cottage o
 
 Open **Village → Tutorial** on a phone or **U → Tutorial** on desktop. The 18 lessons cover building, farming, fishing, cooking, trade, upgrades, residents, nature, the Heart Tree and all four festivals. Choose any lesson to read it, then use its button to track that activity. Completed lessons stay checked in your save. **Hide tips** silences the reminders without stopping progress.
 
+**Decorate a cottage** from the village plan. Choose the paint, roof, porch and garden for free, then use **Save & view** to see it in the world. To share the look, tell a friend the four-digit design number. Each digit gives the option to select in the corresponding row. Moving the cottage keeps its decorations.
+
 While in the village, tap **Village** or press **U** for the plan. Walk up to a project, resident or discovery and tap **Visit** or press **E**. Use **Exit** or **Tab** to go back. Village days last two minutes of active play. Menus pause the clock. Crops and celebrations wait for you between sessions.
 
 * **Heart Tree** shows the next rating goal and your growth. Buildings, residents, older stories, photos, crops and discoveries count. New powers unlock at 8, 24, 52 and 90 growth. Win hide-and-seek to dress Blue and White. At 52, carry cedar from the south bank to the tree. At 90, climb to the library and visit the shelves.
