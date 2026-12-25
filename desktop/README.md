@@ -4,7 +4,7 @@ Download the file ending in **-win-x64.exe** from the [newest release](https://g
 
 The app targets Windows 10 or 11 on x64 and requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and hardware-accelerated WebGL 2. If WebView2 is unavailable, download **Mosslight.html** instead and open it in a compatible desktop browser.
 
-Use **F11** for fullscreen, **Esc** for settings and **F1** for WebView2 SDK notices. Follow the glowing tracks with **WASD** and left-click the first crate. Press **U** for stories. See the [game guide](../README.md) for the full controls.
+Use **F11** for fullscreen, **Esc** for settings and **F1** for WebView2 SDK notices. Follow the glowing tracks with **WASD** and left-click the first crate. Press **U** for stories. See the [player guide](../GUIDE.md#controls) for the full controls.
 
 The app serves the embedded game from memory. Progress and preferences live in the app profile under `%LOCALAPPDATA%\Mosslight\WebView2`. You can move the executable without moving your save. The browser edition uses separate storage.
 
