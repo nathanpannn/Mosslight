@@ -5,12 +5,13 @@ import {makePickups} from './pickups.js'
 import {choices,actionsForMenu} from './actions.js'
 import {atPorch} from './home.js'
 import {evolve,cycle} from './weather.js'
+import {readClock,selectTime,advanceTime} from './clock.js'
 export const radius=.63
 export function readProgress(store){
  let save
  try{save=JSON.parse(store?.getItem('mosslight.save.v1'))}catch{}
  const ints=(a,max)=>new Set(Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<max):[])
- return {wardrobe:readWardrobe(save?.wardrobe),pending:save?.pending,found:!!save?.found,trail:ints(save?.trail,7),activated:ints(save?.awakened,5),harvested:ints(save?.valley===2?save?.broken:[],4096),seeds:clamp(Math.floor(Number(save?.seeds)||0),0,99999),mode:[0,1,2].includes(save?.mode)?save.mode:0,mute:!!save?.mute}
+ return {clock:readClock(save,[0,1,2].includes(save?.mode)?save.mode:0),wardrobe:readWardrobe(save?.wardrobe),pending:save?.pending,found:!!save?.found,trail:ints(save?.trail,7),activated:ints(save?.awakened,5),harvested:ints(save?.valley===2?save?.broken:[],4096),seeds:clamp(Math.floor(Number(save?.seeds)||0),0,99999),mode:[0,1,2].includes(save?.mode)?save.mode:0,mute:!!save?.mute}
 }
 export const home={x:0,z:48,name:'Sunbell Meadow'}
 export function makePlay(terrain,items,solids,store,emit=()=>{}){
@@ -24,7 +25,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   swing:0,wave:0,slam:false,grace:.13,launch:0,buffer:0,shake:0,hit:0,wind:0,attention:null,marker:1,focus:1,unlock:false,walk:0,toast:'',toastTime:0,title:'Sunbell Meadow',panel:'',free:false,resetTimer:0,dirty:false,activeLift:-1}
  const drops=g.drops=makePickups(g,state.pending,emit)
  function progress(){
-  return {valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,seeds:g.seeds,mode:g.mode,mute:g.mute}
+  return {valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,clock:{...g.clock},seeds:g.seeds,mode:g.mode,mute:g.mute}
  }
  function save(){
   try{store?.setItem('mosslight.save.v1',JSON.stringify(progress()))}catch{}
@@ -301,7 +302,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    message(cost?'Wind call   ·   −5 seeds':'Wind call   ·   Gift of the spirits',1.45)
   }
   if(key==='KeyR')restore()
-  if(key==='KeyT'){g.mode=(g.mode+1)%3;save();message(['Morning','Apricot dusk','Firefly night'][g.mode])}
+  if(key==='KeyT'){selectTime(g,(g.mode+1)%3);save();message(['Morning','Apricot dusk','Firefly night'][g.mode])}
   if(key==='KeyC'){g.aim= Math.atan2(Math.sin(g.heading),-Math.cos(g.heading));g.pitch=.151;g.zoom=8.25}
   if(key==='KeyP')g.free=!g.free
  }
@@ -313,7 +314,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  }
  function tick(dt){
   if(g.panel)return
-  g.time+=dt;evolve(g,dt);g.valley?.tick(dt);g.village?.tick(dt)
+  g.time+=dt;advanceTime(g,dt);evolve(g,dt);g.valley?.tick(dt);g.village?.tick(dt)
   if(!g.valley?.zone&&!g.valley?.flight){drops.tick(dt);g.farm?.tick(dt);g.journal?.tick(dt)}
   g.airPitch=mix(g.airPitch||0,g.launch>0||g.glide?.22:0,1-Math.exp(-3.75*dt))
   for(const key of ['toastTime','hit','grace','launch','buffer','cheer','groupPhoto'])g[key]=Math.max(0,g[key]-dt)

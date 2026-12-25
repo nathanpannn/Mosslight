@@ -63,6 +63,10 @@ export function makeSky(scene,tex){
    sky=mix(sky,sky*vec3(1.16,.84,.57),autumn*(1.-night)*pow(s,4.)*(1.-storm));
    sky+=(1.-storm*.96)*(1.-.64*cover)*sunC*(pow(s,9.)*.092+pow(s,42.)*.41+pow(s,400.)*1.48)*(1.-night*.73);
    sky+=(1.-storm)*(1.-cover)*(1.-cover)*mix(sunC*vec3(13.,12.,10.),vec3(3.),night)*(1.-smoothstep(.026,.031,dist));
+   float moon=night*(1.-cover)*(1.-storm);
+   float maria=texture2D(tex,(d.xy-solar.xy)*3.5+vec2(.52,.74)).r;
+   sky=mix(sky,vec3(.91,1.12,1.48)*(.65+.82*maria),moon*(1.-smoothstep(.027,.031,dist)));
+   sky+=moon*vec3(.085,.154,.31)*exp(-12.*dist);
    vec2 star=d.xz/(h+.32)*370.;
    float point=step(.986,fract(sin(dot(floor(star),vec2(32.23,52.03)))*2435.43))*(1.-smoothstep(.02,.31,length(fract(star)-.5)));
    sky+=vec3(point*night*(1.-storm)*1.87*(1.-cover));
@@ -142,12 +146,15 @@ export function makeSky(scene,tex){
  const channels=[u.topC.value,u.rimC.value,u.sunC.value,u.cloudC.value,scene.fog.color,sun.color,fill.color,fill.groundColor,u.solar.value]
  const previous=channels.map(c=>c.clone())
  let last=0,until=-1,lift=.265,density=0
- function update(t,pos,camera,m,storm=0){
+ const warm=new T.Color(),cool=new T.Color()
+ let cycling=false
+ function update(t,pos,camera,m,storm=0,path=null){
   const first=mode<0,blend=first?1:1-Math.exp(-4*Math.max(0,t-last));last=t
   const calendar=scene.userData.calendar?.value??(autumn.value?0:1)
-  const changed=m!==mode||month!==calendar
+  const changed=m!==mode||month!==calendar||cycling!==!!path
+  cycling=!!path
   if(changed&&!first)until=t+2
-  if(changed||storm!==u.storm.value||t<=until){
+  if(cycling||changed||storm!==u.storm.value||t<=until){
    const direct=sun.intensity,ambient=fill.intensity,edge=rim.intensity,dark=u.night.value
    for(let i=0;i<channels.length;i++)previous[i].copy(channels[i])
    mode=m;season=autumn.value;month=calendar
@@ -157,13 +164,25 @@ export function makeSky(scene,tex){
    scene.fog.color.set(sky.fog);scene.fog.density=m===2?.0073:.00465
    sun.color.set(sky.sun);sun.intensity=sky.power;fill.color.set(sky.ambient);fill.groundColor.set(sky.earth);fill.intensity=sky.fill;rim.intensity=m===2?.15:.37
    u.storm.value=storm
+   if(path){
+    const noon=[harvest,skies[0],snowDay,blossomDay][month]
+    const tint=(color,k)=>color.set(noon[k]).multiplyScalar(path.day)
+      .add(warm.set(skies[1][k]).multiplyScalar(path.dusk)).add(cool.set(skies[2][k]).multiplyScalar(path.night))
+    tint(u.topC.value,'top');tint(u.rimC.value,'rim');tint(u.cloudC.value,'cloud')
+    tint(u.sunC.value,'sun');sun.color.copy(u.sunC.value);tint(scene.fog.color,'fog')
+    tint(fill.color,'ambient');tint(fill.groundColor,'earth')
+    u.solar.value.set(path.x,path.y,path.z).normalize();u.night.value=path.night
+    sun.intensity=noon.power*path.day+3.16*path.dusk+1.29*path.night
+    fill.intensity=noon.fill*path.day+1.27*path.dusk+1.02*path.night
+    rim.intensity=.37-.22*path.night
+   }
    if(month===2){
     fill.color.lerp(ice,.24);fill.groundColor.lerp(ice,m===2?.16:.27)
     scene.fog.color.lerp(ice,m===2?.05:.115)
    }else if(month===3&&m!==2){
     u.rimC.value.lerp(petal,.105);fill.groundColor.lerp(petal,.19)
    }
-   let tint=m===2?.12:m===1?.48:1
+   let tint=path?path.day+.48*path.dusk+.12*path.night:m===2?.12:m===1?.48:1
    u.topC.value.lerp(steel,tint*storm);u.rimC.value.lerp(pearl,.84*tint*storm)
    u.sunC.value.lerp(silver,.76*tint*storm);u.cloudC.value.lerp(pearl,.92*tint*storm)
    scene.fog.color.lerp(pearl,.68*tint*storm);scene.fog.density+=.0072*storm

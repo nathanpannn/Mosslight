@@ -34,6 +34,7 @@ function validate(file){
  requireValid(validAlbum(file.photos))
  requireValid(count(file.savedAt,8640000000000000,1)&&number(best,36000))
  requireValid(obj(p)&&p.valley===2&&flags(p,'found','mute')&&count(p.seeds)&&count(p.mode,2))
+ if(p.clock!==undefined)requireValid(obj(p.clock)&&bool(p.clock.auto)&&number(p.clock.hour,24)&&p.clock.hour<24)
  requireValid(ids(p.awakened,5)&&ids(p.trail,7)&&ids(p.broken,4096))
  const broken=new Set(p.broken)
  requireValid(array(p.pending,broken.size,d=>position(d)&&broken.has(d.id))&&new Set(p.pending.map(d=>d.id)).size===p.pending.length)

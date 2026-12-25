@@ -139,6 +139,7 @@ export function boot(qa=false){
   if(k==='fov'){camera.fov=resizeFov(camera.aspect);camera.updateProjectionMatrix()}
   painted=''
  },!!lens)
+ if(qa)g.clock.auto=false
  daylight(g,0)
  const prints=makeGuidance(g,scene,indoors,foliage.lane)
  const resizeFov=aspect=>Math.min(83,g.options.fov+(g.inside?13:0))+clamp((1.25-aspect)*16,0,14)
@@ -183,7 +184,7 @@ export function boot(qa=false){
   air.update(g,dt)
   life.update(dt,g);holiday.update(g);understory(g)
   damp(g);rain.update(dt,g,camera)
-  sky.update(t,g.p,camera,g.mode,g.cloud)
+  sky.update(t,g.p,camera,g.mode,g.cloud,g.sunPath)
   water.update(t,g.p,g.mode,sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
   places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p,g.options.quality)
   garden.update();lootArt.update();pointer.update()

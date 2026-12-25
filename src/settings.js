@@ -1,5 +1,6 @@
 import {defaults,preferences} from './preferences.js'
 import {savePanel} from './savePanel.js'
+import {clockLabel,selectTime} from './clock.js'
 
 const groups=[
  ['Graphics',[
@@ -20,7 +21,7 @@ const groups=[
   ['footprints','Guiding footprints','Show a path to the current objective.'],
   ['hints','Quest hints','Show the current chapter and next step.'],
   ['weather','Weather','Automatic weather changes as you play.',['auto','rain','clear']],
-  ['mode','Time of day','Choose the light across the valley.',['morning','dusk','night']]
+  ['mode','Time of day','Choose the light across the valley.',['morning','dusk','night','auto']]
  ]],
  ['Saves',[]]
 ]
@@ -71,7 +72,8 @@ export function makeSettings(g,store,apply,hdr){
   elem('.options').scrollTop=0
  }
  function sync(){
-  const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.mode,weather:g.weather}
+  const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.clock.auto?3:g.mode,weather:g.weather}
+  elem('#note-mode').textContent=g.clock.auto?'Valley time '+clockLabel(g)+' · A day lasts 24 minutes of play.':'Fixed light. Choose Auto for sunrise and moonlight.'
   panel.querySelectorAll('input[name]').forEach(el=>{
    const v=current[el.name]
    if(el.type==='radio')el.checked=String(v)===el.value
@@ -94,7 +96,8 @@ export function makeSettings(g,store,apply,hdr){
  }
  function change(k,v){
   if(k==='hints'){if(v!==g.journal.enabled)g.journal.toggle()}
-  else if(k==='mode'||k==='mute'){g[k]=v;g.save()}
+  else if(k==='mode'){selectTime(g,v);g.save()}
+  else if(k==='mute'){g.mute=v;g.save()}
   else if(Object.hasOwn(defaults,k)){
    options[k]=v
    if(k==='weather'){g.weather=v;g.weatherTime=0}
