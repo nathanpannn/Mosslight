@@ -197,6 +197,18 @@ export function groundLife(scene,t,trees,obstacles=[]){
    if(Math.abs(t.height(u,v)+.15)<.62)patch('shale',u,v,.56+roll()*.72,roll()*TAU,null,'lip')
   }
  }
+ // Low slate shelves sit off the boarding path. The separate seed keeps
+ // every collectible and tree at its old coordinates in existing saves.
+ const slopeRoll=rng(205818)
+ for(const [x,z] of [[-45,66],[-43,74],[-32,67],[-47,81],[-33,83],[-44,88],[-34,90],[-29,75]]){
+  for(let i=0;i<11;i++){
+   const u=x+(slopeRoll()-.5)*4.2,v=z+(slopeRoll()-.5)*2.7
+   if(t.path(u,v)>.19||t.height(u,v)<.21)continue
+   const size=1.05+1.68*slopeRoll()
+   patch('shale',u,v,size,slopeRoll()*TAU,null,'lip')
+   if(i%3===1)patch('moss',u+.26,v-.18,.46*size,slopeRoll()*TAU,null,'cushion')
+  }
+ }
  const dummy=new T.Object3D()
  const sets=Object.entries(groups).map(([kind,items])=>{
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:['grove','bank','sorrel'].includes(kind)?T.DoubleSide:T.FrontSide})

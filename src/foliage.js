@@ -180,6 +180,13 @@ function materials(autumn,calendar={value:1},illustration={value:0}){
        }
       #endif
       ${grass?'transformed *= .14+.86*smoothstep(1.95,3.3,length(wpos.xz-beds[13]));':''}
+      ${grass&&!blooms?`
+       // Wind-scoured grass on the walking house route. Keep flowers and
+       // collectible silhouettes clear, and feather into the surrounding field.
+       vec2 pass=wpos.xz-vec2(-38.,74.);
+       pass.y=max(0.,abs(pass.y)-13.);
+       transformed.y*=.49+.51*smoothstep(3.9,13.2,length(pass));
+      `:''}
       float windWave = sin(wpos.x*0.62 + wpos.z*0.39 - windClock*1.61);
       float windTip = sin(wpos.x*1.79 - wpos.z*0.91 - windClock*3.36);
       vec3 drift = vec3(0.081*windWave+0.021*windTip,0.003*windTip,0.032*windTip);

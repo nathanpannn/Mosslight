@@ -73,6 +73,28 @@ async function route(){
   await frame()
  }
  const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ if(location.hash==='#highlands'){
+  const views=[['approach',-5,7,20],['workshops',.5,7.75,19],['stacks',-5,13,-16],['twilight',10,6,18],['bell',0,0,0]]
+  const w=c.width=1440,h=c.height=900
+  for(const [name,x,y,z] of views){
+   g.options.quality=name==='approach'||name==='twilight'?'anime':'ultra'
+   g.options.season=name==='bell'?0:name==='twilight'?3:1;g.mode=name==='twilight'?1:0
+   resize(w,h);stageAt(-39,z?96:87,0,-.21);g.free=!!z;hold(150)
+   const q=g.valley.castle
+   if(z){
+    camera.position.set(q.x+x,q.base+y,q.z+z)
+    camera.lookAt(q.x,q.base+7.68,q.z)
+    camera.updateMatrixWorld()
+    draw()
+    ctx.drawImage(stage,0,0,w,h)
+    await send(name+'.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',.96)))
+   }else await snap(name,0)
+   check(name+' renders with valid shadows and depth',!gl.getError()&&camera.matrixWorld.elements.every(Number.isFinite))
+   await frame()
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#profile'){
   await profile({app,report,frame,stageAt,hold,check,snap,c})
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'

@@ -9,7 +9,7 @@ const iron=0x35323b,black=0x241e27,steel=0x536072,rust=0x9d4835,copper=0xc46842,
 // Every fixed part shares one draw per detail tier. Use the same rain, frost,
 // timber grain and glowing glass as the inhabited cottages.
 function kit(mat){
- const a=assembly(mat,'brass')
+ const a=assembly(mat,'brass',true)
  function tube(c,x,y,z,r,h,top=r,n=12,rx=0,ry=0,rz=0){
   return a.add(new T.CylinderGeometry(top,r,h,n),c,x,y,z,1,1,1,rx,ry,rz)
  }
@@ -49,31 +49,145 @@ function port(a,x,y,z,r,angle,shade){
  a.box(iron,x+.18*dx,y,z+.18*dz,.052,r*2,.06,0,angle)
  a.box(iron,x+.18*dx,y,z+.18*dz,r*2,.052,.06,0,angle)
 }
-function turret(a,d,x,z,b,h,r,wall,roof,n){
- a.as('stone');a.tube(wall,x,b+h/2,z,r,h,r*.96,16)
- for(const [offset,k,c] of [[0,1.12,iron],[.16,1.06,brass],[h-.19,1.04,oak],[h,1.22,iron]]){
-  a.tube(c,x,b+offset,z,r*k,.152,r*k,16)
+// Stepped furnace drums, each with its own sight tubes, patch plates and
+// a darker skirt. Keep cutouts, silhouette and glazing in the distant mesh.
+function drum(a,d,x,y,z,r,yaw,paint){
+ const point=(u,h,R)=>[x+r*R*sin(u),y+r*h,z+r*R*cos(u)]
+ const tones=[0x82726a,0xb29273,0x8a8776,0x9e8175,0x89786a]
+ a.add(new T.SphereGeometry(1,32,18),paint,x,y,z,r,r*.957,r)
+ a.tube(iron,x,y-.23*r,z,r*.81,.59*r,r*.98,32)
+ a.tube(black,x,y-.07*r,z,r*1.062,r*.338,r*1.043,32)
+ for(let i=0;i<16;i++){
+  const u=yaw+(i-.5)*pi/8,lip=i%3===0?.24:.18
+  const panel=new T.CylinderGeometry(1.065,1.083,lip+.21,4,1,true,u+.008,pi/8-.016)
+  a.add(panel,tones[(i*3)%5],x,y+r*(lip-.21)/2,z,r,r,r)
+  for(const h of [-.14,.125])d.stud(iron,...point(u+.054,h,1.075),.027*r)
+  if(i%2===0){
+   a.box(iron,...point(u,.161,1.061),r*.043,r*.23,r*.065,0,u)
+   d.stud(brass,...point(u,.201,1.102),.03*r)
+  }
+  if(i%3===1)d.box(steel,...point(u+.16,-.075,1.075),.18*r,.1*r,.05*r,0,u+.16)
+  // Curved seams on the domes and little drain streaks below the bands.
+  const arc=[]
+  for(let j=0;j<=8;j++){
+   const t=.175+j*.161
+   arc.push(new T.Vector3(...point(u,.958*sin(t),cos(t))))
+  }
+  d.add(new T.TubeGeometry(new T.CatmullRomCurve3(arc),9,r*.007,4),i%3?0x4c3832:brass,0,0,0,1,1,1)
  }
- // Overlapping bell-shaped courses with an upturned lip.
- const rise=1.78*r
- for(let j=0;j<5;j++){
-  const rad=t=>r*(.085+1.16*(1-t)**1.35)
-  a.tube(j%2?new T.Color(roof).multiplyScalar(.83):roof,x,b+h+rise*(j+.5)/5+.065,z,rad(j/5)+.045,rise*.216,rad((j+1)/5),16)
+ for(const s of [-1,1]){
+  const u=yaw+s*.252
+  const axis=(h,R)=>point(u,h,R)
+  a.rod(iron,...axis(.38,.72),...axis(.505,1.026),r*.144,16)
+  a.rod(s<0?0xaa8b62:0x889386,...axis(.478,.974),...axis(.51,1.046),r*.155,18)
+  a.rod(0x15161a,...axis(.495,1.013),...axis(.516,1.058),r*.103,16)
+  d.rod(0x546c60,...axis(.316,.951),...axis(.21,.991),r*.018)
  }
- a.tube(brass,x,b+h+rise+.26,z,.16,.48,.021,8)
- d.stud(gold,x,b+h+rise+.47,z,.113)
- for(let j=0;j<n;j++){
-  const angle=j*tau/n
-  windowBay(a,x+r*.967*sin(angle),b+h-.999,z+r*.967*cos(angle),angle,r*.444,.87,j%3?oat:0xadced1)
-  const u=angle+pi/n
-  d.box(oak,x+r*.97*sin(u),b+h*.5,z+r*.97*cos(u),.094,h-.22,.123,0,u)
-  d.box(gold,x+r*1.065*sin(u),b+h-.29,z+r*1.065*cos(u),.124,.38,.26,0,u,.05)
+ a.tube(iron,x,y+.94*r,z,.135*r,.109*r,.14*r)
+}
+// Tiny overhanging homes fitted between the heavier castings. Flat-backed
+// rafters and a ridge piece read clearly from above and under the eaves.
+function dormer(a,d,x,y,z,w,u,roof,wall=cream){
+ const block=(m,c,dx,dy,dz,W,H,D,rx=0)=>a.as(m).box(c,x+w*(dx*cos(u)+dz*sin(u)),y+w*dy,z+w*(dz*cos(u)-dx*sin(u)),w*W,w*H,w*D,rx,u)
+ block('stone',wall,0,0,0,1,.49,.53)
+ block('wood',oak,0,-.265,0,1.07,.077,.64)
+ block('wood',iron,0,.25,0,1.19,.047,.86)
+ for(const s of [-1,1]){
+  block('wood',roof,0,.35,s*.214,1.19,.084,.538,s*.52)
+  block('wood',oak,s*.476,-.015,.277,.037,.465,.035)
+  block('wood',iron,s*.33,-.339,.11,.081,.173,.371)
+  for(let i=-4;i<=4;i++){
+   const t=i*.123
+   d.as('wood').box(i%3?0x633d31:brass,x+w*(t*cos(u)+s*.22*sin(u)),y+w*.399,z+w*(s*.22*cos(u)-t*sin(u)),w*.016,w*.023,w*.5,s*.52,u)
+  }
  }
- if(h>3.46){
-  a.tube(oak,x,b+h-1.86,z,r*1.052,.15,r*1.052,16)
-  for(let j=0;j<5;j++){
-   const u=j*tau/5
-   port(d,x+r*sin(u),b+.93,z+r*cos(u),.238,u,oat)
+ for(const s of [-1,1]){
+  block('wood',oak,.49*s,0,.08,.051,.302,.206)
+  block('glass',0x93b0b7,.522*s,0,.08,.016,.219,.145)
+  block('wood',oak,.535*s,0,.08,.023,.025,.179)
+  block('wood',oak,s*.492,.284,0,.043,.165,.399)
+ }
+ block('wood',brass,0,.497,0,1.24,.074,.089)
+ const door=w>1.28
+ if(door){
+  block('wood',oak,0,-.052,.286,.198,.411,.045)
+  block('wood',black,0,-.052,.317,.146,.356,.026)
+  block('glass',oat,0,.027,.336,.121,.113,.022)
+  block('wood',brass,0,-.242,.357,.254,.039,.159)
+ }
+ for(const dx of door||w<1.1?[-.29,.29]:[-.308,0,.308]){
+  block('wood',black,dx,.02,.28,.164,.244,.053)
+  block('glass',(dx>0&&u>0)||w<.99?0x72949b:0xffc781,dx,.02,.313,.119,.202,.022)
+  block('wood',oak,dx,.02,.331,.023,.209,.022)
+  block('wood',oak,dx,.058,.333,.147,.024,.026)
+ }
+}
+function manifold(a,points,r,paint){
+ const path=points.map(p=>new T.Vector3(...p))
+ a.add(new T.TubeGeometry(new T.CatmullRomCurve3(path),points.length*5,r,10),paint,0,0,0,1,1,1)
+ for(let i=1;i<path.length-1;i++){
+  const v=path[i+1].clone().sub(path[i-1]).setLength(r*.31),p=path[i]
+  a.rod(iron,...p.clone().sub(v).toArray(),...p.clone().add(v).toArray(),r*1.29,12)
+  v.multiplyScalar(.35)
+  a.rod(brass,...p.clone().sub(v).toArray(),...p.clone().add(v).toArray(),r*1.31,12)
+ }
+}
+function sail(a,d,s){
+ // Double-sided, bowed linen gores with scalloped trailing edges.
+ const pt=(i,t)=>[s*(4.03+(1.26+.375*i)*t),2.53+.58*i+(.02+.49*i)*t,-.49-1.69*t+.11*i]
+ for(let i=0;i<=4;i++){
+  const p=pt(i,0),q=pt(i,1)
+  a.rod(iron,...p,...q,.084)
+  d.stud(brass,...q,.111)
+  if(i===4)break
+  const cloth=new T.PlaneGeometry(1,1,6,6),pos=cloth.attributes.position
+  for(let j=0;j<=6;j++)for(let k=0;k<=6;k++){
+   const t=k/6,v=j/6,[x,y,z]=pt(i+v,t)
+   pos.setXYZ(j*7+k,x-s*.145*t*t*sin(v*pi),y,z+.278*sin(t*pi*.87)*sin(v*pi))
+  }
+  cloth.computeVertexNormals()
+  for(let side=0;side<2;side++){
+   const sheet=cloth.clone()
+   if(side){sheet.index.array.reverse();sheet.computeVertexNormals()}
+   a.as('cloth').add(sheet,i%2?0x915849:0xa76b55,0,0,0,1,1,1)
+  }
+  for(let k=0;k<6;k++){
+   const edge=t=>[pos.getX(t*7+6),pos.getY(t*7+6),pos.getZ(t*7+6)]
+   a.rod(oak,...edge(k),...edge(k+1),.057)
+  }
+  for(let k=1;k<6;k++)d.rod(brass,...pt(i,k/6),...pt(i+1,k/6),.016)
+ }
+}
+function lookout(a,d){
+ a.rod(steel,-1.36,11.18,-.44,-2.19,13.65,-.44,.14)
+ a.rod(iron,-3.37,12.04,-.42,.16,13.61,-.42,.131)
+ a.rod(iron,-3.32,12.64,-.42,.16,14.21,-.42,.041)
+ for(let i=0;i<=10;i++){
+  const x=-3.34+i*.348,y=12.04+.157*i
+  d.rod(iron,x,y,-.42,x,y+.6,-.42,.031)
+ }
+ a.tube(iron,-2.19,13.52,-.44,.31,.42,.71,9)
+ a.tube(0xc09263,-2.19,14.071,-.44,.644,.805,.71,9)
+ for(let i=0;i<9;i++){
+  const u=i*tau/9
+  a.box(black,-2.19+.661*sin(u),14.18,-.44+.661*cos(u),.328,.334,.082,0,u)
+  d.as('glass').box(i%3?0x779892:oat,-2.19+.712*sin(u),14.181,-.44+.712*cos(u),.261,.226,.023,0,u)
+ }
+ a.tube(0x544338,-2.19,14.677,-.44,.858,.443,.241,9)
+ a.tube(brass,-2.19,14.999,-.44,.13,.27,.077)
+ for(let i=0;i<2;i++){
+  const s=i?1:-1
+  const tip=[s*6.36,9.52,-.93],hub=[s*2.05,9.13,-.93]
+  a.rod(iron,...hub,...tip,.055)
+  a.rod(iron,hub[0],hub[1]-.43,-.93,tip[0],tip[1]-.26,-.93,.049)
+  for(let k=0;k<12;k++){
+   const p=t=>[s*(2.05+t*4.31/12),9.13+.39*t/12-(t%2?(.43-.17*t/12):0),-.93]
+   d.rod(steel,...p(k),...p(k+1),.03)
+  }
+  a.stud(brass,...tip,.166)
+  for(let j=0;j<3;j++){
+   const u=j*tau/3+.57
+   a.box(iron,tip[0]+.412*sin(u),tip[1]+.412*cos(u),-.905,.152,.799,.079,0,0,-u)
   }
  }
 }
@@ -112,7 +226,7 @@ function cottage(a,d,x,z,b,w,h,wall,roof){
 function boiler(a,d){
  a.ball(iron,0,5.3,0,4.725,3.78,3.68)
  const levels=[[1.57,1.15],[2.17,2.88],[3.29,4.24],[4.48,4.905],[4.98,4.96],[6.34,4.81],[7.55,4.04],[8.62,2.86],[9.1,1.03]]
- const plates=[0x974937,0xb55a3d,0x9f4733,0x893835,0xa05341,0x79423b,0xb26146]
+ const plates=[0x87564a,0x955f4d,0x78524b,0x704740,0x945d49,0x6a4945,0x80554a]
  const band=(c,y,r,h)=>a.add(new T.CylinderGeometry(1,1,1,48),c,0,y,0,r,h,r*.795)
  for(let j=0;j<levels.length-1;j++){
   const [y,r]=levels[j],[Y,R]=levels[j+1],N=j===0?12:20
@@ -145,27 +259,34 @@ function boiler(a,d){
   a.rod(brass,x,6.29,z,4.77*X,5.76,3.78*Z,.085)
   if(i<5)for(const y of [6.78,7.1])a.rod(y<7?iron:gold,x,y,z,5.4*sin(u+.221),y,4.45*cos(u+.221),.042,6)
  }
- for(const side of [-1,1]){
-  // Two dark eyepieces above the riveted jaw.
-  const x=1.66*side
-  a.ball(brass,x,5.62,3.52,.9,.9,.57)
-  a.ring(gold,x,5.62,3.97,.61,.126)
-  a.ball(black,x,5.62,4.03,.559,.57,.308)
-  a.as('glass').ball(oat,x-.104,5.7,4.286,.248,.26,.113)
-  for(let i=0;i<10;i++)d.stud(iron,x+.75*sin(i*tau/10),5.62+.75*cos(i*tau/10),3.87)
+ // Hinge wheels, a curved overbite and two return lines below the firebox.
+ a.ball(black,0,4.233,3.76,2.69,.713,.921)
+ for(let i=-6;i<=6;i++){
+  const u=i*.145,x=3.18*sin(u),z=2.21+2.44*cos(u)
+  a.box(i%3?0x93705a:0xa08464,x,4.486+.28*u*u,z,.491,.597,.36,.13,u)
+  a.box(i%2?0x8d653c:0xaf834d,x,4.119+.29*u*u,z-.036,.371,.298,.204,0,u)
+  d.stud(iron,x+.196*sin(u),4.566+.28*u*u,z+.192*cos(u),.051)
  }
- a.box(iron,0,4.08,3.77,4.61,.91,.94)
- for(const s of [-1,1])a.box(rust,0,4.12+s*.41,3.81,4.84,.231,1.17)
- for(let i=-4;i<=4;i++){
-  a.box(cream,i*.476,4.12,4.263,.382,.5,.205,0,0,i*.012)
-  d.stud(gold,i*.491,3.72,4.41)
+ for(let j=0;j<2;j++){
+  const line=[]
+  for(let k=-4;k<=4;k++){
+   const u=k*.308
+   line.push([3.46*sin(u),3.738-j*.308+u*u*(.417+.135*j),2.096+(2.58-.237*j)*cos(u)])
+  }
+  manifold(a,line,j?.172:.195,j?0x664841:0x84564a)
+ }
+ for(const s of [-1,1]){
+  const points=[[3.11,7.07,2.64],[3.64,6.12,3.16],[3.78,5.73,3.28],[3.74,4.71,3.31],[3.17,4.11,3.66],[2.55,4.282,3.54]]
+  manifold(a,points.map(([x,y,z])=>[x*s,y,z]),.224,s<0?0x776055:steel)
+  a.ball(iron,s*3.73,4.63,3.278,.334,.321,.338)
+  a.ring(brass,s*3.73,4.63,3.521,.208,.047)
  }
 }
 function exhaust(a,d,s,x,z,b,h,r){
  // Flared, open stacks, each with its own angled axis and sooty lining.
- const angle=-s*.179,X=t=>x-t*sin(angle),Y=t=>b+t*cos(angle)
+ const angle=-s*.224,X=t=>x-t*sin(angle),Y=t=>b+t*cos(angle)
  const course=(c,t,r,l,top=r)=>a.tube(c,X(t),Y(t),z,r,l,top,14,0,0,angle)
- course(steel,h*.5,r,h,r*.91)
+ course(s>.9?0x875342:0x645655,h*.5,r,h,r*.91)
  for(const k of [.05,.322,.63,.92]){
   course(iron,k*h,r*1.14,.215)
   course(k<.5?rust:brass,k*h+.07,r*1.19,.084)
@@ -232,24 +353,46 @@ export function walker(grains){
  mat.defines.WALKING_HOUSE=1
  root.name='The moving house'
  boiler(a,d)
- // The lower cottages hang over the boiler. The upper storeys are an
- // uneven little skyline, visible from the mountain as well as the meadow.
+ // The oldest drum leans towards the ridge. The boarding path looks up
+ // between two smaller drums with their own workshops and flue pipes.
  cottage(a,d,.19,-2.832,6.38,2.86,2.63,cream,red)
- cottage(a,d,-1.38,1.992,6.72,2.578,2.82,0xe3a56c,slate)
- cottage(a,d,.462,.036,8.02,3.241,3.08,0xeab576,0x824054)
- turret(a,d,-2.48,-2.214,6.28,3.45,1.21,0xde934c,slate,7)
- turret(a,d,2.585,-2.16,6.309,2.629,1.07,0xcb6842,sage,6)
- turret(a,d,1.604,2.276,6.06,3.81,1.28,cream,red,8)
- turret(a,d,-3.44,.667,5.947,2.322,1.166,0xc4774b,red,7)
- turret(a,d,3.7,.77,6.159,2.96,.989,0xb48060,slate,6)
- turret(a,d,-1.682,-.473,8.34,3.81,.944,cream,sage,6)
+ drum(a,d,-1.37,9.744,-.42,2.643,-.22,0x825e55)
+ drum(a,d,-2.62,7.275,1.86,1.933,-.59,0x774f49)
+ drum(a,d,1.277,7.986,2.578,2.101,.13,0x86544a)
+ drum(a,d,2.16,8.08,-1.137,1.774,2.89,0x6a4943)
+ lookout(a,d)
+ dormer(a,d,.828,10.752,.666,2.025,.232,0xb37937,0xe7c993)
+ dormer(a,d,-1.79,11.94,-1.508,1.37,2.764,0x965137,0xb79759)
+ dormer(a,d,-3.385,8.899,1.107,1.155,-1.059,0xb37e3d)
+ dormer(a,d,1.694,7.265,4.633,1.496,.183,0x983529)
+ dormer(a,d,.476,7.101,4.477,.976,-.36,0xb34f35,0xb9a572)
+ dormer(a,d,2.531,6.759,4.154,.654,.624,0xb0743c,0xe7b064)
+ dormer(a,d,-1.928,6.687,3.938,1.359,.11,0xa57433)
+ dormer(a,d,-3.831,6.639,3.41,1.232,-.76,0x86403a,0xe6bf7e)
+ dormer(a,d,3.773,6.984,1.991,1.659,1.206,0x88372c,0xd9bc8c)
+ dormer(a,d,2.268,8.634,-2.733,1.574,2.868,0x934739)
+ dormer(a,d,-2.617,8.378,-2.625,1.642,-2.629,0x99713b)
+ dormer(a,d,.666,5.732,4.039,1.257,-.129,0x933b33)
+ dormer(a,d,-2.062,5.625,3.62,.863,-.47,0x9a422c)
+ a.tube(0x9c7746,2.331,9.824,-.65,.781,2.029,.835,9)
+ a.tube(iron,2.331,10.826,-.65,.898,.14,.976,9)
+ a.tube(0xab7137,2.331,11.281,-.65,1.061,.881,.068,9)
+ a.rod(iron,2.331,11.64,-.65,2.331,12.071,-.65,.042)
+ for(let j=0;j<9;j++){
+  const u=tau*j/9
+  windowBay(d,2.331+.78*sin(u),10.26,-.65+.78*cos(u),u,.226,.423,j%3?0x99b6b8:oat)
+ }
+ a.tube(0x86523f,1.278,6.275,2.585,1.39,1.875,1.986,24)
+ a.tube(iron,1.278,5.41,2.585,1.42,.222,1.459,24)
+ manifold(a,[[1.811,6.287,3.86],[2.001,5.921,4.492],[2.59,5.363,4.518],[2.702,4.931,4.364],[2.856,4.412,3.575]],.202,0x845844)
+ manifold(a,[[-3.29,5.77,2.13],[-4.092,5.38,2.696],[-4.57,4.198,2.436],[-4.294,3.09,1.86],[-2.8,2.357,1.078]],.182,steel)
  const mouths=[],gears=[],rotor=wheel(mat)
  function drive(x,y,z,yaw,r,speed){
   const axle=mount(body,new T.Group(),x,y,z,yaw)
   const cog=mount(axle,rotor.clone())
   cog.scale.setScalar(r);gears.push({cog,speed})
  }
- drive(0,7.32,3.665,0,.767,.56)
+ drive(-.635,5.811,4.056,0,.495,.56)
  drive(-.05,4.242,-4.213,pi,.862,.68)
  drive(1.331,3.94,-3.951,pi-.27,.42,-1.36)
  drive(-1.38,4.126,-3.934,pi+.27,.416,-1.36)
@@ -257,9 +400,10 @@ export function walker(grains){
   const X=x=>s*x
   drive(X(5.014),5.067,.127,s*pi*.5,.79,-s*.71)
   a.tube(black,X(4.8),5.067,.127,1.054,.329,1.054,18,0,0,pi/2)
-  for(const [x,z,h,r] of [[3.56,-1.14,s===1?5.622:4.315,.512],[3.99,-.132,3.326,.361],[2.77,-.055,s===1?4.436:6.725,.42]]){
-   mouths.push(exhaust(a,d,s,X(x),z,6.362,h,r))
-  }
+  // A fan of tall chimneys on the starboard side and three lower vents.
+  const pipes=s>0?[[3.281,-1.2,7.644,.396,1.29],[3.776,-.206,6.368,.423,1.78],[2.576,.446,7.984,.362,.588]]:
+   [[3.323,-1.49,4.062,.302,.73],[2.683,-.5,5.381,.278,1.42],[1.825,-1.36,6.331,.226,.652]]
+  for(const [x,z,h,r,lean] of pipes)mouths.push(exhaust(a,d,s*lean,X(x),z,6.362,h,r))
   // Manifolds returning into the underside and smaller pressure lines.
   for(const [dx,dz,r,c] of [[0,0,.145,copper],[.38,.194,.083,gold]]){
    const path=[[3.81,7.95,-1.22],[4.38,7.31,-1.55],[4.42,5.36,-1.839],[4.001,4.496,-2.611],[2.96,4.06,-3.532],[2.33,3.53,-3.532],[2.033,2.902,-3.15],[1.461,2.563,-2.16]]
@@ -270,14 +414,7 @@ export function walker(grains){
     a.rod(iron,...p.clone().sub(offset).toArray(),...p.clone().add(offset).toArray(),r*1.324,9)
    }
   }
-  // Small cantilevered sail fins, stitched panels between the wooden spars.
-  for(let j=0;j<5;j++){
-   const x=4.563+j*.565
-   a.as('cloth').box(j%2?0xb64233:0xe16f45,X(x),6.371+.279*j,1.431,.667,.105,2.152-j*.296,0,0,s*.452)
-   d.rod(gold,X(x-.22),6.35+.279*j,.414+j*.149,X(x-.22),6.35+.279*j,2.48-j*.149,.057)
-  }
-  for(const k of [-1,1])a.rod(oak,X(4.116),6.161,1.42+k*1.123,X(7.238),7.74,1.42+k*.357,.115)
-  a.rod(iron,X(4.361),5.317,1.369,X(6.57),7.336,1.42,.102)
+  sail(a,d,s)
   // Hanging work lights and the window boxes of the aft cabin.
   a.rod(iron,X(2.65),6.329,-3.81,X(2.65),5.63,-3.81,.044)
   d.as('paper').box(oat,X(2.65),5.585,-3.81,.24,.41,.235)
@@ -296,10 +433,6 @@ export function walker(grains){
   a.box(iron,x,y,z,.216,.59,.152,-.735)
   d.box(brass,x,y,z-.087,.066,.608,.081,-.735)
  }
- // Lookout, copper aerial and a split-tail pennant.
- a.tube(iron,.43,13.088,0,.055,2.613,.038)
- a.stud(gold,.43,14.414,0,.129)
- for(let j=0;j<6;j++)d.as('cloth').box(j===1?gold:red,.579+j*.263,14.063-.021*j,.112*sin(j*1.24),.307,.549-.064*j,.043,0,-.38*cos(j*1.24))
  mount(body,a.done()).name='Boiler, rooftops and gallery'
  const fine=mount(body,d.done());fine.name='Trim, rivets and lamps'
  const legs=[],bone=strut(mat),foot=boot(mat)
@@ -309,14 +442,14 @@ export function walker(grains){
   const toe=mount(knee,foot.clone(),0,-1.746)
   legs.push({hip,knee,toe})
  }
- const vapor=new T.MeshStandardMaterial({color:0xb7b2ad,transparent:true,opacity:.46,depthWrite:false})
+ const vapor=new T.MeshStandardMaterial({color:0xa7a39e,transparent:true,opacity:.72,depthWrite:false})
  vapor.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     diffuseColor.a*=pow(max(dot(normal,normalize(vViewPosition)),0.),2.6);
     #include <opaque_fragment>
   `)
  }
- const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),vapor,24)
+ const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),vapor,48)
  smoke.frustumCulled=false;body.add(smoke)
  const puff=new T.Object3D(),soot=new T.Color()
  function walk(t,g,distance){
@@ -338,10 +471,10 @@ export function walker(grains){
    toe.rotation.x=-hip.rotation.x-knee.rotation.x
   }
   for(let i=0;i<smoke.count;i++){
-   const u=(t*.31+Math.floor(i/6)*.25+(i%6)*.171)%1,[x,y,z]=mouths[i%6]
-   puff.position.set(x+u*u*4+u*.373*sin(i),y+u*5.55,z+sin(u*5+i)*.54*u)
-   puff.scale.setScalar(.027+(.393+u*.94)*sin(u*pi)**.47)
-   smoke.setColorAt(i,soot.setScalar(.31+.92*u))
+   const u=(t*.31+Math.floor(i/6)/8+(i%6)*.171)%1,[x,y,z]=mouths[i%6]
+   puff.position.set(x+u*u*8.9+u*.51*sin(i),y+u*4.45+.29*sin(t+u*4)*u,z+sin(u*5+i)*.763*u)
+   puff.scale.setScalar(.11+(.489+u*1.74)*sin(u*pi)**.51)
+   smoke.setColorAt(i,soot.setScalar((i%6<3?.49:.069)+.427*u))
    puff.updateMatrix();smoke.setMatrixAt(i,puff.matrix)
   }
   smoke.instanceMatrix.needsUpdate=true;smoke.instanceColor.needsUpdate=true

@@ -41,6 +41,16 @@ export function joinery(grains,clear=false,interior=false){
     float pane=float(kind==5.),metal=float(kind==4.),cloth=float(kind==2.);
     float luminous=pane+float(kind==7.);
     vec3 grain=texture2D(grainWood,uvWood*(kind==1.?vec2(.031,.135):vec2(.19))).rgb;
+    #ifdef WALKING_HOUSE
+     // Rain-washed highlights and oxide flecks only on the plate stock.
+     if(metal>.5){
+      vec3 wash=texture2D(grainWood,uvWood*vec2(.63,.071)+.14*grain.bg).rgb;
+      float w=1.-smoothstep(17.,51.,vViewPosition.z);
+      float oxide=smoothstep(.57,.81,.41*grain.r+.59*wash.g);
+      diffuseColor.rgb*=1.+w*(.87*(wash.r-.5)+vec3(-.39,.093,.18)*oxide);
+      grain.b=mix(grain.b,wash.b,.65*w);
+     }
+    #endif
     float slat=uvWood.y*63.+grain.r*23.+grain.g*4.;
     float cut=pow(.5+.5*cos(slat),5.)*(1.-smoothstep(1.35,3.1,fwidth(slat)));
     vec2 threads=uvWood*vec2(128.,143.);
@@ -88,6 +98,13 @@ export function joinery(grains,clear=false,interior=false){
     float skyBand=smoothstep(-.13,.26,reflection.y+.08*reflection.x);
     vec3 softSky=mix(vec3(.12,.083,.05),vec3(.51,.76,1.),skyBand);
     outgoingLight+=softSky*(.12+rim*.64)*(.95-.69*lamplight)*(pane+.27*polish)+pond*vec3(.18,.52,.78)*(.12+rim);
+    #ifdef WALKING_HOUSE
+     // Skylight on battered metal, with a restrained warm bounce from the
+     // meadow. Keep the underside legible even when the sun is behind it.
+     vec3 reflectedSky=mix(vec3(.25,.165,.112),vec3(.39,.48,.57),slope);
+     outgoingLight+=metal*(1.-.81*lamplight)*(.72+rim*.73)*
+       (reflectedSky*diffuseColor.rgb*(.76+.37*grain.g)+vec3(.009,.006,.003)*slope);
+    #endif
     #ifdef COTTAGE_ROOM
      // Project light from the two rear windows across the boards and bedding.
      vec3 at=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
