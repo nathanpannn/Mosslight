@@ -261,16 +261,20 @@ export function makeHud(canvas,g){
  }
  function quest(x,y){
   const j=g.journal
-  if(!g.farm?.pin&&(!j?.enabled||(!j.current&&!j.override&&!g.valley?.step()&&!g.village?.s.guardian?.trail)))return
-  const {title,tip,tracked}=j.guidance()
-  p.font='600 15px '+sans
-  const story=tracked||g.valley?.step()&&!g.inside&&!g.farm.pin&&!j.override
-  const w=Math.max(261,p.measureText(tip).width+36,story?title.length*10+70:0)
-  page(x,y,w,66,16,j.flash>0?'#eb963f':'#705632')
-  key(story?'U':'K',x+13,y+20,24)
-  label(title,x+48,y+19,18,moss,'bold','left',serif)
-  label(tip,x+15,y+46,15,ink)
-  zone(x,y,w,66,()=>g.press(story?'KeyU':'KeyK'))
+  if(!g.farm?.pin&&!j?.enabled)return
+  const {title,tip,tracked,story,chapter}=j.guidance()
+  const book=tracked||story
+  p.font='650 15px '+sans
+  const detail=p.measureText(tip).width
+  p.font='bold 18px '+serif
+  const w=Math.ceil(Math.max(261,detail+36,p.measureText(title).width+68))
+  const dy=chapter?23:0
+  page(x,y,w,66+dy,16,j.flash>0?'#eb963f':'#705632')
+  key(book?'U':'K',x+13,y+20,24)
+  if(chapter)label(chapter,x+48,y+18,14,rust,'bold')
+  label(title,x+(chapter?15:48),y+19+dy,18,moss,'bold','left',serif)
+  label(tip,x+15,y+46+dy,15,ink)
+  zone(x,y,w,66+dy,()=>g.press(book?'KeyU':'KeyK'))
  }
  function plan(){
   const a=g.home,l=a.plan,ww=612,hh=585
@@ -442,7 +446,8 @@ export function makeHud(canvas,g){
     zone(x,134,301,38,()=>g.valley.open('companions'))
    }
    zone(x,23,301,103,btn(playing?'Q':'J'))
-  }else quest(24,114)
+  }
+  if(!playing)quest(24,114)
   toast(mid)
   shortcuts(true)
  }
@@ -498,11 +503,19 @@ export function makeHud(canvas,g){
   label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):v.zone==='dwelling'?g.village.dwelling.name():v.zone==='expedition'?g.village.journeys.title():areas[v.zone],41,47,24,moss,'bold','left',serif)
   label(flight?'WASD   Fly     ·     Space   Rise     ·     Shift   Dive':(v.zone==='deep'?'WASD   Swim':'WASD   Walk')+'    ·    E   Interact    ·    Tab   Leave',41,78,16,ink)
   const guide=v.zone==='expedition'?g.village.journeys.hint():v.zone==='dwelling'?'U   Decorate    ·    Walk out over the doormat':v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
-  label(guide,41,101,15,rust)
+  const objective=!flight&&g.journal.enabled&&g.journal.guidance()
+  const show=objective?.story&&!['village','estate','dwelling','expedition','loft'].includes(v.zone)
+  label(show?objective.title:guide,41,101,15,rust)
+  if(show){
+   page(22,126,414,40,15)
+   key('U',35,146,24)
+   label(objective.tip,72,146,15,moss,'bold')
+   zone(22,126,414,40,()=>g.press('KeyU'))
+  }
   if(!flight)bookButton(W-214,24)
   if(dest&&(!flight||storm)){
    vec.set(dest.x,storm?dest.y:2.6,dest.z).project(camera)
-   const x=clamp(mid*(1+vec.x),72,W-72),y=clamp(H*.5*(1-vec.y),135,H-145)
+   const x=clamp(mid*(1+vec.x),72,W-72),y=clamp(H*.5*(1-vec.y),show?205:155,H-145)
    diamond(x,y,9,gold,true);circle(x,y,3,moss)
    box(x-70,y-35,140,22,10,shade)
    label(storm?'Feather '+(v.ring+1):dest.name,x,y-24,14,white,'bold','center')
@@ -571,7 +584,11 @@ export function makeHud(canvas,g){
   p.save();p.shadowColor='#272311ed';p.shadowBlur=4*scale;p.shadowOffsetY=1*scale
   const town=g.valley?.district?.()
   label(town||g.title,29,38,28,white,'bold','left',serif)
-  if(g.title==='Acorn Pass'||g.title==='Dreaming Peak'||g.marker===5&&g.journal.override||['dream','trail','soar'].includes(g.journal.current?.[0])){
+  if(g.activated.size===5&&g.journal.enabled&&g.journal.guidance().story){
+   const v=g.valley,n=v.steps.filter((_,i)=>v.done(i)).length
+   label(v.state.festival?'Lantern festival complete':'Stories complete',31,70,16,white)
+   if(!v.state.festival)label(n+' / 6',186,70,17,gold,'bold')
+  }else if(g.title==='Acorn Pass'||g.title==='Dreaming Peak'||g.marker===5&&g.journal.override||['dream','trail','soar'].includes(g.journal.current?.[0])){
    label('Mountain acorns',31,70,16,white);label(g.trail.size+' / 7',178,70,17,gold,'bold')
   }else{
    label(g.activated.size===5?'All spirits awake':'Wake the spirits',31,70,16,white)

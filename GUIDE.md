@@ -72,6 +72,10 @@ Each of the four racks has six pieces. Mix and match freely, or try a coordinate
 
 ## The Forgotten Spirits
 
+Once the fifth spirit wakes, the story card points to a story you started or to Chihiro in Lantern Village. Follow the paw prints, or open **The Living Valley** with **U** or a tap on the story card and choose **Travel now**. The card shows your next task, any supplies you need and the way through doors. Complete all six stories to bring the lantern festival to Dreaming Peak.
+
+You can switch characters at any time. **Choose a path → Guided walk** returns to unfinished journal chapters, including the seven mountain acorns. **Free explore** hides directions until you choose a trail again.
+
 Press **U** or click **The Living Valley**. Choose **Track** for footprints or **Visit** for a shortcut to the next encounter. Press **E** to interact. You can switch stories at any time. **Return to valley guide** restores the original tutorial. The six stories can be completed in any order.
 
 - **Chihiro** needs cedar, mint and a steady hand to reopen the baths. Guests pay spirit coins every 90 seconds of play. Trade at the spirit market.

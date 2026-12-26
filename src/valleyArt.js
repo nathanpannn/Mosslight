@@ -295,7 +295,7 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   castle.root.position.set(v.castle.x,v.castle.base+.37,v.castle.z)
   castle.root.rotation.y=.33*Math.cos(v.march);castle.walk(time*(v.done(4)?1:.6),g,distance(g.p,v.castle))
   const q=v.goal()
-  mark.visible=!!q&&!v.flight&&!g.free&&g.journal.enabled&&!g.journal.override&&!g.farm.pin
+  mark.visible=!!q&&q===g.journal.destination()&&!v.flight&&!g.free&&g.journal.enabled&&!g.journal.override&&!g.farm.pin
   if(q)mark.position.set(q.x,q.y+2.71+.23*Math.sin(time*2),q.z)
   const flight=v.flight
   ride.root.visible=flight==='dragon'

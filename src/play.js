@@ -227,7 +227,8 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
    if(!g.activated.has(i)){
     if(g.journal)g.journal.override=false
     g.village?.skills?.earn('exploration',10);g.activated.add(i);g.seeds+=8;g.cheer=1.9;g.wave=.0001;emit('awaken',i);nextTarget();save()
-    message(g.activated.size===5?'All five spirits are awake!':i===1&&!g.found?'Orchard spirit awake   ·   +8 seeds':sites[i].name+'  ·  Spirit awakened',3.6)
+    const next=g.activated.size===5&&g.journal?.guidance()
+    message(g.activated.size===5?'All five spirits awake!'+(next?.story?'   ·   '+next.title:''):i===1&&!g.found?'Orchard spirit awake   ·   +8 seeds':sites[i].name+'  ·  Spirit awakened',3.6)
    }else{g.focus=i;g.panel='map';keys.clear()}
   }else if(id==='lift'){
    v.y=g.lift===1?30:27;g.activeLift=g.lift;g.launch=1.9;g.grounded=false;g.slam=false;g.grace=0;g.buffer=0;emit('lift',p)

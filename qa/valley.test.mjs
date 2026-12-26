@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
+import {storyGuide} from '../src/storyGuide.js'
 import {makeValley} from '../src/valley.js'
 import {makeVillage} from '../src/village.js'
 import {areas,stories,finale} from '../src/stories.js'
@@ -14,6 +15,37 @@ function start(data=store()){
  makeVillage(g)
  return {v,g}
 }
+test('The fifth spirit reveals a live route through the six stories and festival',()=>{
+ const {v,g}=start()
+ g.activated=new Set([0,1,2,3])
+ assert.equal(storyGuide(g),undefined)
+ g.activated.add(4)
+ const first=storyGuide(g)
+ assert.equal(first.title,'Meet Chihiro')
+ assert.equal(first.chapter,'Chihiro  ·  1 / 8')
+ assert.match(first.tip,/Lantern Village/)
+ assert.equal(v.goal(),v.points.chihiro)
+ assert.equal(v.state.active,-1)
+ g.journal.override=true
+ assert.equal(storyGuide(g),undefined)
+ g.journal.override=false
+ g.journal.enabled=false
+ assert.equal(storyGuide(g),undefined)
+ g.journal.enabled=true
+ v.steps[2]=2
+ assert.equal(storyGuide(g).target,v.points.dive)
+ v.track(0);v.steps[0]=1;g.farm.wood=0
+ assert.match(storyGuide(g).tip,/2 more wood/)
+ v.steps[0]=5;v.bag.herb=1
+ assert.equal(storyGuide(g).target,v.points.bathgate)
+ v.enter('bath')
+ assert.equal(storyGuide(g).target,v.points.basin)
+ v.leave();v.track(-1)
+ for(const [i,path] of stories.entries())v.steps[i]=path.length
+ assert.equal(storyGuide(g).target,v.points.peak)
+ v.state.festival=true
+ assert.equal(storyGuide(g).title,'The Heart Tree')
+})
 test('Companions require a win and remember visible, hidden and roaming choices',()=>{
  const save=store()
  let {g,v}=start(save)

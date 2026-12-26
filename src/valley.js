@@ -1,3 +1,4 @@
+import {nextStory} from './storyGuide.js'
 import {areas,people,sites,stories,work,finale,resources} from './stories.js'
 import {V,clamp,distance} from './land.js'
 const id='mosslight.valley.v1'
@@ -74,8 +75,9 @@ export function makeValley(g,store){
   if(k==='stall')return steps[3]>=3
   return true
  }
- function goal(){
-  const q=points[step()?.[0]]
+ function goal(i=state.active){
+  if(i<0&&g.journal?.enabled&&!g.journal.override&&!g.farm?.pin&&!g.village?.s?.guardian?.trail)i=nextStory(g)
+  const q=points[step(i)?.[0]]
   if(!q)return
   if(q.area===v.zone)return q
   if(!v.zone)return points[gate[q.area]]

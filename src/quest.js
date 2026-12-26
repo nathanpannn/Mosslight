@@ -1,3 +1,4 @@
+import {nextStory,storyGuide} from './storyGuide.js'
 import {gate} from './villageMap.js'
 import {beacons,distance,destinations} from './land.js'
 import {atPorch} from './home.js'
@@ -23,6 +24,8 @@ export function makeJournal(g,store,party){
   g.valley?.track(-1)
   j.override=false;j.enabled=choice!=='free'
   if(g.farm)g.farm.pin=null
+  if(g.activated.size===5&&['guide','garden'].includes(choice))marks.add('chapterFirst')
+  else marks.delete('chapterFirst')
   if(choice==='garden'&&!marks.has('farm'))marks.add('gardenFirst')
   else marks.delete('gardenFirst')
   save();tick(0)
@@ -59,7 +62,8 @@ export function makeJournal(g,store,party){
   j.count=chapters.filter(([k])=>marks.has(k)).length
   j.current=chapters.find(([k])=>!marks.has(k)&&!(k==='farm'&&g.farm.later))||chapters.find(([k])=>!marks.has(k))
   if(g.farm&&marks.has('gardenFirst')&&!marks.has('farm'))j.current=chapters.find(([k])=>k==='farm')
-  if(g.farm)g.farm.task=j.current?.[0]==='farm'?g.farm.lesson().task:null
+  if(g.farm)g.farm.task=j.current?.[0]==='farm'&&nextStory(g)<0?g.farm.lesson().task:null
+  if(!j.current&&marks.delete('chapterFirst'))save()
   if(!j.current&&!marks.has('reward')){
    record('reward');g.seeds+=30;g.save()
    const double=g.home.game.state==='won'&&g.toast.startsWith('Both found!')&&g.toastTime>4.8
@@ -80,7 +84,7 @@ export function makeJournal(g,store,party){
   if(g.valley?.step()||g.valley?.near()||!j.enabled||j.override||f?.pin||!['move','smash','restore','farm'].includes(k)||g.inside||
      g.neighbor>=0||g.lift>=0||g.totem>=0||g.nearGiant||g.swim||g.rest||g.greeting||
      g.home.game.state==='seek'||!g.grounded)return
-  if(g.village?.guardian?.guide())return
+  if(g.village?.guardian?.guide()||storyGuide(g))return
   const walk=g.options?.footprints===false?'Walk toward the marker':'Follow the paw prints'
   const id=action?.id
   const drop=pickupTarget()
@@ -122,8 +126,10 @@ export function makeJournal(g,store,party){
   const k=j.current?.[0],a=g.home.game
   let [title,tip,target]=[j.current?.[1]||'The valley is awake','All chapters complete',null]
   if(!g.inside&&(a.state==='seek'||a.state==='count'))return {title:'Ready or not',tip:'Return via the front door',target:{x:73,z:29.6}}
+  const story=storyGuide(g)
   if(g.inside){
    if(a.state==='seek'||a.state==='count')return {title:'Ready or not',tip:'Find both Totoros',target:a.clue>0?g.home.nearest():null}
+   if(story)return {...story,target:{x:0,z:11.55,level:0}}
    if(k==='move')tip='WASD   Explore the house'
    else if(!marks.has('seek')){title='Ready or not';tip='E   Invite Blue and White to play'}
    else if(k){tip=g.home.exit?'E   Step outside':'Find the front door';target={x:0,z:11.55,level:0}}
@@ -131,10 +137,7 @@ export function makeJournal(g,store,party){
   }
   const tracked=g.village?.guardian?.guide()
   if(tracked)return tracked
-  if(!g.farm?.pin&&!j.override&&g.valley?.step()){
-   const target=g.valley.goal()
-   if(target)return {title:g.valley.step()[1],tip:'E   '+target.name+'   ·   U   Stories',target}
-  }
+  if(story)return story
   const pending=pickupTarget()
   if(pending)return {title:'Pick up '+pending.label,tip:'Walk near the glowing drop',target:pending}
   if(g.farm?.pin){

@@ -79,6 +79,12 @@ export function makeValleyUI(g){
   if(!g.inside&&!v.zone)html+='<div class="row">'+b('paths','Choose a path')+'<span>'+(g.journal.enabled||g.journal.override?'Now · '+g.journal.guidance().title:'Free explore')+'</span></div>'
   html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+(!g.inside&&(!v.zone||v.zone==='village')?action('field/wildlife','Living world','main'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':s.festival?'The valley is awake. Open Living world for expeditions and the Guardian path.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
+  const next=g.journal.guidance()
+  if(next.story&&next.index>=0){ // Pin the current objective above the character list.
+   const i=next.index
+   html+='<article class="focus"><small>'+next.chapter+(i<6?' · '+people[i].title:'')+'</small><h3>'+next.title+'</h3><p>'+next.tip.replace(/^E   /,'Interact · ').replace(/^Tab   /,'')+'</p>'+
+    (i<6?'<div class="row">'+action('track/'+i,'Follow the trail','main')+b('visit/'+i,'Travel now',g.inside)+'</div>':'')+'</article>'
+  }
   if(v.ready())html+='<div class="row">'+b('peak',s.festival?'Relight the festival':finale[1],g.inside)+(s.festival?b('sky','Cloud Orchard',g.inside):'')+'</div>'
   html+='<div class="cards">'
   for(const p of people){
@@ -86,7 +92,7 @@ export function makeValleyUI(g){
    html+='<article class="'+(active?'focus':'')+'"><div class="pair">'+artAt(variant(i))+'<div><small>'+home+'</small><h3>'+name+'</h3>'+hearts(i)+'</div></div><strong>'+title+'</strong><p>'+(v.step(i)?.[1]||'Best friends · '+p.prize)+'</p><div class="row">'+
    (v.done(i)?action('info/'+i,'Rewards'):action('track/'+i,active?'Tracking':'Track',active?'selected':''))+b('visit/'+i,'Visit',g.inside)+'</div></article>'
   }
-  render(html+'</div></section>',s.active>=0?'visit/'+s.active:'track/0')
+  render(html+'</div></section>',next.story&&next.index===6?'peak':s.active>=0?'visit/'+s.active:'track/'+(next.index??0))
  }
  function pack(){
   let html=heading('Your travelling pack','Supplies & outfits')+'<section>'+supplies()+'<p>Gather materials in the valley. Share a favourite item when you meet a friend.</p><div class="row">'
@@ -210,7 +216,7 @@ export function makeValleyUI(g){
    case 'book':case 'pack':case 'companions':return open(name)
    case 'company':v.setCompany(val);return friends()
    case 'info':return info(i)
-   case 'pause':v.track(-1);return close()
+   case 'pause':g.journal.follow('guide');return close()
    case 'track':v.track(i);close();g.message('Follow the prints   ·   '+v.step()[1]);return
    case 'visit':close();return v.visit(i)
    case 'goto':close();return v.go(v.points[val])

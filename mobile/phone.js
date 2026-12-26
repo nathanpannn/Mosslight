@@ -175,7 +175,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
  onTap($('#ml-settings'),()=>{gestures.reset();g.settings.open()})
  onTap($('#ml-guide'),()=>press('KeyH'))
  onTap(map,()=>press('KeyM'))
- onTap(quest,()=>press(v.zone?'KeyU':'KeyK'))
+ onTap(quest,()=>press(v.zone||g.journal.guidance().story||g.journal.guidance().tracked?'KeyU':'KeyK'))
  onTap(stories,()=>press('KeyU'))
  onTap($('#ml-photos'),()=>{gestures.reset();g.photos.open()})
  onTap(items,()=>{gestures.reset();g.satchel.open()})
@@ -297,6 +297,14 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   else if(near){title=near.name;detail='Tap Visit to interact'}
   else if(!g.inside&&guide.task==='fence'&&f.equipped&&f.slot===2)detail='Tap a post to join · Rotate to turn'
   else if(!g.inside&&g.journal.current?.[0]==='restore'&&g.drops.nearest(16))detail='Walk over the glowing drop to collect it'
+  const story=guide.story&&!v.flight&&!f.placing&&!seeking&&!g.rest&&!['village','estate','dwelling','expedition','loft'].includes(v.zone)
+  if(story){
+   title=guide.title
+   detail=guide.touch||guide.tip
+   if(guide.chapter&&v.zone!=='castle'&&!g.inside)detail=guide.chapter+' · '+detail
+  }
+  const label=story?'Story guide · '+title+' · '+detail:'Quest journal'
+  if(quest.getAttribute('aria-label')!==label)quest.setAttribute('aria-label',label)
   text(chapter,title);text(hint,detail)
   const mapLabel=g.inside?'Floor plan':'Map and travel'
   if(map.getAttribute('aria-label')!==mapLabel)map.setAttribute('aria-label',mapLabel)
