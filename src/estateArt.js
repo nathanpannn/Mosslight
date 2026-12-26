@@ -49,7 +49,7 @@ export function estateGround(mat,indexed=true){
  for(let j=0;j<48;j++){
   const x=Math.cos(j*.131),z=Math.sin(j*.131),r=17/Math.max(Math.abs(x),Math.abs(z))
   a.as('wood').cylinder(0x7d523b,x*r,1,z*r,.24,3,.24)
-  a.ball(j%2?0x4f8149:0x77a751,x*r,2.7,z*r,1.92,1.76+rand(),1.94)
+  a.as('matte','tree crown').ball(j%2?0x4f8149:0x77a751,x*r,2.7,z*r,1.92,1.76+rand(),1.94)
  }
  for(let j=-13;j<14;j++)a.ball(0xcfbd87,0,.004,j,.86,.04,.65)
  return a.done()
@@ -84,6 +84,9 @@ export function gallery(blank,loader=new T.TextureLoader()){
  }
  return {bind,release}
 }
+export function estateBridge(mat){
+ return models(4.45,level=>project({kind:'bridge',paint:0,rank:1},mat,Math.max(1,level)),true)
+}
 export function estateArt(g,grains){
  const t=g.village,s=t.s.estate,world=patchWorld(0xcde5d8)
  const mat=joinery(grains),cache=new Map()
@@ -107,26 +110,21 @@ export function estateArt(g,grains){
   if(cache.has(n))return cache.get(n).clone()
   const p=new T.Group(),a=assembly(mat,'wood')
   if(n){const m=contact.clone();m.position.set(.14,.081,.13);p.add(m)}
-  if(n===5){
-   const glasshouse=models(4.21,(level,painted)=>{
+  if(n===5||n===1){
+   const planting=models(4.21,(level,painted)=>{
     const batch=assembly(mat,'wood',true)
     farmDetails(p,n,batch,level,painted)
     batch.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
     return batch.done()
    },true)
-   p.add(glasshouse);cache.set(n,p);return p.clone()
+   p.add(planting);cache.set(n,p);return p.clone()
   }
   farmDetails(p,n,a)
   a.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
   const kind=[null,null,'garden','home','home',null,'home','pond','bridge','path',null][n]
   if(kind){
-   const mesh=project({kind,paint:[0,0,3,2,0,1,3,2,0,0][n],rank:1},mat,1)
+   const mesh=n===8?estateBridge(mat):project({kind,paint:[0,0,3,2,0,1,3,2,0,0][n],rank:1},mat,1)
    mesh.scale.setScalar(n>=3&&n<=6?.7:1);mesh.position.y=.09;p.add(mesh)
-  }
-  if(n===1)for(const side of [-1,1]){
-   a.cylinder(0x883f32,side,1,0,.21,2,.21)
-   a.ball(0x568f42,side,2,0,1.24,1.56,1.33)
-   for(let j=0;j<8;j++)a.ball(0xe54427,side+Math.cos(j*2.4)*1.18,2+Math.sin(j*3.2)*.85,Math.sin(j*2.4)*1.27,.143,.15,.15)
   }
   if(n===3||n===4)for(const j of [-1,1]){
    const m=creature(n===3?7:8);m.name='pen'+j;m.position.set(j,.071,2.52);p.add(m)

@@ -56,7 +56,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
  function build(i,n){
   if(!home()||!Number.isInteger(i)||!beds[i]||!whole(n,10)||s.plots[i]===n)return false
   const {net}=quote(i,n),wood=g.farm.wood
-  if(!v.pay(net>0?{wood:net}:null,net<0?{wood:-net}:null))return false
+  if(!v.pay(net>0?{wood:net}:{},net<0?{wood:-net}:null))return false
   last={i,was:s.plots[i],balance:wood-g.farm.wood,when:s.next[i],frame:s.frames[i]}
   s.plots[i]=n;s.next[i]=Math.max(s.next[i],time());moveClear(i)
   if(n&&net>0&&!(s.learned&(1<<i))){s.learned|=1<<i;t.skills?.earn('crafting',5)}

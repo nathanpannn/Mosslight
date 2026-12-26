@@ -2,10 +2,40 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Texture} from 'three'
 import {joinery} from '../src/finishes.js'
-import {estateGround,gallery} from '../src/estateArt.js'
+import {estateGround,estateBridge,gallery} from '../src/estateArt.js'
 import {crossing} from '../src/regionArt.js'
 import {regions} from '../src/regionList.js'
 
+import {Scene,PerspectiveCamera} from 'three'
+import {assembly} from '../src/magic.js'
+import {farmDetails} from '../src/farmBuildings.js'
+import {detailPass} from '../src/detail.js'
+
+test('Orchard and perimeter trees use plant finishes and fruit has a dimpled glaze',()=>{
+ const mat=joinery(null)
+ const rim=estateGround(mat).geometry.userData.parts
+ assert.equal(rim.filter(p=>p.name==='tree crown'&&p.finish==='matte').length,48)
+ for(const level of [0,1,2,3])for(const illustrated of [false,true]){
+  const a=assembly(mat,'wood',true)
+  farmDetails(null,1,a,level,illustrated)
+  const parts=a.done().geometry.userData.parts
+  for(const [name,finish,count] of [['apple','glaze',16],['crown','matte',2],['dimple','matte',16]])
+   assert.equal(parts.filter(p=>p.name===name&&p.finish===finish).length,count)
+ }
+})
+test('A dozen homestead bridges share close details with a level one floor',()=>{
+ const art=estateBridge(joinery(null)),scene=new Scene(),cam=new PerspectiveCamera(50,1,.1,80),pass=detailPass()
+ for(let i=0;i<12;i++)scene.add(art.clone())
+ cam.position.set(0,2,7);cam.lookAt(0,0,0)
+ for(const quality of ['performance','ultra','anime']){
+  const stats=pass(scene,cam,{free:true,options:{quality}})
+  const geo=scene.children[0].geometry,parts=geo.userData.parts
+  assert.ok(scene.children.every(m=>m.geometry===geo))
+  assert.ok(parts.some(p=>p.name==='rail'))
+  assert.equal(parts.filter(p=>p.name==='deck peg').length,quality==='performance'?0:26)
+  assert.equal(stats.detailed,quality==='performance'?0:12)
+ }
+})
 function parity(build){
  const src=build(false),packed=build(true),expanded=packed.toNonIndexed()
  assert.equal(packed.index.count,src.attributes.position.count)
@@ -47,8 +77,6 @@ test('Twelve frames share a print, ignore late loads and retire only unused text
 })
 
 import {Group} from 'three'
-import {farmDetails} from '../src/farmBuildings.js'
-import {assembly} from '../src/magic.js'
 
 test('Greenhouse keeps four glass panels and all seedlings have a plant finish',()=>{
  const p=new Group()

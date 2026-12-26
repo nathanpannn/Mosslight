@@ -16,6 +16,32 @@ export function frontGarden(world,mat,gate){
  world.add(a.done());gate(world,new T.Vector3(0,0,13.82))
 }
 export function farmDetails(p,n,a,level=0,painted=false){
+ if(n===1)for(const side of [-1,1]){
+  const x=side*1.18,y=side>0?2.12:1.88
+  a.cylinder(0x883f32,x,.91,0,.19,1.82,.19)
+  a.as('matte','crown').ball(painted?0x3d794e:0x477c39,x,y,0,1.16,1.29,1.21)
+  // Offset the lobes to leave pockets of shade around the fruit.
+  for(let j=0;j<5;j++){
+   const u=j*2.4+side
+   a.as('matte','leaves').ball(j%2?0x81a642:0x66993e,x+.61*Math.cos(u),y+.66+.18*Math.sin(j*4),.63*Math.sin(u),.76,.68,.73)
+   if(level>=2)a.as('matte','sun edge').ball(painted?0xb9cf5b:0x98b746,x+.68*Math.cos(u)-.16,y+1.09+.17*Math.sin(j*4),.64*Math.sin(u),.49,.32,.41)
+  }
+  for(let j=0;j<8;j++){
+   const u=j*Math.PI/4+.19*side,c=Math.cos(u),s=Math.sin(u),h=y+.11+.47*Math.sin(j*2.4+side)
+   const fx=x+c*1.16,fz=s*1.22
+   a.as('glaze','apple').ball(j%3?0xf4381f:0xff632f,fx,h,fz,.153,.15,.153)
+   a.as('matte','dimple').ball(0x802414,fx,h+.14,fz,.054,.013,.054)
+   if(level){
+    a.as('wood','stem').cylinder(0x673322,fx+.012,h+.189,fz,.017,.105,.017,0,0,-.24)
+    a.as('matte','leaf').ball(0x9abb46,fx+.069,h+.21,fz,.084,.016,.043,0,u*.2,.39)
+   }
+   if(level>=2)a.as('glaze','blush').ball(painted?0xffdb89:0xffac57,fx+.094*c,h+.093,fz+.094*s,.032,.027,.032)
+   if(level===3)for(let k=-1;k<=1;k++){
+    const ang=u+.31*k
+    a.as('matte','freckle').ball(0xf89757,fx+.151*Math.cos(ang),h+.019*k,fz+.151*Math.sin(ang),.009,.01,.009)
+   }
+  }
+ }
  if(n===3||n===4){
   for(let j=0;j<8;j++){
    const x=(j-3.5)*.76
@@ -72,14 +98,24 @@ export function farmDetails(p,n,a,level=0,painted=false){
   a.box(0x226859,0,3.08,0,.15,.15,3.21)
  }
  if(n===6){
-  a.box(0x4d3427,0,.81,1.89,3.34,.18,.74)
-  for(const k of [-1,1])a.box(0x91633d,k*1.42,.44,1.84,.23,.86,.31)
+  const z=2.08,b=-1.27
+  a.box(0x613720,b,.8,z,3.41,.18,.82)
+  for(const k of [-1,1]){
+   for(const d of [-1,1])a.box(0x91633d,b+k*1.42,.44,z+d*.26,.19,.86,.19)
+   a.box(0xb98143,b+k*1.42,.34,z,.13,.13,.77)
+   a.as('brass','vise').box(0x566463,b+k*1.51,.86,z+.35,.21,.31,.17)
+  }
+  a.box(0xb87a44,b,.91,z,3.27,.06,.73)
+  a.box(0x533422,b,1.25,z-.26,2.5,.16,.12)
+  a.as('cloth','apron').box(0x317990,b-.78,.957,z+.15,.54,.038,.55)
+  a.as('cloth','apron').box(0x317990,b-.78,.66,z+.408,.54,.61,.043)
+  a.as('cloth','hem').box(0xffdf96,b-.78,.43,z+.435,.54,.046,.012)
   for(let j=0;j<3;j++){
-   const angle=[.23,-.079,.114][j],x=j*.7-.74
-   a.box(0xdcad70,x,1.28,1.7,.084,.84,.11,0,0,angle)
-   a.as('cloth','grip').box(0x6f4531,x+.24*Math.sin(angle),1.04,1.7,.096,.27,.127,0,0,angle)
-   a.as('brass','hammer').box(0x8f9688,x-.38*Math.sin(angle),1.655,1.71,.39,.18,.16,0,0,angle)
-   a.as('brass','strike').box(0xb7b9a6,x-.38*Math.sin(angle)+.19,1.655+.19*Math.sin(angle),1.71,.046,.193,.17,0,0,angle)
+   const angle=[.23,-.079,.114][j],x=b+j*.61-1.07,w=x-.38*Math.sin(angle)
+   a.box(0xdcad70,x,1.36,z-.12,.084,.84,.11,0,0,angle)
+   a.as('cloth','grip').box(0x6f4531,x+.24*Math.sin(angle),1.12,z-.12,.096,.27,.127,0,0,angle)
+   a.as('brass','hammer').box(0x8f9688,w,1.735,z-.12,.39,.18,.16,0,0,angle)
+   a.as('brass','strike').box(0xe5d7ae,w+.19,1.735+.19*Math.sin(angle),z-.12,.046,.193,.17,0,0,angle)
   }
  }
  if(n===8){

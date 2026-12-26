@@ -370,3 +370,10 @@ test('Workshop full wallet cannot spend timber or start a wait, even one coin sh
  assert.ok(b.v.pay({coin:2},{coin:2}))
  assert.ok(!b.v.pay({coin:1},{coin:2}))
 })
+test('Replacing a workshop cannot discard any of the timber refund',()=>{
+ const {g,estate:e,s}=start();e.enter();s.estate.plots[0]=6
+ g.farm.wood=99998
+ assert.equal(e.build(0,9),false);assert.equal(s.estate.plots[0],6)
+ g.farm.wood=99997
+ assert.ok(e.build(0,9));assert.equal(g.farm.wood,99999)
+})
