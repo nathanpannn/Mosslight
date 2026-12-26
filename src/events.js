@@ -14,28 +14,45 @@ const cycle=[
  ['Lantern parade',-3,89,0xff7831,'Light a lantern','lamp'],
  ['Northern lights',-55,-50,0x75ffcb,'Greet the pale stag','tea']
 ]
-const fresh=()=>({round:0,index:0,stage:0,seen:0,count:0,shift:0,trades:0})
-const valid=s=>!!s&&whole(s.round,1e9)&&whole(s.index,7)&&whole(s.stage,3)&&whole(s.count)&&whole(s.seen,255)&&whole(s.shift,1e9)&&(s.trades===undefined||whole(s.trades))
+const fresh=()=>({round:0,index:0,stage:0,seen:0,count:0,shift:0,trades:0,held:null})
+const valid=s=>!!s&&whole(s.round,1e9)&&whole(s.index,7)&&whole(s.stage,3)&&whole(s.count)&&whole(s.seen,255)&&whole(s.shift,1e9)&&(s.trades===undefined||whole(s.trades))&&
+ (s.paid===undefined||whole(s.paid,s.round))&&(s.held==null||s.held===s.round)
 export const events={key:'events',fresh,valid,create(t,s){
  const {g,v}=t
  s.trades??=0
  let changed=-10,ripened=[],prize=''
  const paths=cycle.map(([title,x,z],i)=>[0,1,2].map(j=>spot(t,x+6*j,z-6*j,(i===7?'events:lights':'events:touch'),title)))
- const round=()=>Math.floor(t.s.wildlife.time/150)+s.shift-(s.stage<3&&t.guardian?.grace('event')?1:0)
+ // One extension belongs to one round, independently of the map pin.
+ const clock=()=>t.s.wildlife.time
+ const deadline=()=>150*(s.round-s.shift+1)
+ const scheduled=()=>Math.floor(clock()/150)+s.shift
+ const old=t.s.guardian
+ if(s.stage===3)s.paid=s.round
+ else if(s.held===undefined&&['event','goal6'].includes(old?.trail)&&Math.abs(old.until-deadline()-25)<.001)s.held=s.round
+ s.held??=null
+ function grace(){
+  const left=deadline()+25-clock()
+  return s.held===s.round&&s.stage<3&&left>0&&left<=25?Math.ceil(left):0
+ }
+ function extend(){
+  tick()
+  if(s.stage<3&&s.round===scheduled())s.held=s.round
+ }
+ const round=()=>grace()?s.round:Math.max(s.round,scheduled())
  const target=()=>paths[s.index][s.stage]
  const outside=()=>target()&&closest(g,[target()],3.9)
  const aurora=()=>s.index===7&&g.options.season===2
  const offer=(next=0)=>['cloth','star','fish','tea'][(Math.floor(s.round/8)+next)%4]
  function tick(){
   if(round()===s.round)return
-  s.round=round();s.index=s.round%8;s.stage=0;changed=-10;ripened=[]
+  s.round=round();s.held=null;s.index=s.round%8;s.stage=0;changed=-10;ripened=[]
   if(!v.zone&&!g.inside)g.message(cycle[s.index][0]+' · Living world → Events',4)
   v.save()
  }
  function finish(){
-  if(!outside()||v.zone||g.inside||s.round!==round())return false
+  if(!outside()||v.zone||g.inside||s.round!==round()||s.paid===s.round)return false
   const i=s.index
-  if(i===1&&!v.pay({coin:2},{[offer()]:2})){t.notice='Bring two spirit coins.';return false}
+  if(i===1&&v.count('coin')<2){t.notice='Bring two spirit coins.';return false}
   changed=g.time;prize=''
   if(i===1){
    s.trades=Math.min(999999,s.trades+1)
@@ -48,11 +65,15 @@ export const events={key:'events',fresh,valid,create(t,s){
    for(const b of ripened)b.age=growTime
    g.save()
   }
-  if(i!==1)v.pay(null,{[cycle[i][5]]:1})
   s.stage=[1,5,7].includes(i)?3:s.stage+1
   if(s.stage===3){
    s.seen|=1<<i;s.count=Math.min(999999,s.count+1)
-   if(i!==1)v.pay(null,{coin:3})
+   s.paid=s.round;s.held=null
+  }
+  // The first save containing the reward must also contain its receipt.
+  if(i===1)v.pay({coin:2},{[offer()]:2})
+  else v.pay(null,{[cycle[i][5]]:1,...(s.stage===3?{coin:3}:{})})
+  if(s.stage===3){
    t.notice=i===2?'The kit is home!':i===5?ripened.length+' berry bed'+(ripened.length===1?'':'s')+' just ripened.':i===1?'Trade complete.'+prize:'The valley remembers your visit.'
    t.skills?.earn('exploration',6)
   }else t.notice='Follow the lights to the next stop.'
@@ -186,5 +207,5 @@ export const events={key:'events',fresh,valid,create(t,s){
    })
   }
  }
- return {id:'events',label:'Events',page,tick,finish,art,aurora,target,outside}
+ return {id:'events',label:'Events',page,tick,grace,extend,finish,art,aurora,target,outside}
 }}

@@ -31,6 +31,15 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
  const count=()=>s.nests.filter(n=>n.trust===3).length
  const rare=i=>s.nests[i].trust===3||t.skills?.master('care')||t.events?.aurora?.()
  const outside=()=>closest(g,sites,4.8)
+ function suggest(){
+  const available=(_,i)=>{
+   const n=s.nests[i]
+   if(n.trust===3)return false
+   if(!n.seen)return active(i)
+   return n.station?s.time>=n.next&&v.count('fruit')>0:g.farm.wood>=2
+  }
+  return sites.find(available)||sites.find((_,i)=>s.nests[i].trust<3&&active(i))||sites.find((_,i)=>s.nests[i].trust<3)
+ }
  function act(op,i){
   const n=s.nests[i]
   if(!n||v.zone||g.inside||outside()!==sites[i])return false
@@ -58,7 +67,7 @@ export const wildlife={key:'wildlife',fresh,valid,create(t,s){
     row(local?(!n.seen?btn('look:'+k,'Observe',!active(k)):!n.station?primary('build:'+k,'Build feeder · 2 wood',g.farm.wood<2):n.trust<3?primary('feed:'+k,wait?'Return in '+wait+'s':'Leave 1 fruit',wait||!v.count('fruit')):''):'',button('guardian:pin:wild'+k,'Walk'),btn('go:'+k,'Visit habitat')))
   }).filter((_,k)=>!detail||k===i).join('')+(detail?btn('all','All habitats'):'')
  }
- return {id:'wildlife',label:'Wildlife',sites,outside,act,page,active,count,rare,art:scene=>wildArt(scene,t,s,sites,active,rare),
+ return {id:'wildlife',label:'Wildlife',sites,suggest,outside,act,page,active,count,rare,art:scene=>wildArt(scene,t,s,sites,active,rare),
   tick(dt){
    const before=Math.floor(s.time/15)
    s.time+=dt

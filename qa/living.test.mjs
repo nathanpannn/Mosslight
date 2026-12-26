@@ -163,6 +163,72 @@ test('Pinning a goal keeps a trail across reload and grants one short event grac
  assert.equal(load().s.guardian.trail,'goal6')
 })
 
+test('Firefly grace belongs to the round, survives travel and cannot repeat its payout',()=>{
+ const {s,g,v,guardian,events,load}=start()
+ g.journal.enabled=true;s.wildlife.time=135;guardian.pin('goal6')
+ for(const now of [138,142]){
+  s.wildlife.time=now;assert.ok(v.go(events.target()));assert.ok(events.finish())
+ }
+ s.wildlife.time=163;events.tick()
+ assert.ok(v.go(events.target()));guardian.clear()
+ assert.equal(guardian.grace('event'),12)
+ const a=load()
+ assert.equal(a.events.grace(),12)
+ assert.ok(a.events.finish())
+ assert.equal(a.s.events.paid,0)
+ const b=load()
+ for(const now of [163.02,163.03,174.99,175,176]){
+  b.s.wildlife.time=now;b.events.tick()
+  assert.equal(b.s.events.round,1)
+  assert.ok(!b.events.finish())
+ }
+ assert.equal(b.s.events.count,1);assert.equal(b.v.bag.flower,3);assert.equal(b.v.bag.coin,3)
+ b.s.wildlife.time=1200;b.events.tick()
+ for(let i=0;i<3;i++){assert.ok(b.v.go(b.events.target()));assert.ok(b.events.finish())}
+ assert.equal(b.s.events.paid,8);assert.equal(b.v.bag.coin,6)
+})
+test('Completing under a live pin advances once and calling the next event consumes grace',()=>{
+ for(const finishAt of [144,151]){
+  const {s,v,g,events,guardian,load}=start()
+  g.journal.enabled=true;s.wildlife.time=135;guardian.pin('event')
+  for(const now of [138,141,finishAt]){
+   s.wildlife.time=now;assert.ok(v.go(events.target()));assert.ok(events.finish())
+  }
+  if(finishAt===144){
+   const noop=()=>''
+   events.page({btn:noop,row:noop,card:noop,button:noop,primary:noop},'next')
+  }
+  const a=load()
+  a.s.wildlife.time=151.01
+  for(let n=0;n<5;n++)a.events.tick()
+  assert.equal(a.s.events.round,finishAt===144?2:1)
+  assert.equal(a.events.grace(),0);assert.equal(a.s.events.count,1)
+ }
+})
+test('Sanctuary points to an action now while manual habitat pins stay put',()=>{
+ const {g,s,guardian,wildlife:w}=start()
+ g.mode=0;g.journal.enabled=true
+ Object.assign(s.wildlife.nests[0],{station:true,seen:true,next:25})
+ guardian.pin('goal1')
+ assert.equal(guardian.guide().target,w.sites[2])
+ guardian.pin('wild0');assert.equal(guardian.guide().target,w.sites[0])
+ s.wildlife.time=25;assert.equal(w.suggest(),w.sites[0])
+})
+test('Pantry feeding respects capacity, cooldown and a saved harvest',()=>{
+ const {g,v,s,estate:e,load}=start()
+ e.enter();s.estate.rank=2;s.estate.plots[0]=3;s.estate.pantry=[0,0,2]
+ g.farm.fruit.fill(0);v.bag.meal=999998
+ assert.equal(e.use(0,true),false);assert.equal(s.estate.pantry[2],2)
+ v.bag.meal=0
+ const text=(...args)=>args.join(' ')
+ const ctx={card:text,row:text,btn:text,primary:text}
+ const menu=e.page(ctx,'lot','0')
+ assert.match(menu,/Bag · 0 fruit/);assert.match(menu,/Pantry · 2 fruit/);assert.match(menu,/Withdraw one and feed/)
+ assert.ok(e.use(0,true));assert.equal(e.use(0,true),false)
+ assert.equal(v.bag.meal,2);assert.equal(v.count('fruit'),0)
+ const b=load();assert.equal(b.s.estate.pantry[2],1);assert.equal(b.s.estate.harvest,1)
+})
+
 test('Alternate trails retain records and bought finishes across saves',()=>{
  const {journeys:r,s,load}=start(),j=s.journeys
  j.gems[0]=j.gems[1]=3

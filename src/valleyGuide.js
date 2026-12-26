@@ -18,6 +18,7 @@ export function valleyGuide(t,s,goals){
   }
   const now=t.s.wildlife.time,len=id==='friends'?100:150
   s.until=now+len-now%len+25
+  if(id==='event'||id==='goal6')t.events.extend()
   s.trail=id;v.save()
   return true
  }
@@ -30,7 +31,7 @@ export function valleyGuide(t,s,goals){
    const [name,n,total]=goals()[i]
    title=name+' · '+Math.min(total,n)+' / '+total
    if(n>=total)return {title,tip:t.age()===4?'Living world → Guardian · Claim seal':'Grow the Heart Tree · '+t.score()+' / 90',target:gate,tracked:true}
-   target=i===1?t.wildlife.sites.find((_,j)=>t.s.wildlife.nests[j].trust<3&&t.wildlife.active(j))||t.wildlife.sites.find((_,j)=>t.s.wildlife.nests[j].trust<3):i===6?t.events.target():choices[i]==='estate'?t.estate.gate:gate
+   target=i===1?t.wildlife.suggest():i===6?t.events.target():choices[i]==='estate'?t.estate.gate:gate
    tip=stops[i]
   }else if(k.startsWith('wild'))target=t.wildlife.sites[i]
   else if(k==='home')target=t.estate.gate
@@ -71,8 +72,9 @@ export function valleyGuide(t,s,goals){
   return card('Growth · '+t.score()+' / 90 · '+w+' wood',lines.join('<br>'))
  }
  function grace(kind){
+  if(kind==='event')return t.events.grace()
   const left=(s.until||0)-t.s.wildlife.time
-  return left>0&&left<=25&&(s.trail===kind||kind==='event'&&s.trail==='goal6')?Math.ceil(left):0
+  return left>0&&left<=25&&s.trail===kind?Math.ceil(left):0
  }
  return {guide,pin,clear,help,growth,grace}
 }

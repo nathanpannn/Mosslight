@@ -65,12 +65,21 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   if(i<0)return false
   g.farm.fruit[i]-=amount;s.pantry[i]+=amount;g.farm.change();t.save();return true
  }
- function use(i){
+ function use(i,fromPantry=false){
   const k=s.plots[i]
   if(!home()||!(k>=1&&k<=7)||s.next[i]>time())return false
   const cost=[null,null,null,{fruit:1},{fruit:1},null,{wood:1},null][k]
   const reward=[null,{fruit:3},{flower:3},{meal:2},{cloth:2},{herb:3},{coin:5},{fish:1}][k]
-  if(!v.pay(cost,reward)){t.notice='You need '+(k===6?'one log.':'one fruit to feed your animals.');return false}
+  if((k===3||k===4)&&v.count(k===3?'meal':'cloth')>999997){
+   t.notice='Make room in your bag for both items.';return false
+  }
+  if(fromPantry){
+   if(s.rank<2||k!==3&&k!==4||!stored())return false
+   const slot=s.pantry.findIndex(n=>n>0)
+   if(slot<0)return false
+   s.pantry[slot]--
+   v.pay(null,reward)
+  }else if(!v.pay(cost,reward)){t.notice='You need '+(k===6?'one log.':'one fruit to feed your animals.');return false}
   if(last?.i===i)last=null
   if(k===3||k===4)fed[i]=g.time
   s.next[i]=time()+75;s.harvest=Math.min(999999,s.harvest+1)
@@ -98,12 +107,15 @@ export const estate={key:'estate',fresh,valid,create(t,s){
      row(primary('confirm:'+i+':'+n,'Confirm',net>g.farm.wood),btn('lot:'+i,'Cancel')))
     if(!build(i,n))t.notice='You need more timber.'
    }
-   if(op==='use')use(i)
+   if(op==='use'||op==='feed')use(i,op==='feed')
    const k=s.plots[i],wait=Math.ceil(s.next[i]-time()),count=g.album?.count||0
    if(op==='photo'&&k===10&&count){s.frames[i]=(s.frames[i]+1)%count;t.save()}
    const act=['','Pick fruit','Gather flowers','Feed hens · 1 fruit','Feed sheep · 1 fruit','Pick herbs','Sell carvings · 1 wood','Catch fish'][k]
-   return card('Lot '+(i+1)+' · '+projects[k],k?yieldText[k]+(act?' every 75 seconds.':''):'Choose a project. Each price is in wood.',
-    row(act?primary('use:'+i,wait>0?'Ready in '+wait+'s':act,wait>0):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
+   const animals=k===3||k===4,fruit=v.count('fruit')
+   const stock=animals?'Bag · '+fruit+' fruit   /   Pantry · '+stored()+' fruit. ':''
+   const withdraw=animals&&s.rank>=2&&!fruit&&stored()>0
+   return card('Lot '+(i+1)+' · '+projects[k],k?stock+yieldText[k]+(act?' every 75 seconds.':''):'Choose a project. Each price is in wood.',
+    row(act?primary((withdraw?'feed:':'use:')+i,wait>0?'Ready in '+wait+'s':withdraw?'Withdraw one and feed':act,wait>0||animals&&!fruit&&!withdraw):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
     card('Landscaping',k?'Preview the refund before replacing. Outdoor projects return half their timber, rounded down.':'Build directly on this empty lot.',
      '<div class="lot-options">'+projects.map((name,j)=>btn('set:'+i+':'+j,(j?name+' · '+costs[j]+' wood':'Clear')+'<small>'+yieldText[j]+'</small>',j===k||quote(i,j).net>g.farm.wood)).join('')+'</div>')
   }
