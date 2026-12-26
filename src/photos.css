@@ -81,3 +81,43 @@
  #ph-view button{font-size:12px;padding:5px 5px}
  #ph-book footer button{padding:4px 7px}
 }
+
+/* Homestead camera. The live stage is the viewfinder, with no HUD in the print. */
+.pc-shooting #hud,.pc-shooting #ml{visibility:hidden!important}
+#postcards{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;border:0;background:transparent;font:700 16px/1.28 Nunito,sans-serif;color:#244637;overscroll-behavior:contain}
+#postcards[open]{display:flex;flex-direction:column;align-items:center;gap:9px}
+#postcards::backdrop{background:transparent}
+#postcards:not([data-mode=frame]){background:#102e29cf}
+#postcards :is(header,footer){background:#fff5dced;box-shadow:0 4px 17px #0d231c42;border:2px solid #bc925d;border-radius:18px;display:flex;align-items:center;gap:16px;padding:9px 15px;justify-content:space-between;max-width:100%;box-sizing:border-box;flex-wrap:wrap}
+#postcards header{min-width:min(390px,100%)}
+#postcards strong{font:700 21px/1.1 Fraunces,Georgia,serif}
+#postcards small{display:block;font-size:14px;margin-top:3px}
+#postcards button{font:inherit;color:#274631;border:1px solid #cdad78;background:#f4e4be;min-height:40px;border-radius:12px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+#postcards button.pc-main{color:#fff7de;background:#305c41;border-color:#244734}
+#postcards button:hover{filter:brightness(.94)}
+#postcards button:disabled{opacity:.7;cursor:wait}
+#postcards button:focus-visible{outline:3px solid #edaa43;outline-offset:2px}
+#postcards label{display:flex;flex-direction:column;font-size:14px;align-items:center;flex:1}
+#postcards input{width:clamp(78px,13vw,164px);accent-color:#396848;min-height:26px;touch-action:none}
+#postcards nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#postcards .pc-view{width:100%;flex:1;touch-action:none;cursor:grab}
+#postcards .pc-view:active{cursor:grabbing}
+#postcards .pc-proof{display:flex;justify-content:center;min-height:0;flex:1;width:100%}
+#postcards .pc-proof img{object-fit:contain;width:100%;height:100%}
+#postcards .pc-grid{width:min(1100px,100%);display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:14px;overflow:auto;align-content:start;flex:1;min-height:0;padding:6px;box-sizing:border-box}
+#postcards .pc-grid button{background:#fff4d7;padding:6px 6px 12px;font-size:14px}
+#postcards .pc-grid img{width:100%;display:block;aspect-ratio:1.55;object-fit:contain;margin-bottom:5px}
+@media(max-width:820px),(max-height:520px){
+ #postcards{font-size:14px}
+ #postcards strong{font-size:17px}
+ #postcards :is(header,footer){gap:6px;padding:5px 10px}
+ #postcards footer{justify-content:center}
+ #postcards small,#postcards label{font-size:12px}
+ #postcards button{padding:5px 9px;min-height:36px}
+ #postcards input{margin:0}
+}
+@media(max-width:600px){
+ #postcards nav{width:100%}
+ #postcards footer{max-width:100%;width:100%}
+ #postcards input{width:23vw}
+}

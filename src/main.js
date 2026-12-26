@@ -21,10 +21,11 @@ import {makeBreeze} from './breeze.js'
 import {seasonalAir} from './seasons.js'
 import {makeFieldLife} from './fieldLife.js'
 import {christmas} from './christmas.js'
+import {homesteadCamera} from './postcards.js'
 import {photoBook} from './photoBook.js'
 import {makeRidge} from './ridge.js'
 import {makeHollow} from './hollow.js'
-import {makeLens} from './light.js'
+import {makeLens,destinationLighting} from './light.js'
 import {makeHouse} from './interior.js'
 import {connectHouse} from './home.js'
 import {lightHouse} from './houseLight.js'
@@ -141,6 +142,7 @@ export function boot(qa=false){
  }
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
+ const postcards=homesteadCamera({g,stage,draw,hero,party,camera,qa,prepare:()=>guests.room(0,camera)})
  const mapsReady=()=>{painted=''}
  let painted='',width=innerWidth,height=innerHeight
  const settings=makeSettings(g,store,k=>{
@@ -204,7 +206,7 @@ export function boot(qa=false){
   foliage.viewDepth.value=g.free?0:g.arm
   magicFx.update(dt,g);breeze.update(dt,g,camera)
  }
- const details=detailPass()
+ const details=detailPass(),localLight=destinationLighting()
  const paint=makePainter([hero.root,...party.friends.map(q=>q.root)])
  function draw(){
   renderer.info.reset()
@@ -215,6 +217,7 @@ export function boot(qa=false){
    photos.progress()
    settings.qualityNote()
   }
+  postcards.position()
   const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
   g.detailStats=details(activeScene,camera,g)
   illustration.value=Number(g.options.quality==='anime')
@@ -225,11 +228,15 @@ export function boot(qa=false){
   else drawWorld()
  }
  function drawWorld(){
+  const profile=renderProfile(g),full=!!lens&&profile.glow>0
   if(valley.zone&&valley.zone!=='village'&&guests.current){
-   renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
+   const room=guests.current,light=localLight(room,g)
+   const renderRoom=()=>full&&light?lens(room,stage.width,stage.height,g,light):renderer.render(room,camera)
+   if(postcards.active)postcards.render(room,renderRoom)
+   else renderRoom()
+   ui.draw(camera);splash.hidden=true;return
   }
   const world=g.inside?indoors:scene
-  const profile=renderProfile(g),full=!!lens&&profile.glow>0
   const mirrors=full&&g.options.reflections
   if(g.panel)buildArt.ghost.visible=false
   prints.update()
@@ -254,7 +261,7 @@ export function boot(qa=false){
  }
  g.search();resize();simulate(.016,true);draw()
  stage.addEventListener('webglcontextlost',event=>{
-  cancelMaps(scene)
+  postcards.exit();cancelMaps(scene)
   event.preventDefault();g.keys.clear();g.panel='help'
   splash.textContent='The graphics device paused. Waiting for the browser to reconnect…';splash.hidden=false
  })
@@ -290,6 +297,7 @@ export function boot(qa=false){
  }
  window.addEventListener('resize',()=>resize())
  window.addEventListener('keydown',e=>{
+  if(g.panel==='postcards')return
   if(g.panel==='album'){
    if(e.code==='Escape'){e.preventDefault();photos.exit()}
    return

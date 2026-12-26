@@ -102,12 +102,14 @@ export const estate={key:'estate',fresh,valid,create(t,s){
    if(op==='enter'&&enter()){close();return}
    return card('A place of your own','A trail east of the Woodland Village entrance leads to your farm. Build on twelve lots and furnish your cabin.',row(button('guardian:pin:home','Walk to gate'),primary('enter','Visit homestead')))
   }
+  if(op==='gallery'&&g.postcards){close();g.postcards.open();return}
   if(op==='exit'){close();v.leave();return}
   if(op==='door'&&t.dwelling.enter(-2)){close();return}
   if(op==='upgrade'&&s.rank<3&&v.pay({wood:s.rank*6})){s.rank++;t.save()}
   if(op==='store'||op==='withdraw')pantry(op==='store'?1:-1)
   const i=Number(a),n=Number(b)
   if(beds[i]){
+   if(op==='postcard'&&s.plots[i]&&g.postcards){close();g.postcards.open(i);return}
    if(op==='camera'&&s.plots[i]===10){close();if(v.leave())g.photos?.enter();return}
    if(op==='undo')undo(i)
    if((op==='set'||op==='confirm')&&whole(n,10)&&n!==s.plots[i]){
@@ -125,7 +127,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
    const stock=animals?'Bag · '+fruit+' fruit   /   Pantry · '+stored()+' fruit. ':''
    const withdraw=animals&&s.rank>=2&&!fruit&&stored()>0
    return card('Lot '+(i+1)+' · '+projects[k],k?stock+yieldText[k]+(act?' every 75 seconds.':''):'Choose a project. Each price is in wood.',
-    row(act?primary((withdraw?'feed:':'use:')+i,wait>0?'Ready in '+wait+'s':withdraw?'Withdraw one and feed':act,wait>0||animals&&!fruit&&!withdraw):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
+    row(act?primary((withdraw?'feed:':'use:')+i,wait>0?'Ready in '+wait+'s':withdraw?'Withdraw one and feed':act,wait>0||animals&&!fruit&&!withdraw):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',k?btn('postcard:'+i,'Take postcard'):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
     card('Landscaping',k?'Preview the refund before replacing. Outdoor projects return half their timber, rounded down.':'Build directly on this empty lot.',
      '<div class="lot-options">'+projects.map((name,j)=>btn('set:'+i+':'+j,(j?name+' · '+costs[j]+' wood':'Clear')+'<small>'+yieldText[j]+'</small>',j===k||quote(i,j).net>g.farm.wood)).join('')+'</div>')
   }
@@ -133,8 +135,8 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   const at=here(),icons=['＋','♣','✿','◉','♧','♢','⚒','≈','⌒','⋯','▣']
   const plan='<div class="lot-grid">'+s.plots.map((n,j)=>btn('lot:'+j,'<b>'+icons[n]+'</b><span class="lot-long">'+projects[n]+'</span><span class="lot-short" aria-hidden="true">'+short[n]+'</span>'+(at===j?'<small>You</small>':''),false,at===j?'main':'')).join('')+'</div>'
   return card(['','Cabin','Farmhouse','Woodland estate'][s.rank],['','Use the porch to go inside. Upgrade to store fruit.','The pantry stores 20 fruit. Upgrade to furnish an upstairs loft.','Visit the loft from Room style to furnish a second floor.'][s.rank],
-   row(primary('door','Enter home'),s.rank<3?btn('upgrade','Upgrade · '+s.rank*6+' wood',g.farm.wood<s.rank*6):'',btn('exit','Return to valley')))+
-   card('↑ North · Home','Choose any lot. The gate is due south.',plan)+
+   row(primary('door','Enter home'),s.rank<3?btn('upgrade','Upgrade · '+s.rank*6+' wood',g.farm.wood<s.rank*6):'',btn('gallery','Postcards'),btn('exit','Return to valley')))+
+   card('↑ North · Home','Choose a built lot to take a postcard. The gate is due south.',plan)+
    (s.rank>=2?card('Pantry · '+stored()+' / 20','Store fruit for the animals.',row(btn('store','Store 1',stored()===20||!v.count('fruit')),btn('withdraw','Take 1',!stored()))):'')
  }
  return {id:'estate',label:'Homestead',gate,outside,near,blocked,enter,page,build,use,quote,undo,pantry,fed,points:()=>s.rank-1}

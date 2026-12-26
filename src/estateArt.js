@@ -101,6 +101,7 @@ export function estateArt(g,grains){
   const m=new T.Mesh(new T.OctahedronGeometry(.26),new T.MeshBasicMaterial({color:0xffc844}))
   world.add(m);return m
  })
+ world.userData.harvestMarkers=yields
  const shadow=document.createElement('canvas');shadow.width=shadow.height=64
  const ctx=shadow.getContext('2d'),falloff=ctx.createRadialGradient(32,32,4,32,32,32)
  falloff.addColorStop(0,'#1c2119aa');falloff.addColorStop(1,'#17291800');ctx.fillStyle=falloff;ctx.fillRect(0,0,64,64)

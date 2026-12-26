@@ -269,17 +269,17 @@ export function makeLens(renderer,camera,sky,noise){
  }`)
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),collect);quad.frustumCulled=false;scene.add(quad)
  return function render(world,w,h,g,lighting=sky){
-  const key=lighting.sun
+  const key=lighting.sun,inside=lighting.inside??g.inside
   const solar=g.options.quality==='anime'&&lighting.keyRay||lighting.solar
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
-  u.cloud.value=g.inside?1:g.cloud
+  u.cloud.value=inside?1:g.cloud
   const profile=renderProfile(g)
   u.bounce.value=profile.bounce;u.illustration.value=Number(g.options.quality==='anime')
   const {day,dusk,night,autumn,winter,spring}=g.lightPhase
-  u.outside.value=g.inside?0:1;u.dusk.value=night+.65*dusk
+  u.outside.value=inside?0:1;u.dusk.value=night+.65*dusk
   u.seasonGrade.value.set(autumn,winter,spring).multiplyScalar(u.outside.value)
-  u.harvest.value=g.inside?0:autumn*(1.-night)*(1.-.72*g.cloud)
-  u.mist.value=g.inside?.59:(.91*day+1.12*dusk+.49*night)*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
+  u.harvest.value=inside?0:autumn*(1.-night)*(1.-.72*g.cloud)
+  u.mist.value=inside?.59:(.91*day+1.12*dusk+.49*night)*(1-g.cloud*.49)*T.MathUtils.clamp(1.15-.01*camera.position.y,.39,1);u.phase.value=g.time
   const vista=T.MathUtils.smoothstep(camera.position.y,21,46)
   u.portrait.value=g.free?(g.photoDepth?.57:.115)*(1-.94*vista):0;u.subject.value=g.photoDepth||(g.rest?20:g.arm)
   sun.copy(solar).multiplyScalar(400).add(camera.position).project(camera)
@@ -289,5 +289,41 @@ export function makeLens(renderer,camera,sky,noise){
   u.shadeField.value=key.shadow.map.texture
   quad.material=collect;renderer.setRenderTarget(glow);renderer.render(scene,cam)
   quad.material=finish;renderer.setRenderTarget(null);renderer.render(scene,cam)
+ }
+}
+// Only one local destination is ever on screen. Reuse a single shadow
+// target instead of keeping a 2K depth map for every room and landscape.
+export function destinationLighting(){
+ const rooms=new WeakMap()
+ let previous
+ return (world,g)=>{
+  let rig=rooms.get(world)
+  if(!rig){
+   const sun=world.children.find(o=>o.isDirectionalLight)
+   if(!sun)return null
+   const zone=g.valley.zone
+   const inside=['castle','bath','cottage','dwelling','loft','deep','grotto'].includes(zone)
+   const radius=zone==='estate'?24:zone==='expedition'?28:zone==='dwelling'?11:inside?18:21
+   const shadow=sun.shadow
+   Object.assign(shadow.camera,{left:-radius,right:radius,bottom:-radius,top:radius,near:-36,far:72})
+   shadow.camera.updateProjectionMatrix()
+   shadow.bias=-.00019;shadow.normalBias=radius*.0017;shadow.radius=1.65
+   rig={sun,solar:new T.Vector3(),inside,original:sun.castShadow}
+   rooms.set(world,rig)
+  }
+  const {sun}=rig,shadow=sun.shadow
+  rig.solar.subVectors(sun.position,sun.target.position).normalize()
+  sun.castShadow=rig.original||g.options.quality!=='performance'
+  if(!sun.castShadow)return rig
+  const side=g.options.quality==='ultra'?(g.renderInfo?.pressure?1024:g.renderInfo?1536:2048):
+   ['anime','high'].includes(g.options.quality)&&!g.renderInfo?1536:1024
+  if(previous&&previous!==shadow){
+   shadow.map=previous.map
+   previous.map=null
+  }
+  previous=shadow
+  if(shadow.map&&shadow.map.width!==side){shadow.map.dispose();shadow.map=null}
+  shadow.mapSize.set(side,side)
+  return rig
  }
 }

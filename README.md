@@ -2,7 +2,7 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.5.0](release/0.5.0.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.6.0](release/0.6.0.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
@@ -19,6 +19,12 @@ Play as Totoro in a valley that changes with the seasons. Follow paw prints thro
 - **Find Blue and White.** Cross the bridge east of the meadow to Orchard House. In hide-and-seek, one friend hides on each floor. Win a round to invite them along on your walks.
 - **Build a cottage.** Follow the lanterns south to Woodland Village. Pick a green **+** on the village plan to spend your starter logs. Choose the roof, paint the walls and arrange the furniture inside.
 - **Fill your photo journal.** Tap the camera beside **Items** or press **P** outdoors. In autumn, look for the goldfinch on the meadow path. When you see **In frame**, choose **Snap → Keep photo**. Photograph Orchard House in all four seasons to see how the porch changes.
+
+## Homestead postcards
+
+Open the homestead plan with **U** or tap **Stories** while visiting your estate. Select a built lot and choose **Take postcard**. Drag to orbit or use the sliders. Select **Snap** and **Keep** to save a local print. **Postcards** on the plan opens your gallery.
+
+The gallery holds up to 12 pictures on this device, separate from the seasonal journal and save transfer. Choose **Download JPG** to take a picture with you.
 
 [Player guide and controls](GUIDE.md) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
 

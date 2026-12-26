@@ -179,3 +179,11 @@ Process peak RSS growth across four passes was 120,520 versus 104,908 KiB.
 RSS includes Node and temporary allocations. The buffer totals count only
 the landscape geometry. The static tests compare expanded attributes byte for byte.
 
+For the complete build use `/#sections` to follow each preset through the valley,
+Orchard House, Woodland Village, story rooms, homestead, cottage, all six
+regions and back outside. The test checks the active render target, shadow
+source, drawing buffer and WebGL errors at every stop. Ultra and Anime
+also save comparison images. Use `/#postcards` to exercise all four seasons,
+a blank gallery, a full estate and the close-and-return path. This route
+uses an in-memory gallery to protect player photographs.
+

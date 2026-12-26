@@ -400,7 +400,9 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   marker.visible=!!q
   if(q){
    marker.position.set(q.x,2.79+.19*Math.sin(3*time),q.z);marker.scale.setScalar(3.31)
-   marker.material.opacity=v.peopleKeys.includes(q.key)?T.MathUtils.smoothstep(distance(v.pos,q),2.65,5):1
+   // Near a doorway the glowing exit can line up with the player's face.
+   // Fade it into the interaction prompt just as we do around visitors.
+   marker.material.opacity=T.MathUtils.smoothstep(distance(v.pos,q),2.8,5)
   }
   for(const p of Object.values(v.points)){
    if(p.area!==zone||!p.root)continue

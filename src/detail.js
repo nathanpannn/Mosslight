@@ -150,7 +150,8 @@ export function detailPass(){
   camera.updateMatrixWorld()
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   frustum.setFromProjectionMatrix(view)
-  const throughLens=quality==='ultra'&&(g.free||camera.view?.enabled)
+  const photographing=g.free||g.postcards?.active
+  const throughLens=quality==='ultra'&&(photographing||camera.view?.enabled)
   blockers.length=0
   let subject=null,best=Infinity
   if(throughLens){
@@ -181,7 +182,7 @@ export function detailPass(){
    state.quality=quality
    const target=frustum.intersectsSphere(sphere)?modelLevel(quality,px,switched?0:state.level,design.illustrated):0
    if(state.pending!==target){state.pending=target;state.since=now}
-   if(switched||g.free||quality==='performance'||now-state.since>=110)state.level=target
+   if(switched||photographing||quality==='performance'||now-state.since>=110)state.level=target
    if(!state.level){mesh.geometry=design.at(0,quality==='anime'&&px>36&&frustum.intersectsSphere(sphere));return}
    const offset=Math.hypot(centre.x,centre.y)
    const choice={mesh,state,z,focus:offset<sphere.radius,score:z*(state.active?.94:1)}

@@ -109,6 +109,93 @@ async function route(){
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }
+ if(location.hash==='#sections'){
+  const v=g.valley,t=g.village,gl=renderer.getContext()
+  t.s.estate.rank=3;t.s.estate.plots.splice(0,12,1,2,3,4,5,6,7,8,9,5,10,8)
+  report.sections=[]
+  for(const quality of ['ultra','anime','balanced','performance','high']){
+   g.options.quality=quality;resize(960,540);stageAt(0,48);draw()
+   const buffer=stage.width+'x'+stage.height
+   async function review(name){
+    hold(8)
+    const targets=new Set(),render=renderer.render
+    let shadows=false
+    try{
+     renderer.render=function(world,cam){
+      if(cam===camera){
+       if(renderer.getRenderTarget())targets.add(renderer.getRenderTarget())
+       if(world.children.some(o=>o.isDirectionalLight&&o.castShadow&&o.shadow.map))shadows=true
+      }
+      return render.call(this,world,cam)
+     }
+     draw();await frame();draw()
+    }finally{renderer.render=render}
+    const hdr=renderer.extensions.has('EXT_color_buffer_float')&&quality!=='performance'
+    check(quality+' · '+name,(targets.size>0||!hdr)&&(quality==='performance'||shadows)&&gl.getError()===gl.NO_ERROR&&stage.width+'x'+stage.height===buffer&&camera.matrixWorld.elements.every(Number.isFinite))
+    report.sections.push({name,quality,buffer,hdr:targets.size>0,shadows,...renderer.info.memory})
+    if(quality==='anime'||quality==='ultra'){
+     await send('section-'+quality+'-'+name+'.jpg',await new Promise(r=>stage.toBlob(r,'image/jpeg',.94)))
+    }
+   }
+   await review('valley')
+   g.home.enter();await review('house');g.home.leave()
+   for(const zone of ['village','castle','bath','deep','cottage','sky','rose','ice','sun','loft','grotto','isle']){
+    v.enter(zone);await review(zone)
+   }
+   t.estate.enter();v.pos.set(-3.5,0,2.85);await review('estate')
+   t.dwelling.enter(-2);await review('dwelling')
+   for(let i=0;i<6;i++){t.journeys.enter(i);await review('region'+i)}
+   v.land(0,48);await review('return')
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
+ if(location.hash==='#postcards'){
+  const v=g.valley,t=g.village,plan=t.s.estate,click=selector=>{
+   const el=document.querySelector(selector)
+   if(!el||el.disabled)throw Error('Missing '+selector)
+   el.click()
+  }
+  const choose=key=>click('[data-act="field/estate:'+key+'"]'),pc=key=>click('[data-pc="'+key+'"]')
+  const album=JSON.stringify(g.album.photos)
+  g.options.quality='ultra';g.panel=''
+  plan.rank=3
+  check('Entered homestead',t.estate.enter())
+  hold(2);draw();key('U');choose('gallery');await frame()
+  check('Empty estate still has its gallery',document.querySelector('#postcards .pc-grid')&&g.panel==='postcards')
+  pc('exit')
+  plan.plots.splice(0,12,1,2,3,4,5,6,7,8,9,5,10,8)
+  v.pos.set(-10.5,0,-4.25)
+  for(const [index,season] of [[0,3],[5,1],[7,2],[4,0]]){
+   g.options.season=season;resize(1280,720);hold(3);draw()
+   const position=v.pos.clone(),origin=camera.position.clone(),fov=camera.fov
+   if(index===0)key('E')
+   else{key('U');choose('lot:'+index)}
+   choose('postcard:'+index)
+   const angle=document.querySelector('[data-pc-range=orbit]')
+   angle.value=32;angle.dispatchEvent(new Event('input',{bubbles:true}));await frame()
+   check('Orbit '+index,Math.abs(camera.position.x-((index%4-1.5)*7+Math.sin(32*Math.PI/180)*4.6))<.001)
+   let clean=false
+   const render=renderer.render
+   try{
+    renderer.render=function(scene,cam){
+     if(scene.userData.harvestMarkers)clean=!hero.root.visible&&scene.userData.harvestMarkers.every(o=>!o.visible)
+     return render.call(this,scene,cam)
+    }
+    pc('snap')
+   }finally{renderer.render=render}
+   const proof=document.querySelector('.pc-proof img')
+   await proof.decode()
+   check('No markers or player, full resolution '+index,clean&&hero.root.visible&&proof.naturalWidth>stage.width&&proof.naturalHeight>stage.height)
+   pc('save');await frame()
+   pc('gallery');await frame()
+   check('Saved '+index,document.querySelectorAll('.pc-grid img').length===([0,5,7,4].indexOf(index)+1))
+   pc('view-0');pc('delete');pc('cancel');pc('exit')
+   check('Exit restores exact player, lens and journal '+index,v.zone==='estate'&&v.pos.equals(position)&&camera.position.equals(origin)&&camera.fov===fov&&!g.panel&&album===JSON.stringify(g.album.photos)&&gl.getError()===gl.NO_ERROR)
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#profile'){
   await profile({app,report,frame,stageAt,hold,check,snap,c})
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
