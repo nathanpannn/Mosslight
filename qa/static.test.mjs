@@ -4,6 +4,7 @@ import {Texture} from 'three'
 import {joinery} from '../src/finishes.js'
 import {estateGround,estateBridge,gallery} from '../src/estateArt.js'
 import {crossing} from '../src/regionArt.js'
+import {journeys} from '../src/journeys.js'
 import {regions} from '../src/regionList.js'
 
 import {Scene,PerspectiveCamera} from 'three'
@@ -36,7 +37,7 @@ test('A dozen homestead bridges share close details with a level one floor',()=>
   assert.equal(stats.detailed,quality==='performance'?0:12)
  }
 })
-function parity(build){
+function parity(build,ratio=.55){
  const src=build(false),packed=build(true),expanded=packed.toNonIndexed()
  assert.equal(packed.index.count,src.attributes.position.count)
  assert.deepEqual(packed.userData.parts,src.userData.parts)
@@ -45,17 +46,18 @@ function parity(build){
   assert.ok(Buffer.from(attr.array.buffer).equals(Buffer.from(expanded.attributes[key].array.buffer)),key+' exact triangle stream')
   bytes+=attr.array.byteLength;after+=packed.attributes[key].array.byteLength
  }
- assert.ok(after<.55*bytes)
+ assert.ok(after<ratio*bytes)
  console.log(src.attributes.position.count/3,'triangles, bytes',bytes,'to',after)
 }
 test('Estate keeps every triangle, tint, normal and stock corner',()=>{
  parity(indexed=>estateGround(joinery(null),indexed).geometry)
 })
-test('Both routes through Bamboo and Wetlands reconstruct byte for byte',()=>{
- for(const i of [0,3])for(const dir of [1,-1]){
-  const route=()=>regions[i].route.map(p=>({...p,x:p.x*dir}))
-  const g={village:{s:{journeys:{}},journeys:{route}}}
-  parity(indexed=>crossing(g,i,{},indexed).world.getObjectByName('Region landscape').geometry)
+test('Both routes through every landscape reconstruct byte for byte',()=>{
+ for(const i of regions.keys())for(const dir of [1,-1]){
+  const state=journeys.fresh()
+  state.area=i;state.awards[i]=dir<0?1:0
+  const g={village:{s:{journeys:state},journeys:journeys.create({},state)}}
+  parity(indexed=>crossing(g,i,{},indexed).world.getObjectByName('Region landscape').geometry,i===2?.63:i===4?.58:.55)
  }
 })
 test('Twelve frames share a print, ignore late loads and retire only unused textures',()=>{

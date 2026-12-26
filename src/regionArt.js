@@ -7,7 +7,7 @@ import {patchWorld,follow} from './estateArt.js'
 import {wake,shallows} from './wake.js'
 import {regions} from './regionList.js'
 
-export function crossing(g,i,hero,indexed=i===0||i===3){
+export function crossing(g,i,hero,indexed=true){
  const s=g.village.s.journeys,{color}=regions[i],r=g.village.journeys,route=r.route(i),rand=rng(159+i)
  const world=patchWorld([0xc3e3ad,0xbce6f1,0xcddfec,0x173751,0xffdaa1,0xb3d9ff][i],i===3)
  const water=i===1||i===3,sky=i===5
