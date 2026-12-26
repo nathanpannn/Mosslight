@@ -84,8 +84,12 @@ export function makeReflection(lake,u,pool=false) {
     const scale=mirrorScale(profile,pool,size.x,size.y);
     if(!scale)return false;
     if(pool){
-
-      target.setSize(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale)));
+      const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
+      target.setSize(w,h);
+      // Only the measurement route supplies a test window. Leave the
+      // full pass intact on devices without a repeatable timing gain.
+      target.scissorTest=!!u.testWindow;
+      if(u.testWindow&&!u.testWindow(frustum,u.mirrorVP.value,y,w,h,target.scissor,corner))return false;
     }else if(!crop(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale))))return false;
 
     // Oblique near plane just under the surface. The opposite far corner

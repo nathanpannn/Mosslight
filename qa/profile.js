@@ -1,3 +1,4 @@
+import {prototypeWindow} from './poolBounds.js'
 import {mapStats} from '../src/detail.js'
 import {renderProfile} from '../src/renderProfile.js'
 
@@ -18,6 +19,7 @@ async function passes({renderer,draw,camera,scene},frame){
   const target=renderer.getRenderTarget(),calls=stats.calls,tri=stats.triangles
   const q=timer&&!nesting?gl.createQuery():null
   const item={pass,target:target?[target.width,target.height]:[gl.drawingBufferWidth,gl.drawingBufferHeight],gpuMs:null}
+  if(target?.scissorTest)item.window=target.scissor.toArray()
   if(q)gl.beginQuery(timer.TIME_ELAPSED_EXT,q)
   const start=performance.now()
   nesting++
@@ -54,6 +56,8 @@ async function passes({renderer,draw,camera,scene},frame){
 export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
  const {g,renderer,draw,simulate,stage,hud,resize,camera}=app
  const opts=new URLSearchParams(location.search)
+ if(opts.has('pairs')||opts.has('bounds'))app.pool.testWindow=prototypeWindow(app)
+ app.pool.fullCapture=opts.has('fullPools')
  const n=Math.min(5000,Math.max(12,Math.floor(+opts.get('frames')||1000)))
  const w=c.width=1280,h=c.height=720,gl=renderer.getContext()
  report.agent=navigator.userAgent;report.delivery=[]
@@ -95,11 +99,32 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
      const record={place,quality,variant,fixed,firstDraw,delivery:summary(samples),cpu:summary(cpu),buffer:[stage.width,stage.height],
       wet:g.wet,profile:renderProfile(g),maps:mapStats(app.scene),memory:{...renderer.info.memory,programs:renderer.info.programs.length}}
      record.passes=await passes(app,frame)
+     if(opts.has('pairs')&&variant==='all'){
+      const pixels=new Uint8Array(stage.width*stage.height*4),reference=pixels.slice()
+      const read=dst=>gl.readPixels(0,0,stage.width,stage.height,gl.RGBA,gl.UNSIGNED_BYTE,dst)
+      const samples=record.pairs=[]
+      for(const pitch of [.095,.015,.41,-.72]){
+       camera.rotation.x=-pitch;camera.updateMatrixWorld()
+       app.pool.fullCapture=true;draw();read(reference)
+       for(const full of [true,false,false,true,true,false,false,true]){
+        app.pool.fullCapture=full
+        const pass=(await passes(app,frame)).find(p=>p.pass==='pools')
+        draw();read(pixels)
+        let diff=0,max=0
+        for(let i=0;i<pixels.length;i++)if(pixels[i]!==reference[i]){
+         diff++;max=Math.max(max,Math.abs(pixels[i]-reference[i]))
+        }
+        samples.push({pitch,full,pass,diff,max})
+       }
+      }
+      app.pool.fullCapture=opts.has('fullPools')
+      camera.rotation.x=-.095;camera.updateMatrixWorld()
+     }
      report.delivery.push(record)
      check([quality,place,variant].join(' '),gl.getError()===gl.NO_ERROR&&samples.length===n&&camera.matrixWorld.elements.every(Number.isFinite))
      await snap(['bench',quality,place,variant].join('-'),0)
     }
    }
   }
- }finally{g.testNoReflection=false;g.testNoPools=false}
+ }finally{delete app.pool.testWindow;delete app.pool.fullCapture;g.testNoReflection=false;g.testNoPools=false}
 }

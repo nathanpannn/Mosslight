@@ -134,3 +134,9 @@ After building both editions, run `node mobile/build.mjs --checks` and `node mob
 
 For manual review, rotate the phone on the journal and preview screens. Check that a retake needs confirmation, a shot of empty sky cannot earn credit and a full-sized download omits buttons. Check the tree in Sunbell Meadow before and after harvesting, restoring and switching between Winter and Spring.
 
+### Puddle capture experiment and Highlands framing
+
+Run `?isolate=1&pairs=1&frames=40#profile` for fixed-pose ABBA samples at four angles. The report pairs the full mirror with an integer scissor derived from the recentered ground grid, wetness mask, plane height and shader distortion bounds. It includes the active rectangle, GPU query where supported, changed colour channel count and largest 8-bit difference. Use `?isolate=1&bounds=1#profile` for longer prototype runs. The regular game retains the full mirror. On an RTX 4070 Laptop GPU the window sometimes saved pixels but pass times overlapped and some Ultra angles retained the whole target. Frozen frames varied by up to one channel step even on full-versus-full draws.
+
+Use `#highlands` to review the walking house from the approach, workshops, exhaust stacks, twilight meadow and boarding bell. Check steam origins, unobstructed controls and shadows in addition to the automated stride check.
+
