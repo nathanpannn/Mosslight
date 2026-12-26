@@ -1,5 +1,95 @@
 # Mosslight review
 
+## Release checks for v0.7.0
+
+Use `npm test` for the full suite and `node qa/pacing.mjs` for the fresh-profile route through the castle to Guardian Bloom. The route derives the simulated stride and checks the selected interaction before entering a portal.
+
+Build the instrumented edition with `node build.mjs --qa` and run `node qa/server.mjs`. Open the local game with one of these fragments.
+
+| Route | What to look for |
+| --- | --- |
+| `#postcards` | All ten projects, twelve lot positions, portrait and landscape, orbit and height extremes, both animal animations, the print mount and JPEG retention after freeing a slot. |
+| `#sections` | Room lighting, shadows and rendering buffers across five presets. |
+| `?switch=1#profile` | First response, family slices, cancellation, staging bytes, shader preparation, bind, first draw and early photo retake. GL call times measure CPU submission. |
+| `?extended=1&frames=90#profile` | Short comparison of estate, boarding, festival, dragon and storm. Review simulation, drawing, individual passes, GPU query availability, pressure and buffer size together. |
+| `#residency` | Ten Anime round trips through the six regions, homestead, cottage, castle and meadow. Compare geometry IDs, textures and programs alongside the visible upload count. |
+| `#lantern` | Five graphics modes at desktop and portrait sizes, 90 warm frame intervals per sample, draw calls, retries, suspension, reward and return to the village. |
+
+The runner uses 120 simulation steps per second. Tests include 10,000 seeded section joins per Infinite speed band, an extended run at the speed cap and identical input timelines at 30, 60 and 120 Hz. The validator caches equivalent crossings. A lane change during a jump or slide keeps the vertical timer running.
+
+For touch QA, build `node mobile/build.mjs --checks` and serve that file at `/controls` on an isolated origin. Start at 320 × 568, rotate through 390 × 844, 844 × 390 and 1024 × 768 when prompted. Toggle full screen twice, tap Save postcard, start Practice and swipe up then left. Use a clean browser profile so testing never affects player saves.
+
+Short local runs and emulated viewports are regression checks. Before making device performance claims, repeat the same seed, weather, room and camera route at matched buffer sizes on target hardware. Record long runs separately from first visits. Include sustained mobile temperature and resolution recovery checks.
+
+## Local verification on AC power
+
+The desktop build and the touch build ran in separate headless Edge sessions on Windows with Intel Iris Xe graphics. Tests used isolated browser profiles. The touch viewport was emulated on this computer. No physical phone or thermal result is implied.
+
+The 227 automated tests passed. A fresh pacing run reached Guardian Bloom. Browser checks covered 115 destination cases, 64 postcard checks, 99 mobile control checks and 20 Lantern Run checks. Two tabs also raced for the last IndexedDB slot. A forced replacement abort preserved the original print.
+
+### Lantern Run
+
+The following samples use 90 warm animation intervals at each size. All times are milliseconds. The mobile build also ran separately at a 390 × 844 CSS viewport with a 300 × 650 drawing buffer. Its measured p50 was 8.3 ms, p95 was 8.4 ms and no interval exceeded 50 ms.
+
+| Preset | Viewport | Buffer | p50 | p95 | p99 | Over 50 ms | Draw calls |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| performance | 1280 × 720 | 858 × 482 | 8.3 | 8.4 | 24.9 | 0 | 34 |
+| performance | 390 × 844 | 261 × 565 | 8.3 | 8.4 | 8.5 | 0 | 35 |
+| balanced | 1280 × 720 | 1075 × 605 | 8.3 | 8.4 | 8.5 | 0 | 34 |
+| balanced | 390 × 844 | 328 × 709 | 8.3 | 8.4 | 8.5 | 0 | 35 |
+| high | 1280 × 720 | 1280 × 720 | 8.3 | 8.4 | 8.5 | 0 | 34 |
+| high | 390 × 844 | 390 × 844 | 8.3 | 8.4 | 8.5 | 0 | 35 |
+| ultra | 1280 × 720 | 1280 × 720 | 8.3 | 8.4 | 8.5 | 0 | 34 |
+| ultra | 390 × 844 | 390 × 844 | 8.3 | 8.4 | 8.5 | 0 | 35 |
+| anime | 1280 × 720 | 1280 × 720 | 8.3 | 8.4 | 16.6 | 0 | 34 |
+| anime | 390 × 844 | 390 × 844 | 8.3 | 8.4 | 8.5 | 0 | 35 |
+
+### Matched world scenes
+
+Each cell shows the p95 interval in ms for v0.6.0 (0e0378b) → v0.7.0. Both ran on AC power with a 1280 × 720 HUD, the same scene setup and 90 samples after warm-up. Entry and diagnostic passes are outside the sample window. These short single passes can reveal stalls but cannot establish a sustained speedup.
+
+| Preset | World buffer | Estate | Castle | Festival | Dragon | Storm |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| performance | 858 × 482 | 8.4 → 8.4 | 8.5 → 8.4 | 41.7 → 33.3 | 50.0 → 33.3 | 50.0 → 41.6 |
+| balanced | 1075 × 605 | 16.7 → 16.7 | 25.0 → 8.5 | 133.4 → 25.1 | 691.2 → 33.4 | 149.9 → 33.5 |
+| high | 1280 × 720 | 57.7 → 16.8 | 16.8 → 16.7 | 33.4 → 33.3 | 41.7 → 41.7 | 41.8 → 41.7 |
+| ultra | 1280 × 720 | 16.7 → 16.9 | 16.8 → 16.8 | 33.3 → 33.4 | 50.0 → 41.8 | 41.8 → 50.0 |
+| anime | 1280 × 720 | 16.7 → 17.1 | 16.7 → 24.9 | 33.3 → 58.3 | 41.7 → 58.4 | 41.7 → 91.4 |
+
+### Additional Anime comparison
+
+The all-preset sweep above contained unusually slow samples in different places on each build. The 691.2 ms Balanced dragon interval is the p95 of one noisy reference run. It should not be used to estimate a performance gain.
+
+These follow-ups restricted the extended route to Anime, using 180 warm intervals per scene at 1280 × 720. The two game builds ran in the order shown. Numbers are p95 frame intervals in ms.
+
+| Scene | v0.6.0 | Revised | Revised | v0.6.0 |
+| --- | ---: | ---: | ---: | ---: |
+| homestead | 16.7 | 16.7 | 16.7 | 16.8 |
+| boarding | 16.7 | 16.7 | 16.7 | 16.7 |
+| festival | 25.2 | 25.1 | 25.1 | 25.1 |
+| dragon | 33.4 | 33.4 | 33.4 | 33.4 |
+| storm | 33.6 | 41.7 | 41.7 | 41.7 |
+
+The follow-up runs did not reproduce the 91.4 ms Anime storm interval. The revised storm still took 41.7 ms at p95 in both repeats. Both recorded 33.4 ms on the dragon route. Allow for variation between runs when comparing these timings.
+
+### Repeated visits
+
+The seven-trip resource check passed on both full sweeps. In the Anime-only comparison, the first v0.6.0 run and second revised run each gained one uploaded geometry on trip four and failed the strict check. Both held steady for the remaining trips. The other two runs passed.
+
+On a separate 22-trip trace through the six regions, homestead, cottage, castle and meadow, the ten late uploads were six butterfly meshes, a yawn and three eyelid meshes. The last appeared on trip 13. The GPU count held at 503 through trip 22. The separate ten-trip test counted the geometry IDs present in the scenes, including hidden poses, before culling. All ten trips used the same 986 IDs, 49 textures and 102 shader programs. These counts do not measure process memory or GPU bytes.
+
+### Live graphics changes
+
+Each triplet reports the next frame, full settlement and longest observed main-thread task in milliseconds. The first High switch includes the early shutter and retake check. The rapid sequence ends on Anime after Balanced, Ultra and Performance.
+
+| Run | v0.6.0 | v0.7.0 |
+| --- | ---: | ---: |
+| High | 312 / 4145 / 267 | 199 / 3982 / 365 |
+| Performance | 24 / 1779 / 0 | 37 / 4742 / 80 |
+| Rapid | 3597 / 7128 / 90 | 128 / 6014 / 181 |
+
+The first High switch still exceeds the 250 ms task target. The settings label is updated on selection while textures prepare. The next-frame measurement includes drawing and does not measure the label alone.
+
 ## Five-preset reference after the event fix
 
 Run `node build.mjs --qa` and `node qa/server.mjs`, then open `http://127.0.0.1:47027/#profile`. The results go in `qa/captures/report.json`. Use `?frames=48#profile` for a smoke test, `?follow=1#profile` for the moving boom and `?isolate=1#profile` for water and pool controls. These switches affect only the QA page. The fixed path uses 260 preparation steps, a 24-frame warmup and the same sinusoidal yaw for the wet and dry bridge. Readback, pictures and pass diagnostics are outside the timing window.

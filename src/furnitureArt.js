@@ -7,7 +7,7 @@ import {spots,furniture} from './cottageFurniture.js'
 const {PI,cos,sin}=Math
 const dark=0x532f25,wood=0x99542d,rim=0xc98247,gold=0xe8ac4e,ivory=0xffe5b1,ink=0x30252a
 const blue=0x408484,rose=0xb54539,moss=0x658449
-function model(kind,mat,level){
+function model(kind,mat,level,painted=false){
  const a=assembly(mat,'wood'),{box,cylinder,ball}=a
  function legs(w,d,h){
   for(const x of [-w,w])for(const z of [-d,d])rod(a,dark,[x*1.05,0,z*1.05],[x,h,z],.061,.094)
@@ -61,6 +61,11 @@ function model(kind,mat,level){
    cylinder(ivory,s*.68,.832,.239,.163,.034,.163)
    cylinder(ivory,s*.68,.918,.239,.101,.147,.101)
    cylinder(wood,s*.68,.991,.239,.083,.009,.083)
+   if(level===3){
+    a.as('glaze','rim').add(new T.TorusGeometry(.094,.011,5,16),painted?0xffdb76:0xbb6541,s*.68,.997,.239,1,1,1,PI/2)
+    a.as('glaze','handle').add(new T.TorusGeometry(.046,.012,6,14),ivory,s*.794,.922,.239,1,1,1)
+    for(let j=-2;j<=2;j++)a.as('cloth','weft').box(painted?0xffda74:ivory,j*.14-.12,.815,.454*s,.063,.007,.063,0,PI/4)
+   }
   }
  }else if(kind==='bookcase'){
   box(dark,0,1.215,-.291,1.939,2.378,.086)
@@ -68,6 +73,7 @@ function model(kind,mat,level){
   for(let j=0;j<=4;j++){
    const y=.128+.566*j
    box(j%2?wood:rim,0,y,0,2.032,.095,.741)
+   if(level===3)a.as('matte','shelf shadow').box(0x4f3026,0,y-.063,-.194,1.789,.034,.101)
    if(j===4)continue
    for(let i=0;i<10;i++){
     const x=-.769+i*.167,h=.26+.18*Math.abs(cos(i+2*j))
@@ -175,7 +181,7 @@ export function furnishingArt(world,g,mat,halo){
   objects.length=0
   for(const [i,piece] of layout.entries())if(piece){
    const {kind,turn}=piece
-   if(!library.has(kind))library.set(kind,models(1.5,level=>model(kind,mat,level)))
+   if(!library.has(kind))library.set(kind,models(1.5,(level,paint)=>model(kind,mat,level,paint),true))
    const o=library.get(kind).clone(),[x,z]=spots[i]
    o.position.set(x,(i===3||i===4)&&h.room().style[2]!==3?.097:.006,z);o.rotation.y=turn*PI/2
    if(kind==='lamp'){

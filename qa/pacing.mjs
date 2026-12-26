@@ -2,6 +2,7 @@
 // No stocked supplies, visit commands, clock jumps, injected coordinates or test saves.
 // Movement, drops, cooldowns and work use the simulation. Menu and puzzle submissions
 // call their gameplay handlers directly. This measures a route, not human reading time.
+import {zoneStride} from '../src/zoneMotion.js'
 import assert from 'node:assert/strict'
 import {plantWildBerries} from '../src/gardenArt.js'
 import {makeFarm} from '../src/farm.js'
@@ -37,11 +38,12 @@ const w=t.wildlife,r=makeRouter(g),e=t.events
 const real=process.argv.includes('--realtime'),start=performance.now(),pause=new Int32Array(new SharedArrayBuffer(4))
 let mastery=false
 const log=(...a)=>console.log(Math.round(g.time*10)/10,...a)
+const dt=1/60,moveTicks=4
 function tick(n,...keys){
  g.keys.clear();for(const k of keys)g.keys.add(k)
  for(let j=0;j<n;j++){
-  if(real){const ms=start+(g.time+1/60)*1000-performance.now();if(ms>0)Atomics.wait(pause,0,0,ms)}
-  g.tick(1/60)
+  if(real){const ms=start+(g.time+dt)*1000-performance.now();if(ms>0)Atomics.wait(pause,0,0,ms)}
+  g.tick(dt)
   if(!mastery&&Object.values(s.skills).some(n=>n>=190)){
    mastery=true;log('First mastery',JSON.stringify(s.skills))
   }
@@ -143,11 +145,11 @@ function event(){
  if(!e.target())log('Event',begin,a.seen)
 }
 function room(q){
- const p=v.pos,F=.3,seen=new Set(),queue=[{x:p.x,z:p.z}]
+ const p=v.pos,F=moveTicks*dt*zoneStride(g),seen=new Set(),queue=[{x:p.x,z:p.z}]
  let dest
  for(let j=0;j<queue.length&&j<9000;j++){
   const a=queue[j]
-  if(distance(a,q)<2.27){dest=a;break}
+  if(distance(a,q)<(q.key==='portal'?1.32:2.27)){dest=a;break}
   for(const [dx,dz,key]of [[1,0,'KeyD'],[-1,0,'KeyA'],[0,1,'KeyS'],[0,-1,'KeyW']]){
    const x=a.x+dx*F,z=a.z+dz*F,k=Math.round(x/F)*200+Math.round(z/F)
    if(seen.has(k)||Math.abs(x)>10.1||Math.abs(z)>8.25||v.blocked(x,z))continue
@@ -157,8 +159,8 @@ function room(q){
  const steps=[]
  for(let a=dest;a?.prev;a=a.prev)steps.push(a.key)
  for(const key of steps.reverse()){
-  tick(4,key)
-  if(distance(q,p)<2.63)return
+  tick(moveTicks,key)
+  if(distance(q,p)<2.63&&(q.key!=='portal'||v.near()?.key==='portal'))return
  }
  if(distance(q,p)>3.29)throw Error('Room '+q.key+' '+v.zone+' '+p.toArray()+' goal '+[q.x,q.z])
 }
@@ -172,7 +174,7 @@ function arrive(q){
   const door=v.points[{castle:'castleGate',cottage:'cabin',deep:'dive',bath:'bathgate'}[area]]
   reach(door,2.72);assert.ok(v.enter(area))
  }
- if(realms.includes(q.area)){room(v.points.portal);assert.ok(v.enter(q.area))}
+ if(realms.includes(q.area)){room(v.points.portal);assert.equal(v.near()?.key,'portal');assert.ok(v.enter(q.area))}
  room(q)
 }
 function story(i){

@@ -1,3 +1,4 @@
+import {wake} from './wake.js'
 import * as T from 'three'
 import {farmDetails,frontGarden,blankFrame} from './farmBuildings.js'
 import {joinery} from './finishes.js'
@@ -5,7 +6,7 @@ import {sunlight} from './clock.js'
 import {project} from './villageArt.js'
 import {models} from './detail.js'
 import {assembly} from './magic.js'
-import {creature} from './wildArt.js'
+import {livestock,graze} from './livestock.js'
 import {regions} from './regionList.js'
 import {beds,cabin} from './estate.js'
 import {rng} from './land.js'
@@ -102,6 +103,7 @@ export function estateArt(g,grains){
   world.add(m);return m
  })
  world.userData.harvestMarkers=yields
+ const ripple=wake(world,0xffedb6,.23,.184)
  const shadow=document.createElement('canvas');shadow.width=shadow.height=64
  const ctx=shadow.getContext('2d'),falloff=ctx.createRadialGradient(32,32,4,32,32,32)
  falloff.addColorStop(0,'#1c2119aa');falloff.addColorStop(1,'#17291800');ctx.fillStyle=falloff;ctx.fillRect(0,0,64,64)
@@ -111,24 +113,32 @@ export function estateArt(g,grains){
   if(cache.has(n))return cache.get(n).clone()
   const p=new T.Group(),a=assembly(mat,'wood')
   if(n){const m=contact.clone();m.position.set(.14,.081,.13);p.add(m)}
-  if(n===5||n===1){
+  if([1,3,4,5,6].includes(n)){
    const planting=models(4.21,(level,painted)=>{
     const batch=assembly(mat,'wood',true)
     farmDetails(p,n,batch,level,painted)
     batch.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
     return batch.done()
    },true)
-   p.add(planting);cache.set(n,p);return p.clone()
+   p.add(planting)
+   if(n===5||n===1){cache.set(n,p);return p.clone()}
   }
-  farmDetails(p,n,a)
-  a.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
+  const separate=[3,4,6].includes(n)
+  if(!separate){
+   farmDetails(p,n,a)
+   a.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
+  }
   const kind=[null,null,'garden','home','home',null,'home','pond','bridge','path',null][n]
   if(kind){
-   const mesh=n===8?estateBridge(mat):project({kind,paint:[0,0,3,2,0,1,3,2,0,0][n],rank:1},mat,1)
+   const design={kind,paint:[0,0,3,2,0,1,3,2,0,0][n],rank:1}
+   const mesh=n===8?estateBridge(mat):models(4.8,(level,paint)=>project(design,mat,Math.max(1,level),paint),true)
    mesh.scale.setScalar(n>=3&&n<=6?.7:1);mesh.position.y=.09;p.add(mesh)
   }
-  if(n===3||n===4)for(const j of [-1,1]){
-   const m=creature(n===3?7:8);m.name='pen'+j;m.position.set(j,.071,2.52);p.add(m)
+  if(n===3||n===4){
+   const stock=livestock(n===3)
+   for(const j of [-1,1]){
+    const m=j===1?stock:stock.clone();m.name='pen'+j;m.position.set(j,.071,2.52);p.add(m)
+   }
   }
   if(n===10){
    a.box(0x80533b,0,1.54,0,4.42,2.95,.25)
@@ -141,11 +151,13 @@ export function estateArt(g,grains){
    for(const angle of [0,1.57])post.box(0xffeca3,0,.181,0,.147,.034,.77,0,angle)
    p.add(post.done())
   }
-  p.add(a.done());cache.set(n,p);return p.clone()
+  if(!separate)p.add(a.done())
+  cache.set(n,p);return p.clone()
  }
  const lamp=new T.Mesh(new T.OctahedronGeometry(.42),new T.MeshBasicMaterial())
  lamp.position.set(-1.14,2.76,-9.86);world.add(lamp)
  const lots=[],homes=[]
+ world.userData.lots=lots;world.userData.homes=homes
  let last=''
  return {world,update(dt,camera){
   mat.userData.update(g);world.userData.light(g)
@@ -166,6 +178,9 @@ export function estateArt(g,grains){
    const h=homes[s.rank];h.position.copy({...cabin,y:0});h.scale.x=1+s.rank*.24;world.add(h)
    beds.forEach(({x,z},i)=>{const o=lots[i]=model(s.plots[i]);o.position.set(x,0,z);world.add(o)})
   }
+  const p=g.valley.pos
+  const inPond=beds.some(({x,z},i)=>s.plots[i]===7&&Math.hypot((p.x-x)/1.9,(p.z-z)/1.66)<1)
+  ripple(dt,p,g.speed>.12,inPond)
   const album=Object.values(g.album?.photos||{})
   lots.forEach((lot,i)=>{
    const n=s.plots[i],badge=yields[i]
@@ -175,10 +190,7 @@ export function estateArt(g,grains){
     badge.rotation.y=g.time*2
    }
    if(n===3||n===4)for(const side of [-1,1]){
-    const m=lot.getObjectByName('pen'+side),u=g.time*1.6+i+side,feeding=g.time-t.estate.fed[i]<4
-    m.position.x=side*(1.56+(feeding?-.5:.61*Math.cos(u)))
-    m.position.z=2.31+.27*Math.sin(u)
-    m.rotation.y=feeding?-side*.5:Math.sin(u)*1.56;m.rotation.x=feeding?.23+.23*Math.sin(u*5):.11*Math.sin(u)
+    graze(lot.getObjectByName('pen'+side),g.time,i,side,g.time-t.estate.fed[i]<4)
    }
    const url=n===10&&album.length?album[s.frames[i]%album.length]:null,photo=photos[i]
    if(n===10)lot.getObjectByName('print').material=photo

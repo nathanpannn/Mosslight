@@ -1,59 +1,13 @@
 import {beds,projects} from './estate.js'
 import {seasons} from './album.js'
 
-const limit=12
+import {library,memoryLibrary,limit} from './postcardStore.js'
+import {lotOutline,postcardPose} from './postcardFit.js'
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const label=card=>projects[card.kind]+' · Lot '+(card.lot+1)
 const title=card=>label(card)+' · '+seasons[card.season]
 const btn=(id,text,main=false)=>'<button type="button" data-pc="'+id+'"'+(main?' class="pc-main"':'')+'>'+text+'</button>'
 
-// The gallery is optional local media. Keep large images out of the save,
-// which needs to remain writable even on a device with limited storage.
-function library(){
- let opening
- function database(){
-  return opening??=new Promise((resolve,reject)=>{
-   const request=indexedDB.open('mosslight-postcards',1)
-   request.onupgradeneeded=()=>request.result.createObjectStore('prints',{keyPath:'id',autoIncrement:true})
-   request.onerror=()=>reject(request.error)
-   request.onblocked=()=>reject(Error('Busy'))
-   request.onsuccess=()=>{
-    const db=request.result
-    db.onversionchange=()=>{db.close();opening=null}
-    resolve(db)
-   }
-  })
- }
- return async (op,item)=>{
-  const db=await database()
-  return new Promise((resolve,reject)=>{
-   const tx=db.transaction('prints',op==='list'?'readonly':'readwrite'),store=tx.objectStore('prints')
-   let result
-   if(op==='list')result=store.getAll()
-   else if(op==='delete')store.delete(item)
-   else{
-    // Count and insert in one transaction, even with two windows open.
-    const count=store.count()
-    count.onsuccess=()=>{
-     if(count.result>=limit){tx.abort();return}
-     result=store.add(item)
-    }
-   }
-   tx.onabort=()=>reject(tx.error||Error('Full'))
-   tx.oncomplete=()=>resolve(result?.result)
-  })
- }
-}
-export function postcardPose(camera,card,angle,height,zoom){
- const {x,z}=beds[card.lot],a=angle*Math.PI/180
- const centre=[0,1.75,.7,1.55,1.55,1.55,1.55,.55,.62,.4,1.48][card.kind]
- // Keep the camera high enough to clear roofs on the next lot.
- const reach=4.6,vertical=height-centre
- camera.position.set(x+Math.sin(a)*reach,height,z+Math.cos(a)*reach)
- camera.lookAt(x,centre,z)
- camera.fov=2*Math.atan(3.65/(Math.hypot(reach,vertical)*Math.min(1,camera.aspect)*zoom))*180/Math.PI
- camera.updateProjectionMatrix();camera.updateMatrixWorld()
-}
 function mount(stage,card){
  const c=document.createElement('canvas'),w=stage.width,h=stage.height
  const pad=Math.max(8,Math.round(Math.min(w,h)*.036)),foot=Math.round(w*.096)
@@ -77,18 +31,14 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
  dialog.id='postcards';dialog.setAttribute('aria-label','Homestead postcards')
  document.body.append(dialog)
  let angle,height,zoom,card,current,original,drag,items=[],epoch=0,busy=false,active=false,raf
- const memory=[]
- const photos=qa?async(op,item)=>{
-  if(op==='list')return [...memory]
-  if(op==='delete'){const k=memory.findIndex(p=>p.id===item);if(k>=0)memory.splice(k,1);return}
-  const id=(memory.at(-1)?.id||0)+1
-  memory.push({...item,id});return id
- }:library()
+ let pending,selected,outline,restoreFocus
+ const photos=qa?memoryLibrary():library()
  const $=sel=>dialog.querySelector(sel)
  function reset(){angle=-18;height=5.8;zoom=1}
- function position(){
+ function position(world){
   if(!active||!card)return
-  postcardPose(camera,card,angle,height,zoom)
+  outline??=lotOutline(world.userData.lots[card.lot],card.kind)
+  postcardPose(camera,card,angle,height,zoom,outline)
   const button=$('[data-pc=snap]')
   if(button&&button.disabled!==!!g.preparingMaps){
    button.disabled=!!g.preparingMaps;button.textContent=button.disabled?'Textures loading…':'Snap'
@@ -97,6 +47,13 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
  function render(world,renderScene){
   if(!active||!card)return renderScene()
   const hidden=[hero.root,...party.friends.map(f=>f.root),...(world.userData.harvestMarkers||[])].filter(o=>o.visible)
+  const lot=world.userData.lots[card.lot],direction=camera.position.clone().sub(lot.position)
+  direction.y=0;direction.normalize()
+  for(const obj of [...world.userData.lots,...world.userData.homes]){
+   if(!obj?.visible||obj===lot)continue
+   const offset=obj.position.clone().sub(lot.position)
+   if(offset.dot(direction)>2&&Math.abs(offset.x*direction.z-offset.z*direction.x)<5.6)hidden.push(obj)
+  }
   for(const o of hidden)o.visible=false
   try{renderScene()}finally{for(const o of hidden)o.visible=true}
  }
@@ -119,14 +76,14 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
   display('frame',heading(label(card),seasons[card.season]+' · Drag to orbit')+
    '<div class="pc-view" aria-label="Drag to turn the camera"></div><footer>'+
    range('orbit','Orbit',-180,180,1,angle)+range('height','Height',4.8,10,.1,height)+range('zoom','Zoom',.75,1.65,.05,zoom)+
-   '<nav>'+btn('reset','Reset')+btn('gallery','Gallery')+btn('snap','Snap',true)+'</nav></footer>')
+   '<nav>'+btn('fit','Fit')+btn('reset','Reset')+btn('gallery','Gallery')+btn('snap','Snap',true)+'</nav></footer>')
   draw()
  }
  function open(i){
   if(g.valley.zone!=='estate'||active)return
   const kind=g.village.s.estate.plots[i]
   if(i!==undefined&&(!beds[i]||!kind))return
-  prepare()
+  restoreFocus=document.activeElement;prepare()
   original={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov}
   g.keys.clear();g.panel='postcards';active=true
   if(document.pointerLockElement)document.exitPointerLock()
@@ -139,25 +96,42 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
  }
  function exit(){
   if(!active)return
+  if(pending)return discard('exit')
   epoch++;active=false;cancelAnimationFrame(raf)
   dialog.close();dialog.replaceChildren();document.body.classList.remove('pc-shooting')
   camera.position.copy(original.position);camera.quaternion.copy(original.rotation)
   camera.fov=original.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  drag=current=original=card=null;items=[]
+  outline=selected=pending=drag=current=original=card=null;items=[]
+  requestAnimationFrame(()=>{if(!active)restoreFocus?.focus({preventScroll:true})})
   g.keys.clear();g.panel=''
  }
- function preview(item,note=''){
-  current=item
+ function preview(item,note='',full=false){
+  current=item;selected=null
+  const back=pending&&item!==pending?btn('pending','Back to preview'):card?btn('frame',item.id?'Camera':'Retake'):''
   display('proof',heading('Homestead postcard',title(item))+'<div class="pc-proof"><img alt="Your homestead"></div>'+
-   '<footer><small role="status"></small><nav>'+btn('gallery','Gallery')+(card?btn('frame',item.id?'Camera':'Retake'):'')+
-   btn('download','Download JPG')+(item.id?btn('delete','Remove'):btn('save','Keep',true))+'</nav></footer>')
+   '<footer><small role="status"></small><nav>'+btn('gallery','Gallery')+(full?btn('pending','Back to preview'):back)+
+   btn('download','Download JPG')+(item.id?btn('delete','Remove'):full?btn('replace','Replace a postcard',true):btn('save','Save on device',true))+'</nav></footer>')
   $('img').src=item.src
-  $('[role=status]').textContent=note||(item.id?'Saved on this device':'Download a copy or keep it here.')
+  $('[role=status]').textContent=note||(item.id?'Saved on this device':'12 local prints · Separate from save exports')
  }
- async function gallery(){
-  current=null
-  display('gallery',heading('Homestead postcards','On this device · Separate from seasonal photos')+
-   '<section class="pc-grid"></section><footer><small role="status">Opening gallery…</small><nav>'+(card?btn('frame','Camera',true):'')+'</nav></footer>')
+ function compare(item){
+  selected=item
+  display('compare',heading('Replace this postcard?',title(item))+
+   '<div class="pc-proof"><figure><img alt="Saved print"><figcaption>Saved</figcaption></figure><figure><img alt="New print"><figcaption>New</figcaption></figure></div>'+
+   '<footer><nav>'+btn('pending','Cancel')+btn('download','Download JPG')+btn('swap','Replace',true)+'</nav></footer>')
+  current=pending
+  const images=dialog.querySelectorAll('img')
+  images[0].src=item.src;images[1].src=pending.src
+ }
+ function discard(where){
+  preview(pending,'Discard this unsaved photo?')
+  $('footer nav').innerHTML=btn('pending','Cancel')+btn('download','Download JPG')+btn('discard-'+where,'Discard photo')
+  $('[data-pc=pending]').focus()
+ }
+ async function gallery(replace=false){
+  current=pending
+  display(replace?'replace':'gallery',heading(replace?'Replace a postcard':'Homestead postcards','Local gallery · Separate from save exports')+
+   '<section class="pc-grid"></section><footer><small role="status">Opening gallery…</small><nav>'+(pending?btn('pending',replace?'Cancel':'Back to preview',true)+btn('download','Download JPG'):card?btn('frame','Camera',true):'')+'</nav></footer>')
   const visit=epoch
   try{
    const result=await photos('list')
@@ -165,21 +139,26 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
    items=result.reverse().filter(p=>Number.isInteger(p.id)&&Number.isInteger(p.lot)&&beds[p.lot]&&Number.isInteger(p.kind)&&projects[p.kind]&&Number.isInteger(p.season)&&seasons[p.season]&&typeof p.src==='string'&&p.src.startsWith('data:image/jpeg'))
    $('.pc-grid').innerHTML=items.map((p,i)=>btn('view-'+i,'<img alt="">'+title(p))).join('')
    $('.pc-grid').querySelectorAll('img').forEach((img,i)=>{img.src=items[i].src})
-   $('[role=status]').textContent=items.length?items.length+' / '+limit+' saved · Download JPGs before changing devices.':'Choose a built lot and take your first postcard.'
+   $('[role=status]').textContent=items.length?items.length+' of '+limit+' saved · '+(replace?'Choose an old print to compare.':'Download JPGs before changing devices.'):'Choose a built lot and take your first postcard.'
   }catch{if(visit===epoch)$('[role=status]').textContent='Gallery unavailable. You can still download your pictures.'}
  }
  async function handle(id){
-  if(id==='exit')return exit()
   if(busy||!active)return
-  if(id==='gallery'){items=[];return gallery()}
-  if(id==='frame')return frame()
-  if(id==='reset'){reset();frame();return}
+  if(id==='exit')return exit()
+  if(id==='pending'&&pending)return preview(pending)
+  if(id.startsWith('discard-')){pending=null;return id==='discard-frame'?frame():exit()}
+  if(id==='gallery'||id==='replace')return gallery(id==='replace')
+  if(id==='frame')return pending?discard('frame'):frame()
+  if(id==='reset'||id==='fit'){if(id==='reset')reset();else zoom=1;frame();return}
   if(id==='snap'&&!g.preparingMaps){
-   try{draw();preview({...card,src:mount(stage,card)})}
+   try{draw();pending={...card,angle,height,zoom,src:mount(stage,card)};preview(pending)}
    catch{$('header small').textContent='Camera unavailable · Please try again'}
    return
   }
-  if(id.startsWith('view-'))return preview(items[Number(id.slice(5))])
+  if(id.startsWith('view-')){
+   const item=items[Number(id.slice(5))]
+   return dialog.dataset.mode==='replace'?compare(item):preview(item)
+  }
   if(!current)return
   if(id==='download'){
    const a=document.createElement('a')
@@ -191,23 +170,28 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
    $('[data-pc=cancel]').focus();return
   }
   if(id==='cancel')return preview(current)
-  if(id==='save'||id==='confirm'){
+  if(id==='save'||id==='confirm'||id==='swap'){
    busy=true
    const visit=epoch
    try{
-    if(id==='save'){
-     const key=await photos('add',current)
-     if(visit===epoch)preview({...current,id:key},'Saved to your local gallery')
-    }else{
-     await photos('delete',current.id)
+    if(id==='confirm'){
+     await photos('delete',current)
      if(visit===epoch)gallery()
+    }else{
+     const key=await photos(id==='save'?'add':'replace',pending,selected)
+     if(visit===epoch){
+      const saved={...pending,id:key}
+      pending=null;preview(saved,'Saved to your local gallery')
+     }
     }
    }catch(e){
-    if(visit===epoch)$('[role=status]').textContent=e.message==='Full'?'Gallery full · Download this photo or remove an older one.':'Cannot update gallery · Download a JPG to keep your photo.'
+    if(visit!==epoch)return
+    if(e.message==='Full')preview(pending,'12 of 12 saved',true)
+    else preview(pending||current,e.message==='Changed'?'That print changed. Reopen Gallery to try again.':'Cannot update gallery · Try again or download a JPG.')
    }finally{if(visit===epoch)busy=false}
   }
  }
- dialog.addEventListener('cancel',e=>{e.preventDefault();exit()})
+ dialog.addEventListener('cancel',e=>{e.preventDefault();handle(pending&&dialog.dataset.mode!=='proof'?'pending':'exit')})
  dialog.addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b)handle(b.dataset.pc)})
  dialog.addEventListener('input',e=>{
   const input=e.target

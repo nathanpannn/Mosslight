@@ -13,6 +13,9 @@ export function mobileStore(store){
 }
 
 const paths={
+ expand:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
+ shrink:'<path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/>',
+ print:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M3 17l6-7 5 6 3-3 4 4"/><circle cx="16" cy="9" r="1.6"/>',
  photos:'<path d="M2 8Q2 6 4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z"/><circle cx="12" cy="13" r="4"/>',
  bag:'<path d="M8 6V4c0-3 8-3 8 0v2M5 8C6 4 18 4 19 8l2 10q0 4-4 4H7q-4 0-4-4ZM7 13h10v6H7zm3-4h4"/>',
  story:'<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6ZM19 2v5M16.5 4.5h5"/>',
@@ -58,9 +61,11 @@ function markup(){
  <div class="ml-nav">
   <div>${button('guide','Field guide','guide')}${button('settings','Settings','cog')}</div>
   <button id="ml-map" type="button" aria-label="Map and travel"><canvas width="192" height="192"></canvas><b>N</b><span>${icon('map')}</span></button>
+  <section class="ml-capture">${button('screen','Full screen','expand')}${button('postcard','Save postcard','print')}</section>
  </div>
+ ${button('lot','Take lot postcard','print','Take lot postcard')}
  <div id="ml-goal" hidden><span></span>${icon('pin')}</div>
- <div id="ml-toast" hidden></div>
+ <div id="ml-toast" role="status" hidden></div>
  <div id="ml-tip">${icon('swipe')}Swipe to look</div>
  <div id="ml-stick" role="group" aria-label="Drag to walk. Push to the edge to sprint.">
   ${icon('up').repeat(4)}
@@ -174,6 +179,32 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
  })}
  onTap($('#ml-settings'),()=>{gestures.reset();g.settings.open()})
  onTap($('#ml-guide'),()=>press('KeyH'))
+ const screen=$('#ml-screen'),lot=$('#ml-lot')
+ let fallback=!document.fullscreenEnabled,focus=false,changing=false
+ function screenLabel(){
+  const full=!!document.fullscreenElement
+  const title=full?'Exit full screen':focus?'Exit Focus view':fallback?'Focus view':'Full screen'
+  screen.setAttribute('aria-label',title);screen.title=title
+  screen.innerHTML=icon(full||focus?'shrink':'expand')+(fallback?'<span>'+title+'</span>':'')
+  root.classList.toggle('ml-focus',focus)
+ }
+ g.toggleScreen=async()=>{
+  if(changing)return
+  changing=true
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else if(fallback)focus=!focus
+   else await document.documentElement.requestFullscreen()
+  }catch{
+   fallback=!document.fullscreenElement
+   g.message(fallback?'Full screen unavailable · Try Focus view':'Use your browser to exit full screen')
+  }finally{changing=false;screenLabel();refresh()}
+ }
+ screenLabel()
+ document.addEventListener('fullscreenchange',screenLabel)
+ onTap(screen,g.toggleScreen)
+ onTap($('#ml-postcard'),()=>press('KeyO'))
+ onTap(lot,()=>{gestures.reset();g.postcards.open(+lot.dataset.index)})
  onTap(map,()=>press('KeyM'))
  onTap(quest,()=>press(v.zone||g.journal.guidance().story||g.journal.guidance().tracked?'KeyU':'KeyK'))
  onTap(stories,()=>press('KeyU'))
@@ -287,6 +318,9 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   else if(g.inside)detail=(g.home.level?'Upstairs':'Ground floor')+' · '+g.home.visited.size+' / '+g.home.rooms.length+' rooms'
   else if(!guide.tracked&&g.journal.current?.[0]==='move'&&!g.journal.override)detail=g.options.footprints?'Drag the stick along the tracks':'Drag the stick to walk'
   const near=v.near(),ring=v.flight==='storm'&&v.rings[v.ring]
+  const lotIndex=v.zone==='estate'&&near?.key.startsWith('field:estate:lot:')?Number(near.key.split(':').pop()):-1
+  lot.hidden=lotIndex<0||!g.village.s.estate.plots[lotIndex]
+  if(!lot.hidden&&lot.dataset.index!==String(lotIndex))lot.dataset.index=lotIndex
   if(v.zone){
    title=v.zone==='expedition'?g.village.journeys.hint():near?.name||v.goal()?.name||areas[v.zone]
    detail=inRoom?'Tap Room to decorate · Exit to return':near?.key.startsWith('enterHome:')?'Walk through the front door or tap Enter':near?'Tap Visit to interact':v.zone==='village'?(g.village.guide.tip()?'Village → Tutorial · '+g.village.guide.tip():'Tap Village to build or invite friends'):'Use the stick to explore · Exit to return'

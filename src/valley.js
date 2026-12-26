@@ -1,3 +1,4 @@
+import {zoneStride,zoneLimits} from './zoneMotion.js'
 import {nextStory} from './storyGuide.js'
 import {areas,people,sites,stories,work,finale,resources} from './stories.js'
 import {V,clamp,distance} from './land.js'
@@ -293,11 +294,10 @@ export function makeValley(g,store){
   if(v.zone==='expedition')return g.village.journeys.move(dt,down)
   if(v.zone==='village'&&g.village.route.mapped)return false
   if(v.zone){
-   const town=v.zone==='village',wide=v.zone==='castle',r=v.zone==='estate'?14.4:town?25.7:wide?11.4:7.2,d=v.zone==='estate'?13.9:town?18.8:wide?8.9:6.5
-   const speed=down('ShiftLeft')?7:4.8
+   const [r,d]=zoneLimits(v.zone)
    const dx=down('KeyD')-down('KeyA'),dz=down('KeyS')-down('KeyW'),m=Math.max(1,Math.hypot(dx,dz))
    g.aim=0
-   const stride=speed*(g.village?.farmstead.active('stride')?1.25:1)
+   const stride=zoneStride(g,down('ShiftLeft'))
    const nx=clamp(pos.x+dx/m*dt*stride,-r,r),nz=clamp(pos.z+dz/m*dt*stride,-d,d)
    const prevX=pos.x,prevZ=pos.z
    if(!blocked(nx,pos.z))pos.x=nx

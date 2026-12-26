@@ -30,6 +30,7 @@ function install(group,maps,size){
 export function cancelMaps(scene){
  const job=pending.get(scene)
  if(!job)return
+ job.trace.cancelled=performance.now()
  clearTimeout(job.timer)
  job.rows?.return()
  for(const item of job.items)retire(item.maps)
@@ -41,17 +42,21 @@ export function cancelMaps(scene){
 function prepare(scene,job,ready){
  function slice(){
   if(pending.get(scene)!==job)return
-  const end=performance.now()+4
+  const start=performance.now(),end=start+4
+  job.trace.slices++
+  const measured=()=>{job.trace.longestSlice=Math.max(job.trace.longestSlice,performance.now()-start)}
   do{
    const item=job.items[job.index]
+   item.timing.start??=performance.now()
    job.rows??=item.group.rows(item.size)
    const step=job.rows.next()
    if(step.done){
     item.maps=step.value;job.rows=null
-    if(++job.index===job.items.length){ready();return}
+    item.timing.end=performance.now()
+    if(++job.index===job.items.length){measured();ready();return}
    }
   }while(performance.now()<end)
-  job.timer=setTimeout(slice,1)
+  measured();job.timer=setTimeout(slice,1)
  }
  job.timer=setTimeout(slice,1)
 }
@@ -63,15 +68,21 @@ export function updateMaps(scene,g,ready){
  }
  if(job){
   if(job.index<job.items.length)return true
+  job.trace.bind=performance.now()
   for(const item of job.items)install(item.group,item.maps,item.size)
+  job.trace.bound=performance.now()
   pending.delete(scene)
  }
  for(const group of catalogs.get(scene)||[]){
   const size=sideFor(group.family,quality,phone)
   if(group.size===size)continue
   if(ready&&group.maps&&group.rows){
-   job??={items:[],quality,phone,index:0}
-   job.items.push({group,size})
+   if(!job){
+    const trace={id:(g.mapTrace?.id||0)+1,quality,start:performance.now(),families:{},longestSlice:0,slices:0}
+    g.mapTrace=trace;job={items:[],quality,phone,index:0,trace}
+   }
+   const timing=job.trace.families[group.family]={size}
+   job.items.push({group,size,timing})
   }else install(group,group.make(size),size)
  }
  if(job&&job.index===0){
@@ -89,7 +100,11 @@ export function mapStats(scene){
    bytes+=tex.image.data.byteLength*(tex.generateMipmaps?4/3:1)
   }
  }
- return {sizes,bytes:Math.ceil(bytes)}
+ let staging=0
+ for(const item of pending.get(scene)?.items||[])for(const tex of new Set(Object.values(item.maps||{}))){
+  if(!seen.has(tex))staging+=tex.image.data.byteLength*(tex.generateMipmaps?4/3:1)
+ }
+ return {sizes,bytes:Math.ceil(bytes),staging:Math.ceil(staging)}
 }
 
 // Each design owns a shared set of geometries. Clones need only remember
@@ -100,8 +115,7 @@ export function models(width,build,illustrated=false,paintFar=false){
  const design={width,illustrated,at(level,anime=false){
   // Only illustrated parcels need a third, distant drawing.
   const paint=illustrated&&anime&&(level>0||paintFar)
-  if(paint)level=Math.min(2,level)
-  const slot=paint?(level?level+3:6):level
+  const slot=paint?level+4:level
   if(!variants[slot]){
    variants[slot]=build(level,paint).geometry
    designs.set(variants[slot],design)
@@ -114,6 +128,7 @@ export function models(width,build,illustrated=false,paintFar=false){
 }
 export function modelLevel(quality,px,previous=0,illustrated=false){
  if(illustrated&&quality==='anime'){
+  if(px>=(previous===3?250:320))return 3
   if(px>=(previous>=2?197:223))return 2
   return px>=(previous?91:108)?1:0
  }
@@ -151,7 +166,7 @@ export function detailPass(){
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   frustum.setFromProjectionMatrix(view)
   const photographing=g.free||g.postcards?.active
-  const throughLens=quality==='ultra'&&(photographing||camera.view?.enabled)
+  const throughLens=(quality==='ultra'||quality==='anime')&&(photographing||camera.view?.enabled)
   blockers.length=0
   let subject=null,best=Infinity
   if(throughLens){

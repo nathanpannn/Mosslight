@@ -1,3 +1,5 @@
+import {lanternGame} from './lanternUI.js'
+import {scenePostcard} from './scenePostcard.js'
 import {protect} from './autosave.js'
 import * as T from 'three'
 import {makePainter} from './anime.js'
@@ -143,13 +145,27 @@ export function boot(qa=false){
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
  const postcards=homesteadCamera({g,stage,draw,hero,party,camera,qa,prepare:()=>guests.room(0,camera)})
+ const lantern=lanternGame(g,renderer,hero,halo,store)
  const mapsReady=()=>{painted=''}
+ let completeQuality,request=0,resizePending=false
+ function selectQuality(){
+  const id=++request,quality=g.options.quality
+  cancelMaps(scene)
+  resizePending=true;g.preparingMaps=quality!==completeQuality
+  g.selection={id,quality,intent:performance.now()}
+  settings.qualityNote()
+  requestAnimationFrame(()=>{if(g.selection.id===id)g.selection.feedback=performance.now()})
+ }
+ function applySize(){
+  resizePending=false;resize(width,height)
+ }
  let painted='',width=innerWidth,height=innerHeight
  const settings=makeSettings(g,store,k=>{
-  if(k==='quality'||k==='reset')resize(width,height)
+  if(k==='quality'||k==='reset')selectQuality()
   if(k==='fov'){camera.fov=resizeFov(camera.aspect);camera.updateProjectionMatrix()}
   painted=''
  },!!lens)
+ completeQuality=g.options.quality
  if(qa)g.clock.auto=false
  daylight(g,0)
  const prints=makeGuidance(g,scene,indoors,foliage.lane)
@@ -208,6 +224,32 @@ export function boot(qa=false){
  }
  const details=detailPass(),localLight=destinationLighting()
  const paint=makePainter([hero.root,...party.friends.map(q=>q.root)])
+ // Prepare visible painted variants while the old maps are still live.
+ // Use the actual HDR target, lights and fog. Do not reparent live nodes
+ // or compile hidden interiors. Nothing is installed by the async callback.
+ let warming
+ function warmPaint(trace){
+  if(warming===trace||trace.quality!=='anime'||!renderer.extensions.has('KHR_parallel_shader_compile'))return
+  warming=trace
+  setTimeout(()=>{
+   if(g.mapTrace!==trace||trace.cancelled||trace.bound||lantern.active||renderer.getContext().isContextLost())return
+   const world=valley.zone&&valley.zone!=='village'&&guests.current||(g.inside?indoors:scene)
+   const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   const visible=new T.Group()
+   visible.traverse=visit=>world.traverseVisible(o=>{
+    if(o.isMesh&&o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o)))visit(o)
+   })
+   trace.warmStart=performance.now()
+   if(world===scene)sky.paint(g.lightPhase)
+   const target=renderer.getRenderTarget()
+   try{
+    if(lens)renderer.setRenderTarget(lens.target)
+    paint(world,()=>{
+     renderer.compileAsync(visible,camera,world).then(()=>{trace.warmEnd=performance.now()}).catch(()=>{trace.warmFailed=true})
+    })
+   }finally{renderer.setRenderTarget(target)}
+  },125)
+ }
  function draw(){
   renderer.info.reset()
   photos.update()
@@ -217,13 +259,31 @@ export function boot(qa=false){
    photos.progress()
    settings.qualityNote()
   }
-  postcards.position()
+  // Do not build interim shader/material variants for an obsolete preset.
+  // The selected preference stays persisted while each draw uses the last
+  // complete set. Restore it even if a graphics context is interrupted.
+  const requested=g.options.quality
+  if(preparing){warmPaint(g.mapTrace);g.options.quality=completeQuality}
+  else{
+   completeQuality=requested
+   if(resizePending)applySize()
+  }
+  try{drawComplete()}finally{g.options.quality=requested}
+  if(!preparing&&g.mapTrace?.bound&&!g.mapTrace.drawn)g.mapTrace.drawn=performance.now()
+ }
+ function drawComplete(){
+  postcards.position(guests.current)
   const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
+  const trace=g.mapTrace
   g.detailStats=details(activeScene,camera,g)
+  if(trace?.bound&&!trace.drawn)trace.details=performance.now()
   illustration.value=Number(g.options.quality==='anime')
   if(illustration.value){
    if(activeScene===scene)sky.paint(g.lightPhase)
-   paint(activeScene,drawWorld)
+   paint(activeScene,()=>{
+    if(trace?.bound&&!trace.drawn)trace.paint=performance.now()
+    drawWorld()
+   })
   }
   else drawWorld()
  }
@@ -261,11 +321,14 @@ export function boot(qa=false){
  }
  g.search();resize();simulate(.016,true);draw()
  stage.addEventListener('webglcontextlost',event=>{
-  postcards.exit();cancelMaps(scene)
-  event.preventDefault();g.keys.clear();g.panel='help'
+  lantern.pause();cancelMaps(scene)
+  g.options.quality=completeQuality;resizePending=false;g.preparingMaps=false
+  settings.qualityNote()
+  event.preventDefault()
+  if(!g.panel){g.keys.clear();g.panel='help'}
   splash.textContent='The graphics device paused. Waiting for the browser to reconnect…';splash.hidden=false
  })
- stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted=''})
+ stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted='';splash.hidden=true;if(lantern.active)lantern.draw()})
  if(qa)return {life,holiday,buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
  // The outgoing session must never overwrite newly imported plots or quests.
  // Flush after staging the last farm and story records. Mobile browsers
@@ -278,18 +341,14 @@ export function boot(qa=false){
  window.addEventListener('pagehide',saveSession)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSession()})
  const keys=g.keys
+ const captureView=scenePostcard(stage,draw,g)
  function interact(k){
   if(!g.panel&&!g.inside&&g.free&&k==='KeyO'){photos.snap();return}
   if(!g.panel&&k==='KeyP'&&!g.inside&&!valley.zone&&!valley.flight&&!g.farm.placing){
    if(g.free)photos.exit();else photos.enter()
    return
   }
-  if(k==='KeyO'&&!g.panel){
-   draw()
-   const a=document.createElement('a')
-   a.download='Mosslight - '+g.title+'.jpg';a.href=stage.toDataURL('image/jpeg',.96);a.click()
-   g.message('Postcard captured');return
-  }
+  if(k==='KeyO'&&!g.panel)return captureView()
   g.press(k);if(g.panel&&document.pointerLockElement)document.exitPointerLock();painted=''
  }
  function grab(){
@@ -297,7 +356,7 @@ export function boot(qa=false){
  }
  window.addEventListener('resize',()=>resize())
  window.addEventListener('keydown',e=>{
-  if(g.panel==='postcards')return
+  if(g.panel==='postcards'||lantern.active)return
   if(g.panel==='album'){
    if(e.code==='Escape'){e.preventDefault();photos.exit()}
    return
@@ -398,6 +457,7 @@ export function boot(qa=false){
   if(renderer.getContext().isContextLost()){last=now;requestAnimationFrame(frame);return}
   const dt=clamp((now-last)*.001,0,.12);last=now
   if(g.panel&&document.pointerLockElement)document.exitPointerLock()
+  if(lantern.frame(dt)){painted='';requestAnimationFrame(frame);return}
   const state=g.panel?[g.panel,g.focus,g.mute,g.marker,g.home.plan,g.journal.enabled,g.actionFocus].join('/'):''
   if(!state||painted!==state){
    sound.volume(!g.mute&&!g.panel,g.options.volume);simulate(dt);draw();painted=state

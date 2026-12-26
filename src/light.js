@@ -268,7 +268,7 @@ export function makeLens(renderer,camera,sky,noise){
   }
  }`)
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),collect);quad.frustumCulled=false;scene.add(quad)
- return function render(world,w,h,g,lighting=sky){
+ function render(world,w,h,g,lighting=sky){
   const key=lighting.sun,inside=lighting.inside??g.inside
   const solar=g.options.quality==='anime'&&lighting.keyRay||lighting.solar
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
@@ -290,6 +290,8 @@ export function makeLens(renderer,camera,sky,noise){
   quad.material=collect;renderer.setRenderTarget(glow);renderer.render(scene,cam)
   quad.material=finish;renderer.setRenderTarget(null);renderer.render(scene,cam)
  }
+ render.target=view
+ return render
 }
 // Only one local destination is ever on screen. Reuse a single shadow
 // target instead of keeping a 2K depth map for every room and landscape.

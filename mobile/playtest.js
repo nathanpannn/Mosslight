@@ -20,6 +20,41 @@ export async function exerciseValley({g,party,simulate,paint,camera}){
   report.textContent='Checking · '+(++count)+' · '+label
  }
  const render=()=>{simulate(.017,true);paint()}
+ if(location.pathname==='/controls'){
+  try{
+   g.panel='';g.keys.clear();render()
+   const resize=()=>new Promise(r=>window.addEventListener('resize',()=>requestAnimationFrame(()=>requestAnimationFrame(r)),{once:true}))
+   for(let i=0;i<4;i++){
+    await frame()
+    const active=[...document.querySelectorAll('#ml button,#ml-stick')].filter(el=>el.getClientRects().length)
+    for(const key of ['screen','postcard']){
+     const el=$('#ml-'+key),r=el.getBoundingClientRect()
+     check(key+' reachable',r.width>=48&&r.height>=48&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5)
+     for(const other of active){
+      if(other===el)continue
+      const b=other.getBoundingClientRect()
+      check(key+' clear of '+other.id+' at '+innerWidth,b.bottom<=r.top||b.top>=r.bottom||b.left>=r.right||b.right<=r.left)
+     }
+    }
+    if(i<3){const next=resize();report.textContent='Rotate '+i;await next}
+   }
+   report.textContent='Actions'
+   while(!$('#scene-print img'))await frame()
+   check('one tap JPG without panel',!g.panel&&!g.free)
+   $('#scene-print button').click()
+   g.valley.open('town','fair')
+   $('[data-act="town/fair:run"]').click()
+   report.textContent='Choose Practice'
+   while(!g.lantern.run?.time)await frame()
+   while(g.lantern.run.p.lane!==-1)await frame()
+   check('two strokes',g.lantern.run.p.action==='up')
+   g.lantern.pause()
+   $('[data-lr="finish"]').click();$('[data-lr="exit"]').click()
+   check('returned to stand',g.panel==='valley'&&!g.lantern.active)
+   report.textContent='PASS · '+count+' control checks'
+  }catch(e){report.textContent='FAIL · '+e.message}
+  return
+ }
  if(location.pathname==='/upgrade'){
   try{
    check('Spirits and inventory',g.seeds===57&&g.activated.has(3)&&g.trail.has(2))

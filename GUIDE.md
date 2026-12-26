@@ -111,6 +111,11 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 * **Friends** shows favourite gifts, birthdays and requests. Complete a story, invite its resident into a cottage, then deepen the friendship to level 10. Each friend gives a different benefit.
 * **Nature** lists eight discoveries. Visit a habitat in the right conditions and interact with what you find. Four discoveries open the sky gate. Look inside the cave for quartz.
 * **Festival** follows **Settings → Graphics → Season**. Carve a pumpkin and hunt for treasure in autumn. Win the summer fishing challenge for fireworks. Build a snowman and exchange a gift at the Christmas market. Enter the spring flower show with a wild garden or wildflower. Stamps remain in your passport between rounds.
+* **Lantern Run** is free at the festival stand or in the village Festival menu. In **Practice**, a missed move rewinds the approach. In **Festival**, reach the 60-second bell to hang a paper lantern at the stand. Hits slow you briefly. **Infinite** ends when you lose three hearts or choose **Pause → Finish run**. Each mode keeps its own best score in your save.
+
+Use **← / →** or **A / D** to move one lane. Jump a log with **↑** or **Space** and slide under a teal arch with **↓** or **S**. Change lanes once during either move. On touchscreens, swipe twice or use the large buttons. **Escape** pauses the run. Choose reduced camera motion in the mode menu or on pause.
+
+Each whole metre scores one point. Lanterns start at ten points each and a streak adds up to five more per lantern. A hit ends the streak. Infinite saves new records during play and on pause. If a save fails, use **Retry save** before leaving.
 
 **Market** offers one order per two minutes of village play time. Deliver two matching garden crops or berries, or a single fish. A delivery earns coins, 3–5 spirit seeds and progress toward up to 10 Heart Tree growth. You can skip any day without losing anything.
 
@@ -160,7 +165,9 @@ Three stops earn a cap for the barber. Spend three local treasures on **Make lan
 
 While outdoors on a phone, tap the camera icon beside **Items**. On desktop, press **K** and select **Photos**, or press **P** to open the camera directly. Choose an illustrated assignment in the current season. Turn with a swipe, right drag or the arrow keys. For a first shot in Autumn, watch the path in front of you in Sunbell Meadow.
 
-Watch for **In frame**. The **1×** button cycles through 2× and 4× magnification and back. **Show Totoro** brings him into the picture. Press **Snap** or **O**, review the shot, then choose **Keep photo**. Retakes replace a picture only after confirmation. Choose **Download** on the first preview for a full-resolution JPEG. The journal and exported saves retain compact copies. You can also take a postcard for download with no assignment.
+Watch for **In frame**. The **1×** button cycles through 2× and 4× magnification and back. **Show Totoro** brings him into the picture. Press **Snap** or **O**, review the shot, then choose **Keep photo**. Retakes replace a picture only after confirmation. Choose **Download** on the first preview for a full-resolution JPEG. The journal and exported saves retain compact copies. During normal play **O** requests a JPG of the current scene. This leaves the seasonal journal unchanged.
+
+On the estate, open a built lot in the plan and choose **Take postcard**. **Fit** restores the margin at the current angle. **Reset** restores the original view. After **Snap**, choose **Save on device** or **Download JPG**. The local gallery has 12 spaces and stays separate from save exports. At capacity, compare an existing print with the new one or open **Gallery**, remove a print and use **Back to preview** to save the original shot.
 
 Each season has three pictures, including the same house through the year. At four photos, equip the Goldfinch beret in **Barber → Wardrobe**. At eight, look for glass wind chimes on the porch at Orchard House. At twelve, the Starlight cap joins your wardrobe.
 

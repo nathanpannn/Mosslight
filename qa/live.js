@@ -1,3 +1,4 @@
+import {checkFits} from './postcardFit.js'
 import {profile} from './profile.js'
 import {castReview} from './cast.js'
 import {reviewAnime} from './animeReview.js'
@@ -40,6 +41,79 @@ async function route(){
   hold(15)
  }
  resize(1920,1080);c.width=1920;c.height=1080
+ if(location.hash==='#residency'){
+  const v=g.valley,t=g.village
+  g.options.quality='anime';resize(1280,720);stageAt(0,48);draw()
+  t.s.estate.rank=3;t.s.estate.plots.splice(0,12,1,2,3,4,5,6,7,8,9,5,10,8)
+  report.circuits=[]
+  // The GPU sees eyelids and wings only when they become visible. Count
+  // distinct geometry IDs across every scene, including hidden poses.
+  const seen=new Set(),render=renderer.render
+  renderer.render=function(scene,cam){
+   scene.traverse(o=>{if(o.geometry)seen.add(o.geometry.id)})
+   return render.call(this,scene,cam)
+  }
+  for(let n=0;n<10;n++){
+   async function visit(){
+    hold(8);draw()
+    // Stay past the 110 ms model-detail delay on the first visit.
+    if(!n)await new Promise(resolve=>setTimeout(resolve,125))
+    await frame();draw()
+    v.leave()
+   }
+   v.land(0,48)
+   for(let i=0;i<6;i++){t.journeys.enter(i);await visit()}
+   t.estate.enter();await visit()
+   for(const room of ['cottage','castle']){v.enter(room);await visit()}
+   v.land(0,48);hold(8);draw();await frame()
+   report.circuits.push({...renderer.info.memory,models:seen.size,programs:renderer.info.programs.length})
+   check('Round trip '+(n+1),gl.getError()===gl.NO_ERROR)
+  }
+  renderer.render=render
+  for(const key of ['textures','models','programs']){
+   check('Stable '+key,report.circuits.slice(2).every(m=>m[key]===report.circuits[2][key]))
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
+ if(location.hash==='#lantern'){
+  report.runs=[]
+  const click=id=>document.querySelector('[data-lr="'+id+'"]').click()
+  const lr=g.lantern,v=g.valley
+  for(const quality of ['performance','balanced','high','ultra','anime']){
+   g.options.quality=quality;g.panel='';resize(1280,720)
+   const pos=g.p.clone(),eye=camera.position.clone(),clock=g.time,quest=v.state.active
+   v.open('town','fair')
+   document.querySelector('[data-act="town/fair:run"]').click()
+   click('practice')
+   lr.frame(3)
+   lr.run.tick(1.7)
+   for(const [w,h] of [[1280,720],[390,844]]){
+    resize(w,h);lr.draw()
+    await send('course-'+quality+'-'+w+'.jpg',await new Promise(r=>stage.toBlob(r,'image/jpeg',.95)))
+    const frames=[]
+    for(let i=-15,last=0;i<91;i++){
+     const now=await frame()
+     if(i>0)frames.push(now-last)
+     last=now;lr.frame(1/60)
+    }
+    frames.sort((a,b)=>a-b)
+    report.runs.push({quality,w,buffer:[stage.width,stage.height],p50:frames[44],p95:frames[85],p99:frames[89],over50:frames.filter(x=>x>50).length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})
+   }
+   lr.pause();const frozen=lr.run.time;lr.frame(1)
+   check('pause '+quality,lr.run.time===frozen)
+   click('resume');lr.frame(2.99);check('count-in '+quality,lr.run.time===frozen)
+   lr.frame(.02);lr.pause();click('finish');click('menu');click('infinite')
+   for(let i=0;i<10;i++){lr.frame(3);lr.run.tick(24);lr.frame(.01);if(!lr.run.finished){lr.pause();click('finish')}click('retry')}
+   lr.pause();click('finish');click('menu');click('festival');lr.frame(3);lr.run.tick(60);lr.frame(.02)
+   check('first finish '+quality,g.village.s.fair.run.lantern)
+   click('exit')
+   check('restore '+quality,g.panel==='valley'&&g.p.equals(pos)&&camera.position.equals(eye)&&g.time===clock&&v.state.active===quest&&gl.getError()===gl.NO_ERROR)
+   v.close()
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#speed'){
   // A short comparison on one camera path, with the same detail and save.
   const results=[report.softwareRendering?'Software':'Hardware']
@@ -166,7 +240,8 @@ async function route(){
   pc('exit')
   plan.plots.splice(0,12,1,2,3,4,5,6,7,8,9,5,10,8)
   v.pos.set(-10.5,0,-4.25)
-  for(const [index,season] of [[0,3],[5,1],[7,2],[4,0]]){
+  for(const [index,season] of [[0,3],[5,1],[7,2],[4,0],[2,0],[3,3],[6,3],[8,1],[1,3],[10,1],[11,0],[9,0]]){
+   g.options.quality=index%2?'anime':'ultra'
    g.options.season=season;resize(1280,720);hold(3);draw()
    const position=v.pos.clone(),origin=camera.position.clone(),fov=camera.fov
    if(index===0)key('E')
@@ -174,11 +249,12 @@ async function route(){
    choose('postcard:'+index)
    const angle=document.querySelector('[data-pc-range=orbit]')
    angle.value=32;angle.dispatchEvent(new Event('input',{bubbles:true}));await frame()
-   check('Orbit '+index,Math.abs(camera.position.x-((index%4-1.5)*7+Math.sin(32*Math.PI/180)*4.6))<.001)
+   check('Orbit '+index,Math.abs(camera.position.x-((index%4-1.5)*7+Math.sin(32*Math.PI/180)*6.8))<.001)
    let clean=false
    const render=renderer.render
    try{
     renderer.render=function(scene,cam){
+     if(index===0&&scene.userData.lots&&!clean)checkFits(scene,plan.plots,check)
      if(scene.userData.harvestMarkers)clean=!hero.root.visible&&scene.userData.harvestMarkers.every(o=>!o.visible)
      return render.call(this,scene,cam)
     }
@@ -187,12 +263,25 @@ async function route(){
    const proof=document.querySelector('.pc-proof img')
    await proof.decode()
    check('No markers or player, full resolution '+index,clean&&hero.root.visible&&proof.naturalWidth>stage.width&&proof.naturalHeight>stage.height)
+   if(index===2||index===3)await send('pen-'+index+'.jpg',await (await fetch(proof.src)).blob())
    pc('save');await frame()
    pc('gallery');await frame()
-   check('Saved '+index,document.querySelectorAll('.pc-grid img').length===([0,5,7,4].indexOf(index)+1))
+   check('Saved '+index,document.querySelectorAll('.pc-grid img').length===([0,5,7,4,2,3,6,8,1,10,11,9].indexOf(index)+1))
    pc('view-0');pc('delete');pc('cancel');pc('exit')
    check('Exit restores exact player, lens and journal '+index,v.zone==='estate'&&v.pos.equals(position)&&camera.position.equals(origin)&&camera.fov===fov&&!g.panel&&album===JSON.stringify(g.album.photos)&&gl.getError()===gl.NO_ERROR)
   }
+  resize(390,844);g.postcards.open(2);draw();pc('snap')
+  const draft=()=>document.querySelector('.pc-proof img')?.src
+  const original=draft()
+  pc('save');await frame()
+  check('thirteenth print full',document.querySelector('#postcards footer').textContent.includes('12 of 12'))
+  pc('replace');await frame();pc('view-1');pc('pending')
+  check('comparison cancelled',draft()===original)
+  pc('gallery');await frame();pc('view-0');pc('delete');pc('confirm');await frame();pc('pending')
+  check('draft survived deletion',draft()===original)
+  pc('save');await frame();pc('gallery');await frame()
+  check('original bytes saved',document.querySelector('.pc-grid img').src===original)
+  pc('exit')
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }

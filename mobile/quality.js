@@ -136,7 +136,7 @@ export function attachQuality(renderer,g,sky,insideKey,distant){
   if(mode!=='ultra'&&mode!=='anime')return
   const area=g.valley?.zone||g.valley?.flight||(g.inside?'house':'valley')
   if(lastArea!==area){lastArea=area;pacing.pause()}
-  if(pacing.sample(now,!g.panel&&!document.hidden))apply()
+  if(pacing.sample(now,(!g.panel||g.panel==='lantern'&&g.lantern?.playing)&&!document.hidden))apply()
  }
  return {resize,frame,pause:()=>pacing.pause()}
 }

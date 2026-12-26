@@ -52,7 +52,7 @@ function mobile(path,source){
    'const scene=new T.Scene()'
   ].join('\n'))
   replace('const settings=makeSettings','const quality=attachQuality(renderer,g,sky,insideKey,distant)\n const settings=makeSettings')
-  replace("if(k==='quality'||k==='reset')resize(width,height)","if(k==='quality'||k==='reset'){resize(width,height);if(!g.inside)foliage.update(0,g.time,g.p,g.options.quality)}")
+  replace('resizePending=false;resize(width,height)','resizePending=false;resize(width,height);if(!g.inside)foliage.update(0,g.time,g.p,g.options.quality)')
   replace(/  let dpi=qa[\s\S]+?(?=  camera\.aspect=w\/h)/,"  quality.resize(w,h)\n  if(g.panel==='settings')settings.sync()\n")
   replace('const dt=clamp((now-last)','quality.frame(now);const dt=clamp((now-last)')
   replace(/ function grab\(\)[\s\S]+?(?= window.addEventListener\('resize')/,'')
@@ -87,7 +87,7 @@ function mobile(path,source){
  }
  if(path==='src/home.js')replace('E   Hide and seek','Hide and seek')
  if(path==='src/valley.js'){
-  replace("const speed=down('ShiftLeft')?7:4.8","const speed=g.stick?.sprint||down('ShiftLeft')?7:4.8")
+  replace("zoneStride(g,down('ShiftLeft'))","zoneStride(g,g.stick?.sprint||down('ShiftLeft'))")
   replace("const dx=down('KeyD')-down('KeyA'),dz=down('KeyS')-down('KeyW')",
    "const dx=down('KeyD')-down('KeyA')+(g.stick?.x||0),dz=down('KeyS')-down('KeyW')+(g.stick?.z||0)")
  }
@@ -145,7 +145,7 @@ const compiled=await build({absWorkingDir:base,entryPoints:['src/main.js'],forma
  }}]})
 const script=compiled.outputFiles[0].text.replaceAll('</script','<\\/script')
 const css=faces.map(f=>f.css).join('\n')+'\n:root{--copy:Nunito,system-ui,sans-serif;--title:Fraunces,Georgia,serif}\n'+
- (await Promise.all(['src/settings.css','src/satchel.css','src/valley.css','mobile/phone.css','mobile/panels.css','mobile/valley.css','src/photos.css'].map(read))).join('\n')
+ (await Promise.all(['src/settings.css','src/satchel.css','src/valley.css','mobile/phone.css','mobile/panels.css','mobile/valley.css','src/photos.css','src/lantern.css'].map(read))).join('\n')
 const license=await read('node_modules/three/LICENSE')
 const page=(await read('mobile/shell.html')).replace('<!--THREE-->',()=> '<!-- Font licenses\n'+faces.map(f=>f.notice).join('\n')+' -->\n<!-- Three.js license\n'+license+' -->')
  .replace('/*styles*/',()=>css).replace('/*bundle*/',()=>script).replaceAll('\r\n','\n')

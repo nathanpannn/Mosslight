@@ -21,6 +21,12 @@ export function fairground({add,t,g,halo}){
   }
  }
  add(a.done())
+ const prize=assembly()
+ prize.ball(0xffbe43,0,0,0,.294,.39,.294)
+ for(const d of [-1,1])prize.cylinder(ink,0,d*.36,0,.166,.084,.166)
+ prize.box(red,0,-.54,0,.05,.26,.05)
+ prize.box(cream,0,0,.286,.18,.18,.04,0,0,.785)
+ const lantern=add(prize.done(),-2.38,2.38,10)
  const seasons=[[],[],[],[]]
  function model(k,b,x=2.39,y=0,z=11.4){
   const o=add(b.done(),x,y,z);seasons[k].push(o);return o
@@ -88,6 +94,7 @@ export function fairground({add,t,g,halo}){
  const flare=add(new T.Points(geom,new T.PointsMaterial({size:.29,color:0xffcc45,transparent:true,depthWrite:false})))
  flare.frustumCulled=false
  return ()=>{
+  lantern.visible=!!f.run?.lantern
   const k=g.options.season
   seasons.forEach((objects,j)=>objects.forEach(o=>{o.visible=k===j}))
   faces.forEach((o,i)=>{o.visible=k===0&&f.carved===i})

@@ -1,3 +1,4 @@
+import {zoneLimits} from './zoneMotion.js'
 import {distance,clamp} from './land.js'
 import {whole,listOf} from './wildlife.js'
 import {regions} from './regionList.js'
@@ -62,7 +63,8 @@ export const journeys={key:'journeys',fresh,valid,create(t,s){
     vx=dx*step;vz=dz*step
    }
   }
-  p.x=clamp(p.x+vx*dt,-13,13);p.z=clamp(p.z+vz*dt,i===2?-19:-13,13)
+  const [r,d,minZ]=zoneLimits('expedition',i)
+  p.x=clamp(p.x+vx*dt,-r,r);p.z=clamp(p.z+vz*dt,minZ,d)
   g.speed=Math.hypot(vx,vz)
   if(g.speed>.25){
    const gap=Math.atan2(vx,vz)-g.heading

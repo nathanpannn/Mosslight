@@ -291,3 +291,26 @@ test('Full journal and 9,999 furniture pieces survive import interruption at eve
   assert.equal(fresh.pending,false)
  }
 })
+
+import {recordRun} from '../src/lanternRun.js'
+test('Lantern records survive an older profile, a lower score, restart and desktop to phone transfer',()=>{
+ const store=storage(),phone=storage(new Map(),'phone.')
+ const old=boot(store)
+ delete old.village.s.fair.run
+ old.valley.save()
+ const g=boot(store),r=g.village.s.fair.run
+ assert.equal(r.infinite,0)
+ for(const score of [1240,970])recordRun(r,{mode:'infinite',score})
+ recordRun(r,{mode:'practice',score:4444})
+ g.valley.save()
+ const next=boot(store)
+ assert.equal(next.village.s.fair.run.infinite,1240)
+ recordRun(next.village.s.fair.run,{mode:'infinite',score:1350})
+ const file=exportSave(next)
+ installSave(phone,file,exportSave(boot(phone)))
+ assert.equal(boot(phone).village.s.fair.run.infinite,1350)
+ for(const score of [-1,.01,'24',null,1e20]){
+  const bad=JSON.parse(file);bad.valley.village.fair.run.infinite=score
+  assert.throws(()=>parseSave(JSON.stringify(bad)))
+ }
+})

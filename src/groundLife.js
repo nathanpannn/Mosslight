@@ -224,7 +224,7 @@ export function groundLife(scene,t,trees,obstacles=[]){
  const sets=Object.entries(groups).map(([kind,items])=>{
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:['grove','bank','sorrel'].includes(kind)?T.DoubleSide:T.FrontSide})
   const mesh=new T.InstancedMesh(clump(kind,mat),mat,items.length)
-  mesh.name='Understory / '+kind;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true
+  mesh.name='Understory / '+kind;mesh.count=0;mesh.receiveShadow=true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
   return {kind,items,mesh}
@@ -258,7 +258,7 @@ export function groundLife(scene,t,trees,obstacles=[]){
     dummy.updateMatrix()
     mesh.setMatrixAt(mesh.count,dummy.matrix);mesh.setColorAt(mesh.count++,item.tint)
    }
-   if(mesh.count){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+   if(mesh.count){mesh.computeBoundingSphere();mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
   }
  }
 }

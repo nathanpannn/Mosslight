@@ -400,7 +400,7 @@ function crate(a,level,painted){
   add(trimmed(binding(),3),0xeac47d,side*.385,0,0,1,1,1)
   add(trimmed(new T.IcosahedronGeometry(),3),0xc89253,side*.385,1.19,.701,.05,.037,.039)
  }
- if(painted&&level)parcel(add,level===2)
+ if(painted&&level)parcel(add,level>=2)
  else if(painted){
   // The green label and bright leaf persist past the woven grip's fine LOD.
   add(trimmed(new T.BoxGeometry(.164,.237,.016),4),0x31624f,-.367,1.056,.749,1,1,1,0,0,.19)
@@ -416,7 +416,7 @@ function fence({add},level,painted){
   if(level)add(trimmed(new T.CylinderGeometry(1,1,1,11),1),0xe9aa5d,s*.97,1.135,0,.12,.021,.12,0,0,level===3?s*.045:0)
   if(painted){
    add(trimmed(new T.TorusGeometry(.143,.018,5,10),3),0xf1c580,s*.97,1.131,0,1,1,1,PI/2,0,s*.057)
-   if(level===2)for(const y of [.33,.47,.83,.964])
+   if(level>=2)for(const y of [.33,.47,.83,.964])
     add(trimmed(new T.TorusGeometry(.161,.018,5,11),3),0xb8834a,s*.97,y,.021,1,1,1,PI/2,0,s*.033)
   }
   add(new T.CylinderGeometry(.85,1,1,9),0x774322,s*.97,1.035,0,.16,.16,.166)
@@ -446,7 +446,7 @@ function shape(kind,material,chipped,level,painted){
       const side=j-1,h=j===1?.23:.16
       add(new T.ConeGeometry(.023,h,5),0x769347,x+side*.042,y+h*.37,z,.61,1,.62,0,0,-.55*side)
       add(new T.IcosahedronGeometry(),j===1?0xffbf45:0xf2e3ae,x+side*.083,y+h*.8,z,.037,.043,.034)
-      if(level===2)for(const k of [-1,1])add(new T.OctahedronGeometry(),0xb6cc52,
+      if(level>=2)for(const k of [-1,1])add(new T.OctahedronGeometry(),0xb6cc52,
        x+side*.051+k*.024,y+h*.49,z,.021,.054,.018,.26,0,-k*.73)
      }
     }

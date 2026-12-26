@@ -1,3 +1,4 @@
+import {models} from './detail.js'
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {project} from './villageArt.js'
@@ -171,6 +172,22 @@ export function crossing(g,i,hero,indexed=true){
   const m=creature([2,3,1,4,0,5][i],i===2)
   world.add(m);animals.push(m)
  }
+ // A route-specific silhouette outside the playable lane. Use the same
+ // seed on revisits and keep clear of the active waypoint.
+ const outcrop=models(5.4,(level,painted)=>{
+  const b=assembly(dry),rock=[0x707956,0xc58357,0x82a9c1,0x53466a,0x965c45,0xefdcd7][i]
+  for(let k=0;k<3;k++){
+   const h=1.12+.5*Math.sin(i+k)
+   b.add(new T.DodecahedronGeometry(),rock,k*.77,h*.53,0,.848,h,.836,0,k,.19)
+   if(level>=2){
+    b.ball(water?0x355765:0x61423c,k*.77,.281,0,.83,.115,.826)
+    b.ball(i===2||sky?0xfff5de:0x87a34a,k*.77,h*1.36,.091,.611,.253,.624)
+   }
+   if(level===3)for(let n=0;n<=k+1;n++)b.ball(painted?0xffc888:color,k*.77+.113*n,h*1.51,.349,.089,.33,.116,.305,0,n*.36)
+  }
+  return b.done()
+ },true)
+ outcrop.position.set(-14,i===2?.8:sky?1:0,5);world.add(outcrop)
  const groundMesh=a.done();groundMesh.name='Region landscape';if(i===2)groundMesh.rotation.x=-.1293;world.add(groundMesh)
  const guide=new T.Mesh(new T.ConeGeometry(.29,.79,7),glow);world.add(guide)
  guide.add(new T.Mesh(new T.ConeGeometry(.37,.97,7),new T.MeshBasicMaterial({color:0x3c3142,side:T.BackSide})))

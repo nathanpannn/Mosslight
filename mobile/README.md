@@ -21,6 +21,9 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Build | Craft four fence sections from four wood. In Items, select Fence and Equip. Tap a spot or end post, then Rotate or Place. Tap a placed item and choose Recover to take it back. Done hides the preview. |
 | Change outfits | Open Items → Shop to preview a piece and buy it with earned seeds or acorns. Select Try in Barber, then Save look. Revisit Barber → Wardrobe to change your outfit. |
 | Tune the game | Tap the gear for graphics, sensitivity, sound, weather, and hints. |
+| Full screen | Tap the gold corner icon. If the browser offers Focus view instead, tap it to hide extra controls. Tap again to exit. |
+| Save postcard | Tap the gold landscape icon for a JPG. Tap Retry JPG if your browser blocks it. At a built homestead lot, tap Take lot postcard for the framing controls and local gallery. |
+| Lantern Run | In Woodland Village, choose Festival → Play Lantern Run. Swipe up to jump, down to slide, then left or right to change lanes. You can also tap the four arrows. Pause to reduce camera motion or end the run. |
 | Take pictures | Outdoors, tap the camera beside Items and select an assignment. Swipe to aim. Tap 1× to zoom, then Snap and Keep photo. Tap Download before keeping a shot for a full-sized copy. |
 
 ## Updating in the same browser

@@ -68,7 +68,7 @@ function journal(g) {
 }
 
 function guide() {
-  const screen=document.fullscreenEnabled?'<div class="mp-tools">'+button('fullscreen',icon('fullscreen')+(document.fullscreenElement?'Leave fullscreen':'Enter fullscreen'))+'</div>':''
+  const screen='<div class="mp-tools">'+button('fullscreen',icon('fullscreen')+(document.fullscreenElement?'Leave fullscreen':document.fullscreenEnabled?'Enter fullscreen':'Focus view'))+'</div>'
   const hints = [
     ['move','Move & sprint','Drag the left stick in any direction. Hold it at the outer edge to run.'],
     ['look','Look & zoom','Swipe an empty patch of the scene to look around. Pinch with two fingers to zoom.'],
@@ -225,8 +225,7 @@ export function makePanels(g, press, refresh) {
     const [kind,arg]=(target?.dataset.do||'close').split(':')
     if(kind==='fullscreen'){
       g.panel=''
-      const change=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-      change.catch(()=>{g.message('Fullscreen unavailable in this browser');refresh()})
+      g.toggleScreen()
     }
     else if(kind==='paths'){g.panel='';sync();g.valley.open('paths');return}
     else if(kind==='action') g.action(arg)

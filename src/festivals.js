@@ -1,3 +1,4 @@
+import {records,validRecords} from './lanternRun.js'
 import {distance} from './land.js'
 import {fairground} from './fairground.js'
 const names=['Harvest lantern hunt','Fireworks on the brook','Christmas market','Blossom show']
@@ -6,13 +7,14 @@ const stops=[[-24.6,-17.65],[24.6,-17.65],[24.6,17.65],[-24.6,17.65]]
 const directions=['northwest','northeast','southeast','southwest']
 const flowers=['Camellia','Iris','Primrose']
 const faces=['Happy','Sleepy','Surprised']
-const fresh=()=>({rounds:[0,0,0,0],found:[0,0,0,0],carved:-1,fish:-1,snow:0,gift:false,bouquet:[],ribbon:0})
+const fresh=()=>({run:records(),rounds:[0,0,0,0],found:[0,0,0,0],carved:-1,fish:-1,snow:0,gift:false,bouquet:[],ribbon:0})
 const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 const four=(a,max)=>Array.isArray(a)&&a.length===4&&a.every(n=>int(n,0,max))
-const valid=f=>!!f&&four(f.rounds,999999)&&four(f.found,7)&&int(f.carved,-1,2)&&int(f.fish,-1,999999)&&int(f.snow,0,3)&&
+const valid=f=>!!f&&(f.run===undefined||validRecords(f.run))&&four(f.rounds,999999)&&four(f.found,7)&&int(f.carved,-1,2)&&int(f.fish,-1,999999)&&int(f.snow,0,3)&&
  typeof f.gift==='boolean'&&Array.isArray(f.bouquet)&&f.bouquet.length<=3&&f.bouquet.every(n=>int(n,0,2))&&int(f.ribbon,0,3)
 export const festivals={key:'fair',fresh,valid,create(t,f){
  const {g,s,v}=t
+ f.run??=records()
  t.pages.push(['fair','Festival'])
  t.layers.push(fairground)
  const season=()=>g.options.season
@@ -67,6 +69,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
  function menu({show,card,row,btn,primary,close},op,a,b){
   if(op!=='fair')return false
   const k=season()
+  if(a==='run'){close();g.lantern.open(f.run);return true}
   if(a==='go'){close();v.pos.set(0,0,12.54);return true}
   if(a==='repeat'){close();v.pos.set(0,0,13.4);t.fireworks=g.time;return true}
   if(a){
@@ -84,7 +87,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
    card('Christmas stall','Two coins per parcel.',row(...['Spiced tea','Woven cloth','Winter flowers'].map((name,i)=>btn('fair:shop:'+i,name,v.bag.coin<2))))
   if(k===3)html=card('Flower competition','Plant a wild garden on the village plan or bring one wildflower. Arrange a bouquet for this year’s judges.<br>Requested · '+order().map(i=>flowers[i]).join(' → ')+'<br>Yours · '+(f.bouquet.map(i=>flowers[i]).join(' → ')||'Empty'),
    row(...flowers.map((name,i)=>btn('fair:flower:'+i,name,!options()||f.bouquet.length>=3)),btn('fair:undo','Undo',!f.bouquet.length),btn('plan','Garden plan')))
-  show(names[k],'<p>Change seasons in Settings → Landscapes. Each celebration earns 10 coins and a stamp. Your unfinished events stay here.</p>'+
+  show(names[k],card('Lantern Run','Festival · Practice · Infinite'+(f.run.lantern?' · Paper lantern earned':''),row(primary('fair:run','Play Lantern Run')))+'<p>Change seasons in Settings → Landscapes. Each celebration earns 10 coins and a stamp. Your unfinished events stay here.</p>'+
    (ready()?row(primary('fair:finish',k===1?'Launch fireworks':'Celebrate & collect')):'')+html+
    card('Festival passport',names.map((name,j)=>(f.rounds[j]?'★ ':'☆ ')+name+' · '+f.rounds[j]).join('<br>'),
    row(btn('fair:go','Visit festival'),f.rounds[k]?btn('fair:repeat','Replay celebration'):'')),'fair')

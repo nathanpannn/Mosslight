@@ -99,7 +99,7 @@ function trimmings(a,trim,c){
   }
  }
 }
-export function project(p,material,level=0){
+export function project(p,material,level=0,painted=false){
  const a=assembly(material,'wood'),{box,ball,cylinder}=a,r=p.rank,c=colours[p.paint]
  if(p.kind==='home'){
   box(wood,0,.24,0,4.44,.47,3.66)
@@ -186,6 +186,15 @@ export function project(p,material,level=0){
   box(ink,0,4.495,0,.349,.24,4.41)
   for(let j=-5;j<=5;j++)a.as('stone').cylinder(c,0,4.598,j*.393,.193,.38,.193,PI/2)
   for(const s of [-1,1])a.as('brass').cylinder(gold,0,4.601,s*2.172,.103,.053,.103,PI/2)
+  if(level===3){
+   for(const k of [-1,1]){
+    a.as('wood','recess').box(0x492a24,k*.489,1.279,1.802,.046,1.84,.041)
+    a.as('wood','eave').box(painted?0xffad68:0x9a5639,k*2.21,2.788,0,.093,.083,4.182)
+    a.as('stone','corner').box(0x6c5041,k*2.23,2.677,1.784,.19,.048,.46)
+   }
+   for(let j=-2;j<=2;j++)a.as('wood','door wear').box(0xffc977,j*.183,.48+.018*Math.sin(j),1.802,.107,.018,.022)
+   if(painted)for(const k of [-1,1])a.as('matte','leaf').ball(0xffdc92,k*.066,1.146,1.826,.054,.126,.024,0,0,-k*.68)
+  }
   box(c,0,1.262,1.722,1.035,1.875,.135)
   box(wood,0,2.259,1.774,1.218,.148,.27)
   for(const side of [-1,1]){
@@ -249,6 +258,19 @@ export function project(p,material,level=0){
    const x=1.38*cos(j*2.4),z=1.24*sin(j*2.4)
    a.as('matte','pad').cylinder(fern,x,.114,z,.328,.034,.333);petals(a,x,z,.211,c)
   }
+  if(level>=2)for(const k of [-1,1]){
+   for(let j=0;j<7;j++){
+    const u=j*Math.PI/11,x=k*2.1*cos(u),z=1.87*sin(u)
+    a.as('stone','water mark').ball(0x3f5b56,x,.102,z,.476,.059,.416)
+    if(level===3&&j%2===0)a.as('stone','sunward').ball(painted?0xffeaab:0xa3af8b,x-.15,.259,z,.127,.029,.087)
+   }
+   for(let j=0;j<5;j++){
+    const x=k*(1.61+.063*j)
+    a.as('matte','rush').cylinder(0x628538,x,.389,-.72,.026,.72+.084*sin(j*3),.031,.12,0,.125*(j-2))
+    if(j%2)a.as('matte','seed head').ball(0xb47938,x-.046*(j-2),.76,-.678,.038,.119,.037)
+   }
+   if(level===3)for(let j=0;j<3;j++)a.as('water','broken sky').ball(painted?0xffe9be:0xb1e8d6,k*(.38+.27*j),.09,-.87+.14*j,.19,.009,.025)
+  }
   if(r===3)for(let j=0;j<4;j++)a.as('water','fountain').cylinder(0x92eaea,0,.12+j*.235,0,.55-j*.147,.25,.62-j*.141)
  }else if(p.kind==='garden'){
   for(let j of [-1,1]){
@@ -282,6 +304,19 @@ export function project(p,material,level=0){
   if(r===3){cylinder(wood,0,1.77,0,.066,2.79,.066);a.as('cloth','parasol').add(new T.ConeGeometry(2.18,.775,14),c,0,3.21,0,1,1,1)}
  }else{
   for(let j=-2;j<=2;j++)for(let k of [-1,1])a.as('stone','paver').box(new T.Color(j%2?0xd6bc80:0xe6cb96).multiplyScalar(.96+.061*sin(j*36+k)),k*.65,.031,j*1.31,1.25,.076,1.249,0,.028*j)
+  if(level>=2)for(let j=-2;j<=2;j++)for(const k of [-1,1]){
+   const z=j*1.31
+   a.as('soil','damp seam').box(0x645332,k*.659,.041,z+.633,1.206,.022,.049,0,.028*j)
+   a.as('stone','lip').box(0xffe2a8,k*.69,.069,z+.595,1.109,.021,.033,0,.028*j)
+   for(let s=0;s<4;s++){
+    const x=k*(1.34+.092*Math.sin(j*11+s)),u=z+.21*s-.33
+    a.as('matte','moss').ball(s%2?0x789141:0x8f9d46,x,.044,u,.155,.041,.216)
+    if(level===3){
+     a.as('matte','blade').ball(painted?0xa9c956:0x748d35,x,.119,u,.024,.14,.054,.41,0,k*.37)
+     a.as('matte','petal').ball(s%2?0xffbf6a:0xffd0b1,x*.84,.085,u,.022,.011,.06,0,s*2.37)
+    }
+   }
+  }
   if(p.kind==='lamp')for(let k of [-1,1]){
    cylinder(wood,k*1.94,1.25,0,.095,2.59,.095)
    box(wood,k*1.94,2.465,0,1.456,.111,.128)
@@ -416,7 +451,7 @@ export function villageWorld(g,halo,grains){
    if(!cache.has(key)){
     const design={...p}
     cache.set(key,p.kind==='home'||p.kind==='bridge'||p.kind==='lamp'?
-     models(1.54,level=>project(design,solid,level)):project(design,solid))
+     models(1.54,(level,paint)=>project(design,solid,level,paint),true):project(design,solid))
    }
    const o=plots[i]=add(cache.get(key).clone(),lots[i].x,0,lots[i].z);o.name=key
   }

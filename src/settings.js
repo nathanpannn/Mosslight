@@ -73,7 +73,10 @@ export function makeSettings(g,store,apply,hdr){
   elem('.options').scrollTop=0
  }
  function qualityNote(){
-  if(g.preparingMaps){elem('#note-quality').textContent='Finishing textures… You can keep playing.';return}
+  if(g.preparingMaps){
+   elem('#note-quality').textContent='Preparing '+options.quality[0].toUpperCase()+options.quality.slice(1)+'… You can keep playing.'
+   return
+  }
   elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',anime:hdr?'Painted skies, soft cel shading and fine outlines.':'Painted colours and soft shading without HDR.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
  }
  function sync(){

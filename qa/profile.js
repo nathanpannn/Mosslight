@@ -9,6 +9,21 @@ function summary(values){
  return {samples:a.length,p50:p(.5),p95:p(.95),p99:p(.99),over33:a.filter(x=>x>100/3).length,over50:a.filter(x=>x>50).length}
 }
 
+// Count CPU calls separately. GPU timer queries below are optional and
+// disjoint results are never used as an estimate of GPU execution time.
+function traceGL(renderer){
+ const gl=renderer.getContext(),raw={},stats={}
+ for(const key of ['texImage2D','texSubImage2D','texStorage2D','generateMipmap','compileShader','linkProgram','getProgramParameter','getUniformLocation','renderbufferStorage','bufferSubData']){
+  raw[key]=gl[key]
+  gl[key]=function(...args){
+   const group=stats[key]??={count:0,ms:0}
+   const start=performance.now()
+   try{return raw[key].apply(gl,args)}finally{group.count++;group.ms+=performance.now()-start}
+  }
+ }
+ return ()=>{Object.assign(gl,raw);return stats}
+}
+
 // Instrument one diagnostic draw outside the rAF samples. CPU times are
 // inclusive. The shadow submission nested inside main colour is also listed.
 async function passes({renderer,draw,camera,scene},frame){
@@ -60,14 +75,19 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
  if(opts.has('switch')){
   g.options.quality='performance';resize(1280,720);stageAt(25,30,1.39,.095,0);hold(30);draw()
   g.testLiveMaps=true
-  const jobs=report.switches=[],tasks=[]
+  const jobs=report.switches=[],tasks=[],stop=traceGL(renderer)
   const observer=typeof PerformanceObserver!=='undefined'&&PerformanceObserver.supportedEntryTypes.includes('longtask')?new PerformanceObserver(list=>tasks.push(...list.getEntries())):null
   observer?.observe({type:'longtask'})
   try{
    for(const sequence of [['high'],['performance'],['balanced','ultra','performance','anime']]){
     await frame()
     const start=performance.now(),change={sequence}
-    for(const quality of sequence){g.options.quality=quality;resize(1280,720);draw()}
+    change.requests=[]
+    for(const quality of sequence){
+     g.options.quality=quality;resize(1280,720);draw()
+     const trace=g.mapTrace
+     if(trace&&trace.quality===quality)change.requests.push(trace)
+    }
     check('preparing '+sequence,g.preparingMaps)
     await frame();change.firstFrame=performance.now()-start
     if(!jobs.length){
@@ -78,7 +98,13 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
      check('Indoor-free first shutter during preparation',change.earlyPhoto)
      check('Loading cue protects recapture',document.querySelector('[data-ph=recapture]')?.disabled)
     }
-    while(g.preparingMaps&&performance.now()-start<30000){await frame();draw()}
+    change.peakBytes=0
+    while(g.preparingMaps&&performance.now()-start<30000){
+     await frame()
+     const {bytes,staging}=mapStats(app.scene)
+     change.peakBytes=Math.max(change.peakBytes,bytes+staging)
+     draw()
+    }
     change.settled=performance.now()-start
     if(!jobs.length){
      const image=()=>document.querySelector('.ph-proof img')?.src
@@ -96,7 +122,7 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
     check('atomic switch '+sequence,!g.preparingMaps&&Object.keys(sizes).length===9&&Object.entries(sizes).every(([key,n])=>n===sideFor(key,sequence.at(-1))))
     jobs.push(change)
    }
-  }finally{observer?.disconnect();delete g.testLiveMaps}
+  }finally{report.gl=stop();observer?.disconnect();delete g.testLiveMaps}
   return
  }
  if(opts.has('pairs')||opts.has('bounds'))app.pool.testWindow=prototypeWindow(app)
@@ -181,6 +207,7 @@ async function extended(app,report,frame,stageAt,hold,check,n,modes){
  home.rank=3;home.plots.splice(0,12,1,2,3,4,5,6,7,8,9,5,10,8)
  const memory=()=>({...renderer.info.memory,programs:renderer.info.programs.length,heap:performance.memory?.usedJSHeapSize??null})
  const storm=stories.findIndex(list=>list.some(s=>s[3]==='soar'))
+ let entrySteps
  const configure=(place)=>{
   if(v.zone)v.leave()
   v.land(0,48)
@@ -192,10 +219,15 @@ async function extended(app,report,frame,stageAt,hold,check,n,modes){
    return v.zone==='estate'
   }
   if(place==='boarding'){
+   const begin=performance.now()
    if(!v.go(v.points.castleGate))return false
+   entrySteps={travel:performance.now()-begin}
    hold(12);draw()
+   const exterior=performance.now()
+   entrySteps.exterior=exterior-begin-entrySteps.travel
    g.press('KeyE')
    v.dialog.querySelector('[data-act="enter/castle"]:enabled')?.click()
+   entrySteps.dialogue=performance.now()-exterior
    return v.zone==='castle'
   }
   if(place==='festival'){
@@ -214,9 +246,11 @@ async function extended(app,report,frame,stageAt,hold,check,n,modes){
   g.options.quality=quality;resize(1280,720)
   for(const place of ['homestead','boarding','festival','dragon','storm']){
    await frame()
+   entrySteps=null
    const start=performance.now(),ok=configure(place)
    hold(3);draw()
-   const entry=performance.now()-start,baseline=memory(),samples=[],cpu=[]
+   const entry=performance.now()-start,baseline=memory(),samples=[],cpu=[],sim=[],drawTime=[]
+   if(entrySteps)entrySteps.interior=entry-entrySteps.travel-entrySteps.exterior-entrySteps.dialogue
    let pressure=0
    for(let i=-18,last=0;i<=n;i++){
     const now=await frame()
@@ -229,13 +263,21 @@ async function extended(app,report,frame,stageAt,hold,check,n,modes){
     }else if(v.zone==='estate')v.pos.z=4+2*Math.sin(i*.055)
     else if(v.zone==='castle')v.pos.z=5+1.5*Math.sin(i*.043)
     else g.aim=.24*Math.sin(i*.055)
-    simulate(1/60);draw();g.keys.clear()
+    simulate(1/60)
+    const prepared=performance.now()
+    draw();g.keys.clear()
+    if(i>0){sim.push(prepared-begin);drawTime.push(performance.now()-prepared)}
     if(i>0){
      if(g.renderInfo?.pressure)pressure++
      cpu.push(performance.now()-begin)
     }
    }
-   report.delivery.push({place,quality,entry,delivery:summary(samples),cpu:summary(cpu),max:Math.max(...samples),
+   const record={entrySteps,simulation:summary(sim),drawing:summary(drawTime)}
+   if(v.flight||place==='festival'){
+    const stop=traceGL(renderer)
+    try{record.passes=await passes(app,frame)}finally{record.gl=stop()}
+   }
+   report.delivery.push({...record,place,quality,entry,delivery:summary(samples),cpu:summary(cpu),max:Math.max(...samples),
     scale:g.renderInfo?.scale??stage.width/1280,pressure,buffer:[stage.width,stage.height],baseline,memory:memory()})
    check(quality+' '+place,ok&&!gl.getError()&&camera.matrixWorld.elements.every(Number.isFinite)&&samples.length===n)
   }

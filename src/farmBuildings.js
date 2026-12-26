@@ -19,6 +19,15 @@ export function farmDetails(p,n,a,level=0,painted=false){
  if(n===1)for(const side of [-1,1]){
   const x=side*1.18,y=side>0?2.12:1.88
   a.cylinder(0x883f32,x,.91,0,.19,1.82,.19)
+  if(level>=2)for(let j=0;j<4;j++){
+   const u=j*1.571+.19*side
+   a.as('wood','root').ball(0x894f32,x+.254*Math.sin(u),.139,.254*Math.cos(u),.131,.125,.388,.235,u)
+   a.as('wood','fork').cylinder(0x70442d,x+.29*Math.sin(u),1.28,.29*Math.cos(u),.086,1.05,.08,.61,u)
+   if(level===3){
+    a.as('matte','litter').ball(j%2?0xc1a740:0x96a939,x+.791*Math.sin(u),.079,.629*Math.cos(u),.067,.017,.139,0,u+.38)
+    a.as('matte','turning tips').ball(painted?0xcfe36a:0x92b847,x+1.12*Math.sin(u),y+.46,1.16*Math.cos(u),.121,.069,.241,.32,u)
+   }
+  }
   a.as('matte','crown').ball(painted?0x3d794e:0x477c39,x,y,0,1.16,1.29,1.21)
   // Offset the lobes to leave pockets of shade around the fruit.
   for(let j=0;j<5;j++){
@@ -48,6 +57,20 @@ export function farmDetails(p,n,a,level=0,painted=false){
    a.box(0x8c5934,x,.38,3.14,.092,.69,.093)
   }
   a.box(0xbe874a,0,.51,3.14,5.43,.096,.081)
+  if(level>=2){
+   for(let j=0;j<8;j++){
+    const x=(j-3.5)*.76
+    a.as('wood','end grain').box(0xe3b075,x,.74,3.14,.11,.048,.11)
+    a.as('soil','foot').ball(0x73523a,x,.023,3.14,.181,.027,.135)
+    if(level===3)a.as('wood','wear').box(0xffd38b,x+.094,.552,3.177,.124,.011,.018)
+   }
+   a.box(0x96613a,0,.29,3.14,.72,.069,.073)
+   a.box(0x9d6431,0,.386,3.18,.71,.066,.043,0,0,.29)
+   a.as('brass','hinge').box(0x43302a,-.32,.51,3.212,.19,.08,.032)
+   a.as('brass','latch').box(0xf0b951,.32,.537,3.228,.229,.041,.04,0,0,.13)
+   if(painted)a.as('matte','flower').box(0xffd584,0,.391,3.211,.131,.131,.018,0,0,.785)
+   if(level===3)for(let j=0;j<21;j++)a.as('matte','straw').box(j%3?0xeec95a:0xce9239,1.69*Math.sin(j*3.1),.078,2.44+.306*Math.cos(j),.17,.012,.031,0,j*1.4)
+  }
   if(n===3){
    a.box(0xb57847,0,.31,1.88,.74,.098,1.12,.44)
    for(let j=0;j<5;j++)a.box(0xe8bd69,0,.58-j*.09,1.5+j*.19,.77,.078,.076,.44)
@@ -90,6 +113,15 @@ export function farmDetails(p,n,a,level=0,painted=false){
     a.as('wood','label').box(0xe3bb76,k*.94,.325,1.545,.41,.165,.049)
     for(const s of [-1,1])a.as('brass','tack').cylinder(0x805020,k*.94+s*.166,.326,1.58,.02,.021,.02,Math.PI/2)
    }
+   if(level===3){
+    for(let i=0;i<13;i++){
+     const x=k*(1.99+.044),z=1.44-i*.236
+     a.as('glass','dew').ball(0xbde9df,x,.6+.22*Math.cos(i*3.45),z,.013,.052,.021)
+     a.as('soil','peat').ball(0x442d2b,k*(.94+.13*Math.cos(i)),.484,z,.113,.019,.108)
+     if(painted&&i%4!==0)a.as('glass','sky line').box(0xdffce9,x,1.4-z*.14,z,.017,.042,.165,-.14)
+    }
+    for(let i=0;i<4;i++)a.as('matte','seed ink').box(0x473b31,k*.94+.049*i-.084,.327,1.574,.014,.059,.009,0,0,i%2?.39:-.34)
+   }
    if(level===3)for(let j=-2;j<=2;j++){
     a.as('brass','hinge').box(0x9e7144,k*2.057,1.86,j*.79,.05,.205,.144)
     for(const y of [1.79,1.93])a.as('brass','screw').cylinder(0xf0bf72,k*2.091,y,j*.79,.024,.022,.024,0,0,Math.PI/2)
@@ -112,9 +144,17 @@ export function farmDetails(p,n,a,level=0,painted=false){
   a.as('cloth','hem').box(0xffdf96,b-.78,.43,z+.435,.54,.046,.012)
   for(let j=0;j<3;j++){
    const angle=[.23,-.079,.114][j],x=b+j*.61-1.07,w=x-.38*Math.sin(angle)
+   if(level>=2){
+    a.as('wood','burnish').ball(0xe0a262,x,.946,z,.21,.009,.169)
+    a.as('brass','bevel').box(0xffda91,w+.113,1.81,z-.031,.13,.013,.012,0,0,angle)
+    if(level===3){
+     for(let i=-2;i<=2;i++)a.as('cloth','binding').box(painted?[0xfcc269,0x72babe,0xe07946][j]:0xba784a,x+(.238-i*.043)*Math.sin(angle),1.121+i*.043,z-.051,.102,.014,.014,0,0,angle+(j-1)*.18)
+     a.as('brass','dent').ball(0x675852,w-.083,1.735,z-.036,.037,.021,.007)
+    }
+   }
    a.box(0xdcad70,x,1.36,z-.12,.084,.84,.11,0,0,angle)
    a.as('cloth','grip').box(0x6f4531,x+.24*Math.sin(angle),1.12,z-.12,.096,.27,.127,0,0,angle)
-   a.as('brass','hammer').box(0x8f9688,w,1.735,z-.12,.39,.18,.16,0,0,angle)
+   a.as('brass','hammer').box(0x8f9688,w,1.735,z-.12,level>=2?.35+j*.04:.39,level>=2?.153+j*.029:.18,.16,0,0,angle)
    a.as('brass','strike').box(0xe5d7ae,w+.19,1.735+.19*Math.sin(angle),z-.12,.046,.193,.17,0,0,angle)
   }
  }

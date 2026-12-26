@@ -1,3 +1,4 @@
+import {models} from './detail.js'
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {rng} from './land.js'
@@ -70,6 +71,17 @@ export function roomDetails(world,zone){
      for(let j=0;j<9;j++)ball(j%2?0x53863e:0x7fa64a,x+.23*Math.sin(j),.976+rand()*.658,z+.212*Math.cos(j),.15,.421,.151,.76*Math.cos(j),0,.72*Math.sin(j))
     }else{
      box(wood,x,.4,z,.941,.796,1.55)
+     const pulls=models(2.45,(level,painted)=>{
+      const b=assembly()
+      for(const h of [.24,.57]){
+       b.box(0x713828,0,h,0,.04,.3,1.325)
+       b.box(0xa45b36,-side*.023,h,0,.043,.26,1.278)
+       if(level>=2)b.ball(gold,-side*.079,h,0,.061,.049,.092)
+       if(level===3)b.box(painted?0xffef98:0xffcb7a,-side*.123,h+.024,0,.039,.014,.096)
+      }
+      return b.done()
+     },true)
+     pulls.position.set(x-side*.481,0,z);world.add(pulls)
      for(let j=0;j<5;j++)box([0x426c59,red,0x453656,0xdf9453][j%4],x,.93+rand()*.107,z-.44+.218*j,.592,.45+rand()*.45,.177)
     }
    }
@@ -92,6 +104,20 @@ export function roomDetails(world,zone){
     for(const j of [-1,1])box(0xf3c779,X+j*.68,1.152,7.159,.041,.022,.456)
     for(let k=-2;k<=2;k++)box(0xe1bb81,X+k*.301,1.159,6.914,.039,.027,.112,0,k*.13)
    }
+   const hearth=models(4.2,(level,painted)=>{
+    const a=assembly()
+    for(let j=-3;j<=3;j++){
+     const x=j*.543
+     a.box(0x594139,x,.22,0,.515,.041,.062)
+     if(level>=2)a.ball(0x352731,x,.179,-.269,.235,.018,.212)
+     if(level===3){
+      a.box(painted?0xffbc58:0xdb9352,x,.247,.002,.26,.013,.044)
+      a.box(0x41272c,x,.258,0,.077,.088,.078,0,0,.785)
+     }
+    }
+    return a.done()
+   },true)
+   hearth.position.set(-8,0,-4.31);world.add(hearth)
    // Keep the hot coals inside the grate and below Calcifer's expression.
    box(0x3a353e,-8,.089,-5.123,4.013,.105,1.919)
    for(let j=-3;j<=3;j++){
