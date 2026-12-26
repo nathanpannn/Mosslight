@@ -208,6 +208,21 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   el.setAttribute('aria-label',label)
   el.innerHTML=icon(symbol)+'<span>'+name+'</span>'
  }
+ // The label row can grow when hints wrap or the phone rotates. Cache the
+ // occupied edges rather than measuring layout on every camera frame.
+ const topBar=$('.ml-top'),quick=$('.ml-quick'),navBar=$('.ml-nav'),actionsBar=$('.ml-buttons')
+ let edges
+ function measureHud(){
+  const a=topBar.getBoundingClientRect(),last=$('#ml-photos').getBoundingClientRect()
+  const b=navBar.getBoundingClientRect(),c=stick.getBoundingClientRect(),d=actionsBar.getBoundingClientRect()
+  edges={left:a.left,right:innerWidth-b.right,topEnd:Math.max(a.right,last.right),topBottom:a.bottom,
+   navStart:b.left,navBottom:b.bottom,stickEnd:c.right,stickTop:c.top,actionsStart:d.left,actionsTop:d.top}
+ }
+ if(typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(measureHud)
+  for(const el of [root,topBar,navBar,quick,stick,actionsBar])observer.observe(el)
+ }
+ window.addEventListener('resize',measureHud)
  function marker(camera,visible){
   const ring=v.flight==='storm'&&v.rings[v.ring]
   const dest=ring||visible&&!v.flight&&!v.zone&&!g.inside&&!g.rest&&!g.greeting&&g.journal.destination()
@@ -221,8 +236,15 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
    x=(dest.x-g.p.x)*Math.cos(g.aim)+(dest.z-g.p.z)*Math.sin(g.aim)>0?w-32:32
    y=h*.44
   }
-  const min=portrait?201:x<268||x>w-148?Math.min(155,h*.47):50
-  const max=h-(portrait?205:x<165||x>w-190?151:90)
+  if(!edges)measureHud()
+  const e=edges
+  x=clamp(x,e.left+31,w-e.right-31)
+  const upper=Math.max(x<e.topEnd+34?e.topBottom:0,x>e.navStart-34?e.navBottom:0)
+  const lower=Math.min(x<e.stickEnd+18?e.stickTop:h,x>e.actionsStart-18?e.actionsTop:h)
+  // A very short screen may fit just the diamond between two buttons.
+  meters.hidden=lower-upper<53
+  const min=Math.max(45,upper+(meters.hidden?15:37))
+  const max=Math.min(lower-16,h-(portrait?128:61))
   goal.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(clamp(y,min,Math.max(min,max)))+'px,0)'
   text(meters,(g.village?.guardian?.guide()?.target?'★ ':'')+Math.round(d)+' m')
  }

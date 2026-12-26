@@ -51,7 +51,8 @@
  #ml #ml-tools button{padding:5px}
  #ml #ml-toast,#ml:has(#ml-tools:not([hidden])) #ml-toast{top:var(--t);left:52%;max-width:32%}
  #ml:has(#ml-tools:not([hidden])) #ml-smash{bottom:calc(var(--b) + var(--act) + 71px)}
- .ml-top{max-width:32vw}
+ .ml-top{max-width:36vw}
+ .ml-place strong{font-size:16px}
  #ml .ml-quick button{font-size:12px;padding:4px 7px}
 }
 :is(#settings,#satchel,#valley){
