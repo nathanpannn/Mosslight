@@ -140,3 +140,42 @@ Run `?isolate=1&pairs=1&frames=40#profile` for fixed-pose ABBA samples at four a
 
 Use `#highlands` to review the walking house from the approach, workshops, exhaust stacks, twilight meadow and boarding bell. Check steam origins, unobstructed controls and shadows in addition to the automated stride check.
 
+## Homestead and travel review for 0.6
+
+Build with `node build.mjs --qa`, run `node qa/server.mjs` and open
+`/?extended=1&frames=90#profile`. This isolated session fills the farm,
+boards via the bell, visits the festival crowd and flies both routes. It records
+entry time, frame intervals, CPU submission times, peak interval, scale,
+pressure samples and renderer counts. Seven return circuits check for growth.
+Use `/?switch=1#profile` to test the live preset scheduler and early shutter.
+The normal reference route still builds its maps synchronously.
+
+At ca2c966 with this test harness, Chrome 159 headless, Windows, RTX 4070
+Laptop GPU via D3D11, 1280 × 720 HUD, the p95 frame interval in ms after
+18 warmup frames was as follows. Each cell covers 90 intervals.
+
+| Preset | Full estate | Castle interior | Festival | Dragon | Storm |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Performance | 4.3 | 4.4 | 12.7 | 16.5 | 16.7 |
+| Balanced | 4.3 | 4.3 | 12.7 | 20.9 | 20.9 |
+| High | 4.4 | 4.3 | 12.7 | 20.9 | 21.0 |
+| Ultra | 4.3 | 4.3 | 12.6 | 20.8 | 20.9 |
+| Anime | 4.3 | 4.4 | 16.7 | 20.8 | 25.0 |
+
+No sampled interval exceeded 50 ms. Entry work is separate. The longest
+castle setup was 6.54 seconds including travel, an exterior render, opening
+the dialogue and first interior draw. The seven circuits reported 556
+geometries on the first visit and 557 on all subsequent visits. These are
+browser measurements. Repeat on physical phones and in installed WebView2
+before extrapolating performance. A cold Performance to High switch with a
+photo during preparation reached its next frame in 248 ms and fully settled
+in 1.58 seconds. Four rapid changes ending on Anime took 4.10 seconds to
+settle with one 2.40 second main-thread task. Shader startup still warrants work.
+
+Run `node qa/regionBuffers.mjs` for separate expanded and indexed processes.
+On Node 26, the eight newly indexed route buffers fell from 14,529,888 to
+6,994,248 bytes. Median construction after one warmup was 779 versus 712 ms.
+Process peak RSS growth across four passes was 120,520 versus 104,908 KiB.
+RSS includes Node and temporary allocations. The buffer totals count only
+the landscape geometry. The static tests compare expanded attributes byte for byte.
+

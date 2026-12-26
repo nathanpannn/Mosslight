@@ -1,3 +1,4 @@
+import {stories} from '../src/stories.js'
 import {prototypeWindow} from './poolBounds.js'
 import {mapStats,sideFor} from '../src/detail.js'
 import {renderProfile} from '../src/renderProfile.js'
@@ -106,6 +107,7 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
  g.clock.auto=false;g.mode=0;g.options.season=1;g.options.reflections=true
  const sets=opts.has('isolate')?['wet']:['meadow','bridge','wet']
  const modes=opts.has('isolate')?['ultra','anime']:['performance','balanced','high','ultra','anime']
+ if(opts.has('extended'))return extended(app,report,frame,stageAt,hold,check,n,modes)
  try{
   for(const quality of modes){
    const scale={performance:.67,balanced:.84}[quality]||1
@@ -169,4 +171,81 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
    }
   }
  }finally{delete app.pool.testWindow;delete app.pool.fullCapture;g.testNoReflection=false;g.testNoPools=false}
+}
+
+// Keep the ordinary reference route stable. This optional run seeds only
+// the isolated QA session and takes the real boarding action on every pass.
+async function extended(app,report,frame,stageAt,hold,check,n,modes){
+ const {g,simulate,draw,resize,renderer,camera,stage}=app,v=g.valley,t=g.village
+ const home=t.s.estate,gl=renderer.getContext()
+ home.rank=3;home.plots.splice(0,12,1,2,3,4,5,6,7,8,9,5,10,8)
+ const memory=()=>({...renderer.info.memory,programs:renderer.info.programs.length,heap:performance.memory?.usedJSHeapSize??null})
+ const storm=stories.findIndex(list=>list.some(s=>s[3]==='soar'))
+ const configure=(place)=>{
+  if(v.zone)v.leave()
+  v.land(0,48)
+  stories.forEach((list,i)=>v.steps[i]=list.length)
+  v.state.active=-1;v.sync();g.mode=0;v.state.festival=false
+  g.weather=2;g.rain=g.cloud=g.wet=0
+  if(place==='homestead'){
+   t.estate.enter();v.pos.set(0,0,4)
+   return v.zone==='estate'
+  }
+  if(place==='boarding'){
+   if(!v.go(v.points.castleGate))return false
+   hold(12);draw()
+   g.press('KeyE')
+   v.dialog.querySelector('[data-act="enter/castle"]:enabled')?.click()
+   return v.zone==='castle'
+  }
+  if(place==='festival'){
+   v.state.festival=true;v.state.festivalCount++;g.mode=2
+   stageAt(-10,-96,0,.075)
+   return v.ready()
+  }
+  if(place==='storm'){
+   v.state.active=storm;v.steps[storm]=stories[storm].findIndex(s=>s[3]==='soar')
+   v.go(v.points.storm)
+  }
+  v.fly(place)
+  return v.flight===place
+ }
+ for(const quality of modes){
+  g.options.quality=quality;resize(1280,720)
+  for(const place of ['homestead','boarding','festival','dragon','storm']){
+   await frame()
+   const start=performance.now(),ok=configure(place)
+   hold(3);draw()
+   const entry=performance.now()-start,baseline=memory(),samples=[],cpu=[]
+   let pressure=0
+   for(let i=-18,last=0;i<=n;i++){
+    const now=await frame()
+    if(i>0)samples.push(now-last)
+    last=now
+    const begin=performance.now()
+    if(v.flight){
+     if(i>0&&i%210===0)configure(place)
+     g.keys.add('KeyW')
+    }else if(v.zone==='estate')v.pos.z=4+2*Math.sin(i*.055)
+    else if(v.zone==='castle')v.pos.z=5+1.5*Math.sin(i*.043)
+    else g.aim=.24*Math.sin(i*.055)
+    simulate(1/60);draw();g.keys.clear()
+    if(i>0){
+     if(g.renderInfo?.pressure)pressure++
+     cpu.push(performance.now()-begin)
+    }
+   }
+   report.delivery.push({place,quality,entry,delivery:summary(samples),cpu:summary(cpu),max:Math.max(...samples),
+    scale:g.renderInfo?.scale??stage.width/1280,pressure,buffer:[stage.width,stage.height],baseline,memory:memory()})
+   check(quality+' '+place,ok&&!gl.getError()&&camera.matrixWorld.elements.every(Number.isFinite)&&samples.length===n)
+  }
+ }
+ report.circuits=[]
+ for(let j=0;j<7;j++){
+  v.land(0,48)
+  for(let i=0;i<6;i++){t.journeys.enter(i);simulate(.016);draw();v.leave();await frame()}
+  t.estate.enter();simulate(.016);draw();v.leave()
+  report.circuits.push(memory())
+ }
+ check('Post-warmup route memory',report.circuits.slice(2).every(x=>x.textures===report.circuits[2].textures&&x.geometries===report.circuits[2].geometries))
 }
