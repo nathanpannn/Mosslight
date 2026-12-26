@@ -39,14 +39,8 @@ export function follow(g,camera,height=0){
  camera.position.set(p.x*.88,height+11*k,p.z+8.5*k)
  camera.lookAt(p.x*.92,height+.6,p.z-1.55);camera.updateMatrixWorld();g.arm=14
 }
-export function estateArt(g,grains){
- const t=g.village,s=t.s.estate,world=patchWorld(0xcde5d8)
- const mat=joinery(grains),a=assembly(mat,'soil'),rand=rng(456),cache=new Map()
- frontGarden(world,mat,trailGate)
- const soil=assembly(mat,'soil')
- soil.box(0x9abc62,0,-.36,0,66,.69,66)
- const floor=soil.done(),tone=floor.geometry.attributes.color;world.add(floor)
- let season=-1
+export function estateGround(mat,indexed=true){
+ const a=assembly(mat,'soil',indexed),rand=rng(456)
  for(let j=0;j<480;j++){
   const x=rand()*30-15,z=rand()*29-14.5
   a.ball(j%2?0x798f48:0xc7d66f,x,.014,z,.092,.042,.061)
@@ -57,9 +51,49 @@ export function estateArt(g,grains){
   a.ball(j%2?0x4f8149:0x77a751,x*r,2.7,z*r,1.92,1.76+rand(),1.94)
  }
  for(let j=-13;j<14;j++)a.ball(0xcfbd87,0,.004,j,.86,.04,.65)
- world.add(a.done())
+ return a.done()
+}
+
+// The saved URL is the photo revision. Acquire all visible prints before
+// releasing old ones, including when two lots exchange pictures in one tick.
+export function gallery(blank,loader=new T.TextureLoader()){
+ const prints=new Map()
+ function bind(material,url){
+  if(!url){material.map=blank;return}
+  let p=prints.get(url)
+  if(!p){
+   p={map:blank,used:true}
+   prints.set(url,p)
+   loader.load(url,tex=>{
+    if(prints.get(url)!==p){tex.dispose();return}
+    tex.colorSpace=T.SRGBColorSpace;p.map=tex
+   })
+  }
+  p.used=true
+  material.map=p.map
+ }
+ function release(){
+  for(const [url,p] of prints){
+   if(!p.used){
+    prints.delete(url)
+    if(p.map!==blank)p.map.dispose()
+   }
+   p.used=false
+  }
+ }
+ return {bind,release}
+}
+export function estateArt(g,grains){
+ const t=g.village,s=t.s.estate,world=patchWorld(0xcde5d8)
+ const mat=joinery(grains),cache=new Map()
+ frontGarden(world,mat,trailGate)
+ const soil=assembly(mat,'soil')
+ soil.box(0x9abc62,0,-.36,0,66,.69,66)
+ const floor=soil.done(),tone=floor.geometry.attributes.color;world.add(floor)
+ let season=-1
+ world.add(estateGround(mat))
  const blank=blankFrame(),photos=beds.map(()=>new T.MeshBasicMaterial({map:blank}))
- const images=[],yields=beds.map(()=>{
+ const frames=gallery(blank),yields=beds.map(()=>{
   const m=new T.Mesh(new T.OctahedronGeometry(.26),new T.MeshBasicMaterial({color:0xffc844}))
   world.add(m);return m
  })
@@ -139,13 +173,9 @@ export function estateArt(g,grains){
    }
    const url=n===10&&album.length?album[s.frames[i]%album.length]:null,photo=photos[i]
    if(n===10)lot.getObjectByName('print').material=photo
-   if(url!==images[i]){
-    images[i]=url
-    if(photo.map!==blank)photo.map.dispose()
-    photo.map=url?new T.TextureLoader().load(url):blank
-    photo.map.colorSpace=T.SRGBColorSpace;photo.needsUpdate=true
-   }
+   frames.bind(photo,url)
   })
+  frames.release()
   follow(g,camera)
  }}
 }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {mergeAttributes,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V,PI,TAU,clamp,mix,rng,noise,ease,beacons,lifts,distance,sites} from './land.js'
 import {registerMaps,models} from './detail.js'
 import {address,paintedRelief} from './relief.js'
@@ -7,7 +7,27 @@ import {haloTexture} from './sky.js'
 
 const colors={berry:[0xd73b43,0x95d957,0x318155],rock:[0x71868b,0xa5b4ae,0x788a72],crystal:[0x2195c6,0x36d2e3,0x91fbff],wood:[0x91582d,0xb3773e,0xdeae68],tree:[0x819d36,0x8ac441,0xb17d3e]}
 const albedo=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
-export function assembly(material=albedo,defaultFinish){
+// Preserve the primitive indices of immutable scenery. Part offsets still
+// count triangle corners, including seams and distinct normals at hard edges.
+function mergeStatic(pieces){
+ const geo=new T.BufferGeometry()
+ let vertices=0,count=0
+ for(const p of pieces){
+  vertices+=p.attributes.position.count
+  count+=p.index?.count??p.attributes.position.count
+ }
+ const index=vertices>65535?new Uint32Array(count):new Uint16Array(count)
+ let at=0,offset=0
+ for(const p of pieces){
+  const n=p.attributes.position.count
+  if(p.index)for(const k of p.index.array)index[at++]=offset+k
+  else for(let i=0;i<n;i++)index[at++]=offset+i
+  offset+=n
+ }
+ for(const key of Object.keys(pieces[0].attributes))geo.setAttribute(key,mergeAttributes(pieces.map(p=>p.attributes[key])))
+ return geo.setIndex(new T.BufferAttribute(index,1))
+}
+export function assembly(material=albedo,defaultFinish,indexed=false){
  const pieces=[]
  // Encode the material and grain before rotating a part into a batch. Meshes
  // that do not use the joinery shader pay no extra vertex storage.
@@ -18,7 +38,7 @@ export function assembly(material=albedo,defaultFinish){
  function surface(name,group=name){base=name;label=group}
  function as(name,group=name){once=name;part=group;return this}
  function add(shape,tint,x,y,z,w,h,d,rx=0,ry=0,rz=0){
-  let geo=shape.index?shape.toNonIndexed():shape
+  let geo=shape.index&&!indexed?shape.toNonIndexed():shape
   geo.scale(w,h,d)
   if(material.userData.trims){
    const count=geo.attributes.position.count
@@ -26,8 +46,9 @@ export function assembly(material=albedo,defaultFinish){
   }
   if(types){
    const finish=once||base,type=types[finish],p=geo.attributes.position
-   parts.push({name:part||label,finish,start,count:p.count})
-   start+=p.count
+   const count=geo.index?.count??p.count
+   parts.push({name:part||label,finish,start,count})
+   start+=count
    if(type===undefined)throw Error('Unknown finish '+(once||base))
    const uv=new Float32Array(3*p.count)
    const axis=w>=h&&w>=d?0:h>=d?1:2
@@ -55,7 +76,7 @@ export function assembly(material=albedo,defaultFinish){
  const ball=(color,...a)=>add(new T.SphereGeometry(1,13,9),color,...a)
  const cylinder=(color,...a)=>add(new T.CylinderGeometry(1,1,1,14),color,...a)
  function done(){
-  let mesh=new T.Mesh(mergeGeometries(pieces),material);if(types)mesh.geometry.userData.parts=parts
+  const mesh=new T.Mesh(indexed?mergeStatic(pieces):mergeGeometries(pieces),material);if(types)mesh.geometry.userData.parts=parts
   mesh.castShadow=mesh.receiveShadow=true;return mesh
  }
  return {add,box,ball,cylinder,done,as,surface}

@@ -7,11 +7,11 @@ import {patchWorld,follow} from './estateArt.js'
 import {wake,shallows} from './wake.js'
 import {regions} from './regionList.js'
 
-export function crossing(g,i,hero){
+export function crossing(g,i,hero,indexed=i===0||i===3){
  const s=g.village.s.journeys,{color}=regions[i],r=g.village.journeys,route=r.route(i),rand=rng(159+i)
  const world=patchWorld([0xc3e3ad,0xbce6f1,0xcddfec,0x173751,0xffdaa1,0xb3d9ff][i],i===3)
  const water=i===1||i===3,sky=i===5
- const dry=new T.MeshStandardMaterial({vertexColors:true,roughness:.8}),a=assembly(water?dry:undefined)
+ const dry=new T.MeshStandardMaterial({vertexColors:true,roughness:.8}),a=assembly(water?dry:undefined,undefined,indexed)
  const ground=[0x799e4b,0x2ba6b8,0xdfeefa,0x218183,0xc19461][i]
  const flow=water?shallows(world,ground,i===3):null
  if(!sky&&!water)a.box(ground,0,-.52,0,82,1,82)
@@ -171,7 +171,7 @@ export function crossing(g,i,hero){
   const m=creature([2,3,1,4,0,5][i],i===2)
   world.add(m);animals.push(m)
  }
- const groundMesh=a.done();if(i===2)groundMesh.rotation.x=-.1293;world.add(groundMesh)
+ const groundMesh=a.done();groundMesh.name='Region landscape';if(i===2)groundMesh.rotation.x=-.1293;world.add(groundMesh)
  const guide=new T.Mesh(new T.ConeGeometry(.29,.79,7),glow);world.add(guide)
  guide.add(new T.Mesh(new T.ConeGeometry(.37,.97,7),new T.MeshBasicMaterial({color:0x3c3142,side:T.BackSide})))
  return {world,update(dt,camera){
