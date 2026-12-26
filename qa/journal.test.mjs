@@ -23,6 +23,20 @@ function run(store=profile()){
  return {g,journal,press,step,store}
 }
 
+test('A pinned Living world trail takes priority without skipping the beginner lesson',()=>{
+ const {g,journal,step}=run()
+ step(3)
+ assert.ok(journal.firstSteps())
+ const target={x:15,z:90}
+ g.village={guardian:{guide:()=>({title:'Homestead trail',tracked:true,target})}}
+ assert.equal(journal.firstSteps(),undefined)
+ assert.equal(journal.destination(),target)
+ assert.equal(journal.guidance().title,'Homestead trail')
+ g.village.guardian.guide=()=>undefined
+ assert.ok(journal.firstSteps())
+ assert.equal(journal.current[0],'move')
+})
+
 test('the first three guided steps use actual movement, a smash, then a regrow',()=>{
  const {g,step,press,journal,store}=run()
  assert.equal(journal.current[0],'move')

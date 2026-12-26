@@ -80,6 +80,7 @@ export function makeJournal(g,store,party){
   if(g.valley?.step()||g.valley?.near()||!j.enabled||j.override||f?.pin||!['move','smash','restore','farm'].includes(k)||g.inside||
      g.neighbor>=0||g.lift>=0||g.totem>=0||g.nearGiant||g.swim||g.rest||g.greeting||
      g.home.game.state==='seek'||!g.grounded)return
+  if(g.village?.guardian?.guide())return
   const walk=g.options?.footprints===false?'Walk toward the marker':'Follow the paw prints'
   const id=action?.id
   const drop=pickupTarget()
