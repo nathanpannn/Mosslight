@@ -197,6 +197,17 @@ export function groundLife(scene,t,trees,obstacles=[]){
    if(Math.abs(t.height(u,v)+.15)<.62)patch('shale',u,v,.56+roll()*.72,roll()*TAU,null,'lip')
   }
  }
+ // Sweep the inside shoulder around the first bend. Leave the middle
+ // open for the footprints and aim the crushed stems along the tangent.
+ const bend=rng(77193)
+ for(let i=0;i<104;i++){
+  const z=29+bend()*15,x=1-.47*Math.abs(z-36)+(i%2?-1:1)*(1.74+bend()*1.03)
+  const path=t.path(x,z)
+  if(path<.018||path>.46||t.height(x,z)<.22)continue
+  const angle=(z>36?-.44:.44)+(bend()-.5)*.51
+  if(i%2)patch('shale',x,z,.57+.65*bend(),angle,null,'lip')
+  else patch('litter',x,z,.92+.54*bend(),angle,null,'curl')
+ }
  // Low slate shelves sit off the boarding path. The separate seed keeps
  // every collectible and tree at its old coordinates in existing saves.
  const slopeRoll=rng(205818)

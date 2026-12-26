@@ -149,7 +149,12 @@ export async function reviewAnime({app,frame,snap,stageAt,hold,check,report,c,op
    report.crate.push(crate.root.geometry.attributes.position.count)
   }
   const [near,mid,far]=report.crate
-  check('Crate eases to reduced detail at medium distance and base geometry in the distance',near>mid&&mid>far&&crate.root.geometry===crate.original)
+  const baseCount=crate.original.attributes.position.count
+  check('Crate retains the painted grip and tag in a lightweight far drawing',
+   near>mid&&mid>far&&far>baseCount&&far-baseCount<=180&&crate.root.geometry!==crate.original)
+  camera.position.set(crate.x,base+5,crate.z+54)
+  camera.lookAt(crate.x,base+.66,crate.z);camera.updateMatrixWorld();draw()
+  check('Subpixel crate marks return to the shared base',crate.root.geometry===crate.original)
  }
  g.options.season=0
  stageAt(-8,-95,3.14,.075);g.free=true;hold(130)

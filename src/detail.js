@@ -95,14 +95,13 @@ export function mapStats(scene){
 // Each design owns a shared set of geometries. Clones need only remember
 // which one they drew last. Fractured and restored props have separate sets.
 const designs=new WeakMap()
-export function models(width,build,illustrated=false){
+export function models(width,build,illustrated=false,paintFar=false){
  const base=build(0),variants=[base.geometry]
  const design={width,illustrated,at(level,anime=false){
-  // Keep the distant model shared. Only opted-in designs own two extra
-  // drawings for medium and close views, built the first time they appear.
-  const paint=illustrated&&anime&&level>0
+  // Only illustrated parcels need a third, distant drawing.
+  const paint=illustrated&&anime&&(level>0||paintFar)
   if(paint)level=Math.min(2,level)
-  const slot=paint?level+3:level
+  const slot=paint?(level?level+3:6):level
   if(!variants[slot]){
    variants[slot]=build(level,paint).geometry
    designs.set(variants[slot],design)
@@ -161,7 +160,7 @@ export function detailPass(){
    const target=frustum.intersectsSphere(sphere)?modelLevel(quality,px,switched?0:state.level,design.illustrated):0
    if(state.pending!==target){state.pending=target;state.since=now}
    if(switched||g.free||quality==='performance'||now-state.since>=110)state.level=target
-   if(!state.level){mesh.geometry=design.at(0);return}
+   if(!state.level){mesh.geometry=design.at(0,quality==='anime'&&px>36&&frustum.intersectsSphere(sphere));return}
    const offset=Math.hypot(centre.x,centre.y)
    const choice={mesh,state,z,focus:offset<sphere.radius,score:z*(state.active?.94:1)}
    choices.push(choice)

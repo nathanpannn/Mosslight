@@ -3,6 +3,7 @@ import {farmDetails,frontGarden,blankFrame} from './farmBuildings.js'
 import {joinery} from './finishes.js'
 import {sunlight} from './clock.js'
 import {project} from './villageArt.js'
+import {models} from './detail.js'
 import {assembly} from './magic.js'
 import {creature} from './wildArt.js'
 import {regions} from './regionList.js'
@@ -106,6 +107,15 @@ export function estateArt(g,grains){
   if(cache.has(n))return cache.get(n).clone()
   const p=new T.Group(),a=assembly(mat,'wood')
   if(n){const m=contact.clone();m.position.set(.14,.081,.13);p.add(m)}
+  if(n===5){
+   const glasshouse=models(4.21,(level,painted)=>{
+    const batch=assembly(mat,'wood',true)
+    farmDetails(p,n,batch,level,painted)
+    batch.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
+    return batch.done()
+   },true)
+   p.add(glasshouse);cache.set(n,p);return p.clone()
+  }
   farmDetails(p,n,a)
   a.as('soil').ball(0x759344,0,.024,0,2.89,.044,2.66)
   const kind=[null,null,'garden','home','home',null,'home','pond','bridge','path',null][n]

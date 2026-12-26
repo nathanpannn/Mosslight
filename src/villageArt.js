@@ -111,6 +111,10 @@ export function project(p,material,level=0){
    a.as('glass').box(amber,paneX,1.56,1.754,.85,1.1,.044)
    // Within the jamb, keep a band of lit glass between silhouettes.
    a.as('matte','shelf').box(0x714431,paneX,1.351,1.781,.81,.046,.009)
+   if(level>=2){
+    for(let i=0;i<3;i++)a.as('matte','rain streak').box(0xdcb78e,paneX+side*(.24+i*.076),.783-.018*i,1.666,.029,.131+.051*i,.018)
+    a.as('stone','footing').box(0x91816a,paneX,.517,1.746,1.068,.122,.187)
+   }
    a.as('matte','sill shade').box(0x543527,paneX,.806,1.681,1.095,.071,.04)
    if(level){
     a.as('cloth','curtain').box(c,paneX+side*.328,1.685,1.792,.164,.817,.012,0,0,-.076*side)
@@ -216,6 +220,12 @@ export function project(p,material,level=0){
    const y=.084+.132*cos(j*.26)
    box(j%2?grain:wood,0,y,j*.346,3,.18,.33)
    a.as('wood','traffic').box(j%2?0xe4aa67:0x9a5637,.046*sin(j),y+.091,j*.346,1.17+.12*cos(j),.007,.315)
+   if(level>=2)for(const end of [-1,1]){
+    const x=end*1.213,z=j*.346+.031*sin(j+end)
+    a.as('wood','fastener stain').cylinder(0x75482c,x,y+.092,z,.067,.008,.063)
+    a.as('brass','deck peg').cylinder(0x996739,x,y+.098,z,.032,.009,.028)
+    if(level===3&&j%3===end)a.as('wood','split').box(0x56382a,end*1.37,y+.092,z,.25,.005,.017,0,.061*end)
+   }
    if(level>=2)for(const edge of [-1,1])a.cylinder(grain,0,y+.069,j*.346+edge*.146,.023,2.98,.023,0,0,PI/2)
   }
   for(let k of [-1,1]){
@@ -225,6 +235,10 @@ export function project(p,material,level=0){
    }
    if(level===3)for(let i=-2;i<=2;i++)a.as('cloth','splice').add(new T.TorusGeometry(.117,.017,5,12),0xecc78a,1.41*k,.802,1.82+i*.03,1,.91,1,0,.047*i)
    a.as('wood','rail').box(c,1.41*k,.8,0,.17,.117,4.456)
+   if(level>=2){
+    a.as('wood','hand wear').box(0xcb915e,1.398*k,.859,0,.098,.012,3.577)
+    for(const z of [-2,2])a.as('brass','foot').cylinder(0x80643c,1.41*k,.266,z,.121,.16,.121)
+   }
    if(r>1)a.as('wood','rail').box(c,1.41*k,.509,0,.104,.098,4.44)
    if(r===3)for(const z of [-2,2])a.as('glaze').ball(cream,1.41*k,1.21,z,.219,.288,.219)
   }
@@ -259,6 +273,12 @@ export function project(p,material,level=0){
   }
   box(grain,0,1,0,3.25,.15,1.29)
   if(r>1)for(let j=-1;j<=1;j++){a.as('glaze','dish').cylinder(cream,j,1.107,0,.257,.086,.257);bud(a.as('matte','fruit'),c,j,1.25,0,.166)}
+  if(r>1&&level>=2){
+   a.as('wood','cup ring').add(new T.TorusGeometry(.116,.007,4,21,5.35),0x785137,.491,1.078,.28,1,1,1,PI/2)
+   a.as('cloth','napkin').box(0x95b19a,-.552,1.088,-.18,.251,.023,.405,0,.24)
+   a.as('glaze','cup').cylinder(0x407d76,-.56,1.181,-.124,.073,.166,.091)
+   a.as('matte','tea').cylinder(0x643a27,-.56,1.268,-.124,.074,.009,.074)
+  }
   if(r===3){cylinder(wood,0,1.77,0,.066,2.79,.066);a.as('cloth','parasol').add(new T.ConeGeometry(2.18,.775,14),c,0,3.21,0,1,1,1)}
  }else{
   for(let j=-2;j<=2;j++)for(let k of [-1,1])a.as('stone','paver').box(new T.Color(j%2?0xd6bc80:0xe6cb96).multiplyScalar(.96+.061*sin(j*36+k)),k*.65,.031,j*1.31,1.25,.076,1.249,0,.028*j)

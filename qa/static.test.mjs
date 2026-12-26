@@ -45,3 +45,23 @@ test('Twelve frames share a print, ignore late loads and retire only unused text
  show(null);show(null)
  assert.equal(freed,2);assert.ok(panels.every(p=>p.map===blank))
 })
+
+import {Group} from 'three'
+import {farmDetails} from '../src/farmBuildings.js'
+import {assembly} from '../src/magic.js'
+
+test('Greenhouse keeps four glass panels and all seedlings have a plant finish',()=>{
+ const p=new Group()
+ for(const [level,painted] of [[0,false],[1,true],[2,true],[2,false],[3,false]]){
+  const batch=assembly(joinery(null),'wood',true)
+  farmDetails(p,5,batch,level,painted)
+  const geo=batch.done().geometry,parts=geo.userData.parts
+  const leaves=parts.filter(x=>x.name==='leaf')
+  assert.equal(leaves.length,42)
+  assert.ok(leaves.every(x=>x.finish==='matte'))
+  assert.equal(parts.filter(x=>x.name==='bed'&&x.finish==='soil').length,2)
+  assert.equal(p.children.length,4)
+  assert.equal(parts.filter(x=>x.name==='hinge').length,level===3?10:0)
+  assert.ok(geo.attributes.position.array.every(Number.isFinite))
+ }
+})

@@ -361,6 +361,14 @@ function crate(a,level,painted){
    piece(trimmed(new T.TorusGeometry(.04,.009,5,12),2),0x69402c,x,y,.688)
    if(level===3)piece(trimmed(new T.BoxGeometry(.039,.008,.003).rotateZ(face+.32),2),0x271d1a,x,y,.699)
   }
+  if(level>=2&&!painted){
+   for(const s of [-1,1])piece(trimmed(new T.BoxGeometry(.066,1.139,.011),4),0x9c592a,s*.385,.629,.688)
+   if(face===0){
+    piece(beam(.213,.073,.019,.61).rotateZ(.105),0x9e5b31,.122,.289,.624)
+    piece(beam(.151,.044,.018,.27).rotateZ(.105),0xf3be76,.123,.292,.638)
+    if(level===3)for(const u of [.068,.18])piece(trimmed(new T.CylinderGeometry(.011,.013,.015,7).rotateX(PI/2),2),0x503721,u,.292,.653)
+   }
+  }
   if(level===3)for(let i=0;i<4;i++)
    piece(trimmed(new T.ConeGeometry(.009,.058,4).rotateZ(i*.18),4),0xeac292,.58+i*.013,1.322,.638)
   for(let i=-2;i<=2;i++)
@@ -382,7 +390,14 @@ function crate(a,level,painted){
   add(trimmed(binding(),3),0xeac47d,side*.385,0,0,1,1,1)
   add(trimmed(new T.IcosahedronGeometry(),3),0xc89253,side*.385,1.19,.701,.05,.037,.039)
  }
- if(painted)parcel(add,level===2)
+ if(painted&&level)parcel(add,level===2)
+ else if(painted){
+  // The green label and bright leaf persist past the woven grip's fine LOD.
+  add(trimmed(new T.BoxGeometry(.164,.237,.016),4),0x31624f,-.367,1.056,.749,1,1,1,0,0,.19)
+  add(trimmed(new T.OctahedronGeometry(),4),0xffedac,-.37,1.045,.762,.034,.073,.012,0,0,.67)
+  const loop=new T.CatmullRomCurve3([new V(-.21,1.216,0),new V(0,1.37,0),new V(.21,1.216,0)])
+  add(trimmed(new T.TubeGeometry(loop,5,.026,3),3),0xe0ac65,0,0,0,1,1,1)
+ }
 }
 
 function fence({add},level,painted){
@@ -495,7 +510,7 @@ export function scenery(scene,t,trees,solids){
  const wood=finish(scene,'wood'),rock=finish(scene,'rock')
  function design(kind,chipped=false){
   const mat=kind==='rock'?rock:kind==='crystal'?mineral:wood
-  return models(kind==='wood'?1.4:2,(level,painted)=>shape(kind,mat,chipped,level,painted),kind!=='crystal')
+  return models(kind==='wood'?1.4:2,(level,painted)=>shape(kind,mat,chipped,level,painted),kind!=='crystal',kind==='wood')
  }
  function place(x,z,kind,sz,rot=0){
   const h=t.height(x,z),r=sz*({crystal:.86,rock:1.01,wood:.79,fence:1.04})[kind]
