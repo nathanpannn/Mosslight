@@ -48,3 +48,44 @@ test('Anime material lists reuse storage and follow in-place changes and disposa
  paint(world,()=>assert.notEqual(mesh.material[0],coat))
  assert.equal(mesh.material,list)
 })
+
+// Byte signatures of the original synchronous maps from 725fd37. Include
+// sampling and colour metadata so a visually different mip chain also fails.
+import {createHash} from 'node:crypto'
+import {noise} from '../src/land.js'
+import {propMaps} from '../src/magic.js'
+import {foliageRows} from '../src/foliage.js'
+import {groundRows,gravelRows} from '../src/relief.js'
+const reference={
+ "wood256": "6b17d1d7551115aa4965c9309ff825ddba88eefa5bdee475652f0f8a3b548c47",
+ "wood512": "cc71c7eb148b5ffc35f7597276e85047d8b7eadb2f652ddc23aef8222c79ad03",
+ "stone256": "a8e694b579b0e12687b1adc706abd9cfd5202c5a91687a3f9f362ad0028debc8",
+ "stone512": "987a1b1ceba2296d3ba948c367a2be2d16d6fe79451e6a190842281e8ec8aa49",
+ "foliage256": "8589c04e1fc2551dcffee539b59f1728da273bd2c6426d68b2caed467286ae9b",
+ "foliage512": "020d04278e789cf342eadd6454968dbb1cfb68ff1dc9d32ff9be76c286893ae1",
+ "ground384": "e27cba7012ad916115103008f6a5d61afad309809375c05e3bf6fe4d40a16d09",
+ "ground512": "758f137c33bdf23b6eee5b92e5f02bccdf52143100f0c648ab650273d90ceab6",
+ "gravel256": "664361a16f20dcbebc7bba12240df18cfcf03267b23e374938a8712678e92b9b",
+ "gravel512": "ee663d5ff253ad4c06a3ac2337471b62bdfeac011ba57cafb4686928b5316e7b"
+}
+test('All terrain, prop and foliage slices can be abandoned and restarted without changing a pixel',()=>{
+ for(const [name,expected] of Object.entries(reference)){
+  const type=name.slice(0,-3),size=+name.slice(-3)
+  const make=()=>type==='ground'?groundRows(noise,size):type==='gravel'?gravelRows(size):type==='foliage'?foliageRows(size):propMaps(type,size)
+  const first=make()
+  let count=0,step
+  while(!(step=first.next()).done)count++
+  assert.ok(count>=10)
+  const maps=value=>type==='gravel'?[value]:Object.values(value)
+  for(const t of new Set(maps(step.value)))t.dispose()
+  const cancelled=make()
+  for(let i=0;i<count/2;i++)cancelled.next()
+  assert.ok(cancelled.return().done)
+  const task=make(),hash=createHash('sha256')
+  while(!(step=task.next()).done){}
+  const textures=maps(step.value)
+  for(const t of textures)hash.update(t.image.data).update(JSON.stringify([t.colorSpace,t.wrapS,t.wrapT,t.generateMipmaps,t.minFilter,t.magFilter,t.channel,t.repeat]))
+  assert.equal(hash.digest('hex'),expected,name)
+  for(const t of new Set(textures))t.dispose()
+ }
+})

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeAttributes,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V,PI,TAU,clamp,mix,rng,noise,ease,beacons,lifts,distance,sites} from './land.js'
 import {registerMaps,models} from './detail.js'
-import {address,paintedRelief} from './relief.js'
+import {address,finishRows,paintedReliefRows} from './relief.js'
 import {haloTexture} from './sky.js'
 
 const colors={berry:[0xd73b43,0x95d957,0x318155],rock:[0x71868b,0xa5b4ae,0x788a72],crystal:[0x2195c6,0x36d2e3,0x91fbff],wood:[0x91582d,0xb3773e,0xdeae68],tree:[0x819d36,0x8ac441,0xb17d3e]}
@@ -84,10 +84,12 @@ export function assembly(material=albedo,defaultFinish,indexed=false){
 
 // Tileable end-to-end grain, and stone whose raised lichen follows the top
 // of each UV sphere. The same relief is used for the close-up bump pass.
-export function propMap(type,side=256){
+export function propMap(type,side){return finishRows(propRows(type,side))}
+function* propRows(type,side=256){
  const timber=type==='wood',pixels=new Uint8ClampedArray(side*side*4)
  const rand=rng(timber?442:1044),cracks=rng(4763),scale=side/256
  for(let j=0,k=0;j<side;j++)for(let i=0;i<side;i++,k+=4){
+  if(!i&&j%3===0)yield
   const u=i/side,v=j/side
   const band=n=>noise(u*n,v*n,n-1)
   const a=band(4),b=band(16),c=band(64),grain=rand()-.5
@@ -138,6 +140,16 @@ export function propMap(type,side=256){
  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
  tex.name=type
  return tex
+}
+
+export function* propMaps(type,n){
+ const map=yield* propRows(type,n)
+ let complete=false
+ try{
+  const relief=yield* paintedReliefRows(map,type==='wood')
+  complete=true
+  return {map,...relief}
+ }finally{if(!complete)map.dispose()}
 }
 
 function finish(scene,type){
@@ -195,10 +207,8 @@ function finish(scene,type){
      }
    `)
  }
- registerMaps(scene,timber?'crate':'stone',n=>{
-  const map=propMap(type,n)
-  return {map,...paintedRelief(map,timber)}
- },maps=>Object.assign(material,maps))
+ const rows=n=>propMaps(type,n)
+ registerMaps(scene,timber?'crate':'stone',n=>finishRows(rows(n)),maps=>Object.assign(material,maps),rows)
  return material
 }
 

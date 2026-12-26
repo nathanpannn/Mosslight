@@ -39,9 +39,11 @@ function* reliefRows(n,height,{name,strength,repeat=1,polish=.3}){
  return {normalMap:tiled(normals,n,name+' · normal',repeat),roughnessMap:params,aoMap:params}
 }
 
-export function groundRelief(noise,n=384){
+export function groundRelief(noise,n){return finishRows(groundRows(noise,n))}
+export function* groundRows(noise,n=384){
  const height=new Float32Array(n*n)
  for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i++){
+  if(!x&&y%4===0)yield
   const u=x/n,v=y/n
   const warp=noise(u*8,v*8,7)-.5
   const shale=noise(u*16+warp*.7,v*16+warp*.6,15)
@@ -51,7 +53,7 @@ export function groundRelief(noise,n=384){
   // Metre-scale undulations, rounded pebbles and the grit between them.
   height[i]=.32*shale+.31*ridge+.43*stones+.14*sand+.13*Math.max(0,1-13*ridge)
  }
- return relief(n,height,{name:'Meadow earth',strength:1.65*n/384,repeat:64,polish:.48})
+ return yield* reliefRows(n,height,{name:'Meadow earth',strength:1.65*n/384,repeat:64,polish:.48})
 }
 export function paintedRelief(map,wood){return finishRows(paintedReliefRows(map,wood))}
 export function* paintedReliefRows(map,wood){
@@ -69,12 +71,14 @@ export function* paintedReliefRows(map,wood){
 export function address(x,y,n){
  return (x%n+n)%n+((y%n+n)%n)*n
 }
-export function gravel(n=256){
+export function gravel(n){return finishRows(gravelRows(n))}
+export function* gravelRows(n=256){
  const bytes=new Uint8Array(4*n*n)
  let state=18423
  const rand=()=>((state=Math.imul(1664525,state)+1013904223|0)>>>0)/4294967296
  for(let i=0;i<bytes.length;i+=4){bytes[i]=128;bytes[i+1]=128}
  for(let j=0;j<680;j++){
+  if(j%16===0)yield
   const cx=rand()*n,cz=rand()*n,a=rand()*6.283,s=Math.sin(a),c=Math.cos(a)
   const r=(1.3+4.3*rand()**3)*n/256,t=r*(.54+.45*rand()),tone=rand()*.63+.35
   for(let z=Math.floor(cz-r-1);z<=cz+r+1;z++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){

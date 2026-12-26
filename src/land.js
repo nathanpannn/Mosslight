@@ -2,7 +2,7 @@ import * as T from 'three'
 import {landscape,villageFloor,villageLane,villageOrigin} from './villageMap.js'
 import {longShadows} from './distance.js'
 import {registerMaps} from './detail.js'
-import {groundRelief,gravel} from './relief.js'
+import {groundRelief,gravel,groundRows,gravelRows} from './relief.js'
 import {reliefNormal} from './finishes.js'
 import {caustics,waterLight} from './waterLight.js'
 export const PI=Math.PI, TAU=2*PI, V=T.Vector3, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),mix=(a,b,t)=>a+(b-a)*t
@@ -185,8 +185,8 @@ export function drawLand(scene,t,tex){
  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals()
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.98})
  const gravelMap={value:null}
- registerMaps(scene,'ground',n=>groundRelief(noise,n),maps=>Object.assign(m,maps))
- registerMaps(scene,'gravel',n=>({map:gravel(n)}),maps=>gravelMap.value=maps.map)
+ registerMaps(scene,'ground',n=>groundRelief(noise,n),maps=>Object.assign(m,maps),n=>groundRows(noise,n))
+ registerMaps(scene,'gravel',n=>({map:gravel(n)}),maps=>gravelMap.value=maps.map,function*(n){return {map:yield* gravelRows(n)}})
  const player=new V(0,0,48)
  const waterUniforms=waterLight(scene)
  m.onBeforeCompile=s=>{

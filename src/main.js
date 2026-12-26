@@ -209,7 +209,7 @@ export function boot(qa=false){
  function draw(){
   renderer.info.reset()
   photos.update()
-  const preparing=updateMaps(scene,g,qa?null:mapsReady)
+  const preparing=updateMaps(scene,g,qa&&!g.testLiveMaps?null:mapsReady)
   if(!!g.preparingMaps!==preparing){
    g.preparingMaps=preparing
    settings.qualityNote()

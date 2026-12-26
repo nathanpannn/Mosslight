@@ -1,5 +1,5 @@
 import {prototypeWindow} from './poolBounds.js'
-import {mapStats} from '../src/detail.js'
+import {mapStats,sideFor} from '../src/detail.js'
 import {renderProfile} from '../src/renderProfile.js'
 
 function summary(values){
@@ -56,6 +56,39 @@ async function passes({renderer,draw,camera,scene},frame){
 export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
  const {g,renderer,draw,simulate,stage,hud,resize,camera}=app
  const opts=new URLSearchParams(location.search)
+ if(opts.has('switch')){
+  g.options.quality='performance';resize(1280,720);stageAt(25,30,1.39,.095,0);hold(30);draw()
+  g.testLiveMaps=true
+  const jobs=report.switches=[],tasks=[]
+  const observer=typeof PerformanceObserver!=='undefined'&&PerformanceObserver.supportedEntryTypes.includes('longtask')?new PerformanceObserver(list=>tasks.push(...list.getEntries())):null
+  observer?.observe({type:'longtask'})
+  try{
+   for(const sequence of [['high'],['performance'],['balanced','ultra','performance','anime']]){
+    await frame()
+    const start=performance.now(),change={sequence}
+    for(const quality of sequence){g.options.quality=quality;resize(1280,720);draw()}
+    check('preparing '+sequence,g.preparingMaps)
+    await frame();change.firstFrame=performance.now()-start
+    if(!jobs.length){
+     const shutter=performance.now()
+     g.photos.enter();g.photos.snap()
+     change.earlyPhoto=!!document.querySelector('.ph-proof img')&&g.preparingMaps
+     change.shutter=performance.now()-shutter
+     check('Indoor-free first shutter during preparation',change.earlyPhoto)
+     g.photos.exit()
+    }
+    while(g.preparingMaps&&performance.now()-start<30000){await frame();draw()}
+    change.settled=performance.now()-start
+    const {sizes}=mapStats(app.scene)
+    change.sizes=sizes
+    await frame();await frame()
+    change.longestTask=observer?Math.max(0,...tasks.filter(t=>t.startTime>=start).map(t=>t.duration)):null
+    check('atomic switch '+sequence,!g.preparingMaps&&Object.keys(sizes).length===9&&Object.entries(sizes).every(([key,n])=>n===sideFor(key,sequence.at(-1))))
+    jobs.push(change)
+   }
+  }finally{observer?.disconnect();delete g.testLiveMaps}
+  return
+ }
  if(opts.has('pairs')||opts.has('bounds'))app.pool.testWindow=prototypeWindow(app)
  app.pool.fullCapture=opts.has('fullPools')
  const n=Math.min(5000,Math.max(12,Math.floor(+opts.get('frames')||1000)))

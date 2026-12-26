@@ -1,6 +1,6 @@
 import {inClearing,villageOrigin} from './villageMap.js'
 import {registerMaps} from './detail.js'
-import {address} from './relief.js'
+import {address,finishRows} from './relief.js'
 import {reliefNormal} from './finishes.js'
 import * as T from 'three';
 
@@ -51,7 +51,8 @@ export {builder as plantGeometry};
 // Small offshoots have holes between the leaves, a midrib and two planes of
 // colour on each blade. Reserve the lower left texel for solid trunk surfaces.
 const sprays=new Map()
-export function leafSprayMap(n=256,cache=sprays){
+export function leafSprayMap(n,cache){return finishRows(sprayRows(n,cache))}
+function* sprayRows(n=256,cache=sprays){
   if(cache.has(n))return cache.get(n)
   const scale=n/256,px=new Uint8Array(n*n*4),r=random(1913);
   function stroke(x,z,dx,dz,width,value,leaf){
@@ -74,6 +75,7 @@ export function leafSprayMap(n=256,cache=sprays){
   }
   stroke(128,0,3,214,3.2,195,false);
   for(let j=0;j<6;j++)for(let sign of [-1,1]){
+    yield
     const x=128+j*.47,y=23+j*29+(sign>0?12:0);
     const extent=(.76+.23*r())*(1-j*.069),dx=(78+r()*26)*sign*extent,dz=23+r()*32;
     stroke(x,y,dx*.72,dz*.72,2,187,false);
@@ -113,7 +115,17 @@ export function leafSpray(batch,x,y,z,a,length,rise,color,bend=0,lean=0){
 
 // A wrapping, hand-dabbed pattern of overlapping leaf pairs. Both texture reads
 // are object-space projections, so the paint follows a toppling canopy.
-export function leafPattern(side=256){
+export function* foliageRows(n){
+  const pattern=yield* patternRows(n)
+  let complete=false
+  try{
+    const spray=yield* sprayRows(n)
+    complete=true
+    return {pattern,spray}
+  }finally{if(!complete)pattern.dispose()}
+}
+export function leafPattern(side){return finishRows(patternRows(side))}
+function* patternRows(side=256){
   const pix=new Uint8Array(side*side),r=random(773121);
   pix.fill(108);
   function dab(x,z,a,w,h,tone){
@@ -127,6 +139,7 @@ export function leafPattern(side=256){
     }
   }
   for(let i=0;i<780;i++){
+    if(i%5===0)yield
     const x=r()*side,z=r()*side,a=r()*TAU;
     const light=53+r()*143,l=(i<320?2:1)*(.76+r()*.55)*side/256;
     for(let j=0;j<5;j++){
@@ -1007,7 +1020,7 @@ export function makeFoliage(scene,terrain){
   const undergrowth=hedges(scene,terrain,m,trees);
   registerMaps(scene,'foliage',n=>({pattern:leafPattern(n),spray:leafSprayMap(n)}),maps=>{
     m.grain.value=maps.pattern;m.green.map=m.greenDepth.map=maps.spray
-  })
+  },foliageRows)
   m.green.defaultAttributeValues={branch:[0,0,0]};
   const update=(dt,time,playerPos,quality)=>{
     m.tier.value=quality==='performance'?0:quality==='balanced'?1:2;
