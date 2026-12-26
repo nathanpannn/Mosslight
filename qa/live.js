@@ -1,3 +1,4 @@
+import {profile} from './profile.js'
 import {castReview} from './cast.js'
 import {reviewAnime} from './animeReview.js'
 import {checkEyes} from './eyes.js'
@@ -72,6 +73,11 @@ async function route(){
   await frame()
  }
  const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ if(location.hash==='#profile'){
+  await profile({app,report,frame,stageAt,hold,check,snap,c})
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#anime'){
   await reviewAnime({app,frame,snap,stageAt,hold,check,report,c,opt,key})
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'

@@ -1,5 +1,31 @@
 # Mosslight review
 
+## Five-preset reference after the event fix
+
+Run `node build.mjs --qa` and `node qa/server.mjs`, then open `http://127.0.0.1:47027/#profile`. The results go in `qa/captures/report.json`. Use `?frames=48#profile` for a smoke test, `?follow=1#profile` for the moving boom and `?isolate=1#profile` for water and pool controls. These switches affect only the QA page. The fixed path uses 260 preparation steps, a 24-frame warmup and the same sinusoidal yaw for the wet and dry bridge. Readback, pictures and pass diagnostics are outside the timing window.
+
+The following reference recorded 1,000 delivered intervals per row at game commit c64582e in headless Chrome 159, WebGL 2, ANGLE D3D11, NVIDIA RTX 4070 Laptop GPU. HUD dimensions were 1280 × 720. Measurements are in milliseconds. The last column counts intervals longer than 33.33 and 50 ms. This is a baseline on one computer. Browser scheduling and other work can affect the tails.
+
+| Preset | Scene | World buffer | p50 | p95 | p99 | Stalls |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| performance | meadow | 858 × 482 | 4.2 | 8.4 | 12.4 | 0 / 0 |
+| performance | bridge | 858 × 482 | 4.2 | 4.3 | 8.4 | 0 / 0 |
+| performance | wet | 858 × 482 | 4.2 | 4.3 | 4.5 | 0 / 0 |
+| balanced | meadow | 1075 × 605 | 4.2 | 8.4 | 8.5 | 0 / 0 |
+| balanced | bridge | 1075 × 605 | 4.2 | 8.4 | 8.5 | 0 / 0 |
+| balanced | wet | 1075 × 605 | 8.3 | 12.5 | 12.6 | 0 / 0 |
+| high | meadow | 1280 × 720 | 4.2 | 8.4 | 8.5 | 0 / 0 |
+| high | bridge | 1280 × 720 | 4.2 | 8.4 | 12.4 | 0 / 0 |
+| high | wet | 1280 × 720 | 8.3 | 12.5 | 12.6 | 0 / 0 |
+| ultra | meadow | 1280 × 720 | 4.2 | 8.4 | 8.5 | 1 / 1 |
+| ultra | bridge | 1280 × 720 | 4.3 | 12.5 | 12.6 | 0 / 0 |
+| ultra | wet | 1280 × 720 | 8.3 | 12.5 | 16.1 | 0 / 0 |
+| anime | meadow | 1280 × 720 | 4.3 | 8.5 | 12.5 | 0 / 0 |
+| anime | bridge | 1280 × 720 | 8.3 | 8.5 | 12.5 | 0 / 0 |
+| anime | wet | 1280 × 720 | 8.3 | 12.5 | 12.6 | 0 / 0 |
+
+The JSON separates CPU submission from delivered intervals. Pass diagnostics are a single draw with timer queries where supported. A null GPU result means unavailable. The main pass includes near shadows, which also have separate nested CPU counters. A cached atlas may need no submission. Do not sum nested costs. Repeat on a real phone and in the Windows app before generalising to those devices.
+
 ## Story character review
 
 Run `node build.mjs --qa` and use the capture server with `#cast` to render the six visitors, young Sophie, Haku’s dragon and winged Howl from four angles. Inspect faces from the side, clothing seams, the back of the hair and the wing roots. Compare with the same poses in the previous build.
