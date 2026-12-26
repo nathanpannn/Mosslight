@@ -81,10 +81,18 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   zoom=factor
   zoomButton.textContent=zoom+'×'
  }
+ let early=null
+ function progress(){
+  if(!early||!book.open)return
+  const btn=book.querySelector('[data-ph=recapture]')
+  if(!btn)return
+  btn.disabled=!!g.preparingMaps
+  btn.textContent=g.preparingMaps?'Textures loading…':'Recapture at full quality'
+ }
  let season=0,target=null,shown=false,choice=null,shot=null,photo=null,displayed='',lastCheck=-1
  function close(){
   if(book.open)book.close()
-  g.panel='';g.keys.clear();shot=null;choice=null;photo=null
+  g.panel='';g.keys.clear();early=null;shot=null;choice=null;photo=null
  }
  function exit(){
   close();magnify(1);hero.root.visible=true;g.free=false;g.photoDepth=0;target=null;finder.hidden=true
@@ -95,7 +103,7 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   if(!book.open)book.showModal()
  }
  function open(page=g.options.season,notice=''){
-  pause();season=page;photo=shot=choice=null
+  pause();early=null;season=page;photo=shot=choice=null
   const cards=chapters[page],active=page===g.options.season,n=album.count
   const prize=prizes.find(p=>p.count>n)
   const count=i=>chapters[i].filter(c=>album.photos[c.id]).length
@@ -144,7 +152,7 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   if(!focusRing.hidden){
    focusRing.style.left=(check.focus.x*100)+'%';focusRing.style.top=(check.focus.y*100)+'%'
   }
-  const detail=hint||((album.photos[card.id]?'Retake':'In frame')+'  ·  Snap when ready')
+  const detail=g.preparingMaps?'Textures loading · You can still take a photo':hint||((album.photos[card.id]?'Retake':'In frame')+'  ·  Snap when ready')
   const key=name+detail+shown
   if(key===displayed)return
   displayed=key
@@ -154,7 +162,7 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   toggle.setAttribute('aria-pressed',String(shown))
   toggle.textContent=shown?'Hide Totoro':'Show Totoro'
  }
- function preview(src,card,fresh=false,hint=''){
+ function preview(src,card,fresh=false,hint='',second=false){
   pause()
   choice=card;photo=src
   book.dataset.season=season
@@ -162,12 +170,13 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   book.innerHTML='<header><div><small>'+seasons[season].toUpperCase()+' &nbsp; / &nbsp; '+(fresh?'NEW PHOTO':'JOURNAL')+'</small><h2>'+label+'</h2></div>'+btn('album','Journal')+
    '</header><div class="ph-proof"><img alt="'+label+'"></div><footer><div><b>'+(hint||(fresh?(original?'Replace your previous photo?':'A new page for your journal'):'Saved in your journal'))+
    '</b><span>'+(fresh?'Download now for full resolution.':'The journal keeps a compact copy.')+'</span></div><div class="ph-row">'+
-   btn('download','Download')+(fresh||season===g.options.season?btn('retake','Retake'):'')+
+   btn('download','Download')+(early?(second?btn('first','View first photo'):btn('recapture','Textures loading…')):'')+(fresh||season===g.options.season?btn('retake','Retake'):'')+
    (fresh&&card?btn('keep',original?'Replace':'Keep photo','ph-primary'):'')+'</div></footer>'
   book.querySelector('img').src=src
+  progress()
   book.querySelector('.ph-primary, [data-ph=download]').focus({preventScroll:true})
  }
- function snap(){
+ function snap(second=false){
   if(g.panel||!g.free)return
   try{
    update(true);draw()
@@ -177,9 +186,13 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
    if(!src.startsWith('data:image/jpeg'))throw Error()
    const ok=card&&!hint
    const small=ok?thumbnail(stage):null
-   preview(src,ok?card:null,true,ok?'':hint)
+   if(!second)early=g.preparingMaps?{src,card:ok?card:null,small,hint:ok?'':hint}:null
+   preview(src,ok?card:null,true,second?'Full quality · Compare with your first photo':early?'Early photo · Keep it or recapture when ready':ok?'':hint,second)
    shot=small
-  }catch{exit();g.message('Camera unavailable. Please try again.')}
+  }catch{
+   if(second&&early){preview(early.src,early.card,true,'Recapture failed · First photo retained');shot=early.small}
+   else{exit();g.message('Camera unavailable. Please try again.')}
+  }
  }
  function handle(action){
   if(action==='album')open(book.open?season:g.options.season)
@@ -188,6 +201,12 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   else if(action==='zoom'){magnify(zoom===4?1:zoom*2);update(true)}
   else if(action==='toggle'){shown=!shown;update(true)}
   else if(action==='snap')snap()
+  else if(action==='recapture'&&early&&!g.preparingMaps){
+   g.panel='';snap(true)
+  }
+  else if(action==='first'&&early){
+   preview(early.src,early.card,true,'First photo · '+(early.hint||'Ready to keep'));shot=early.small
+  }
   else if(action==='download')download(photo,choice?.title||g.title)
   else if(action==='retake')enter(choice||target)
   else if(action==='keep'&&choice&&shot){
@@ -208,5 +227,5 @@ export function photoBook({g,scene,store,stage,draw,life,holiday,magic,party,her
   for(const event of ['mousedown','mouseup','wheel'])el.addEventListener(event,e=>e.stopPropagation())
   el.addEventListener('click',e=>{const action=e.target.closest('button')?.dataset.ph;if(action)handle(action)})
  }
- return g.photos={open,enter,exit,snap,update}
+ return g.photos={open,enter,exit,snap,update,progress}
 }

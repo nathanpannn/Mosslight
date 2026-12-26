@@ -138,3 +138,27 @@ test('The closest visible design under a shifted crop wins a single fine slot',(
   axis.visible=true
  }
 })
+
+test('Opaque scenery redirects scarce fine detail, glass and effects do not',()=>{
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.1,80),pass=detailPass()
+ const g={free:true,options:{quality:'ultra'},renderInfo:{pressure:true}}
+ const base=models(4,level=>{const m=new T.Mesh(new T.BoxGeometry(.16,.16,.16));m.geometry.name=String(level);return m})
+ const hidden=base.clone(),visible=base.clone(),wall=new T.Mesh(new T.BoxGeometry(.18,1,.04))
+ scene.add(hidden,visible,wall)
+ for(const zoom of [1,2,4]){
+  const shift=zoom===1?0:.14
+  cam.setViewOffset(1000,1000,1000*(.5+shift-.5/zoom),500-500/zoom,1000/zoom,1000/zoom)
+  const slope=2*shift*zoom/cam.projectionMatrix.elements[0]
+  hidden.position.set(3*slope,0,-3);visible.position.set(4*slope+.41,0,-4)
+  wall.position.set(1.8*slope,0,-1.8)
+  for(const kind of ['wall','glass','effect','masked','behind','invisible']){
+   wall.visible=kind!=='invisible';wall.material.transparent=kind==='glass'
+   wall.material.depthWrite=kind!=='effect';wall.material.alphaTest=kind==='masked'?.3:0
+   wall.position.z=kind==='behind'?-6:-1.8
+   assert.equal(pass(scene,cam,g).fine,1)
+   assert.equal(visible.geometry.name,kind==='wall'?'3':'2')
+  }
+  wall.visible=true;wall.position.z=-1.8;visible.visible=false
+  assert.equal(pass(scene,cam,g).fine,0);visible.visible=true
+ }
+})

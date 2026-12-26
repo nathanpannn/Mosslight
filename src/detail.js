@@ -124,6 +124,24 @@ export function modelLevel(quality,px,previous=0,illustrated=false){
 }
 export function detailPass(){
  const ray=new Raycaster(),axis={x:0,y:0},hits=[]
+ const blockers=[]
+ function opaque(m){
+  return m?.visible&&m.depthWrite&&m.colorWrite&&!m.transparent&&m.opacity>=1&&!m.alphaTest&&!m.transmission&&!m.wireframe
+ }
+ function obstructed(mesh){
+  if(!mesh.layers.test(ray.layers))return false
+  const mat=mesh.material
+  if(!(Array.isArray(mat)?mat.some(opaque):opaque(mat)))return false
+  const geo=mesh.geometry
+  mesh.updateWorldMatrix(true,false)
+  if(!geo.boundingSphere)geo.computeBoundingSphere()
+  sphere.copy(geo.boundingSphere).applyMatrix4(mesh.matrixWorld)
+  if(!ray.ray.intersectsSphere(sphere)||sphere.distanceToPoint(cameraOrigin)>ray.far)return false
+  hits.length=0
+  ray.intersectObject(mesh,false,hits)
+  return hits.some(h=>!Array.isArray(mat)||opaque(mat[h.face?.materialIndex]))
+ }
+ const cameraOrigin=ray.ray.origin
  const states=new WeakMap(),view=new Matrix4(),frustum=new Frustum(),sphere=new Sphere(),centre=new Vector3()
  return (scene,camera,g,now=performance.now())=>{
   const phone=!!g.renderInfo,pressure=g.renderInfo?.pressure,quality=g.options.quality
@@ -133,6 +151,7 @@ export function detailPass(){
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   frustum.setFromProjectionMatrix(view)
   const throughLens=quality==='ultra'&&(g.free||camera.view?.enabled)
+  blockers.length=0
   let subject=null,best=Infinity
   if(throughLens){
    ray.setFromCamera(axis,camera)
@@ -142,7 +161,10 @@ export function detailPass(){
   const scale=540*camera.projectionMatrix.elements[5]/Math.min(1,camera.aspect)
   scene.traverseVisible(mesh=>{
    const geo=mesh.geometry,design=designs.get(geo)
-   if(!design)return
+   if(!design){
+    if(throughLens&&mesh.isMesh&&!mesh.isInstancedMesh&&!mesh.userData.ignoreFocus)blockers.push(mesh)
+    return
+   }
    let state=states.get(mesh)
    if(state?.design!==design){
     state={design,quality,level:0,pending:0,since:now}
@@ -174,12 +196,19 @@ export function detailPass(){
   })
   choices.sort((a,b)=>a.score-b.score)
   hits.length=0
+  // Stop the ray just before the subject. Opaque scenery should not
+  // consume a fine slot, nor let the covered subject regain it by distance.
+  if(subject){
+   ray.far=best-.001
+   if(blockers.some(obstructed)){subject.covered=true;subject=null}
+  }
+  hits.length=blockers.length=0
   const focus=throughLens?subject:choices.find(o=>o.focus)
   if(focus)choices.unshift(...choices.splice(choices.indexOf(focus),1))
   let fine=0
-  for(const {mesh,state} of choices){
+  for(const {mesh,state,covered} of choices){
    const level=state.level
-   state.active=level===3&&fine<limit
+   state.active=!covered&&level===3&&fine<limit
    if(state.active)fine++
    mesh.geometry=state.design.at(level===3&&!state.active?2:level,quality==='anime')
   }

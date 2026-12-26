@@ -75,10 +75,19 @@ export async function profile({app,report,frame,stageAt,hold,check,snap,c}){
      change.earlyPhoto=!!document.querySelector('.ph-proof img')&&g.preparingMaps
      change.shutter=performance.now()-shutter
      check('Indoor-free first shutter during preparation',change.earlyPhoto)
-     g.photos.exit()
+     check('Loading cue protects recapture',document.querySelector('[data-ph=recapture]')?.disabled)
     }
     while(g.preparingMaps&&performance.now()-start<30000){await frame();draw()}
     change.settled=performance.now()-start
+    if(!jobs.length){
+     const image=()=>document.querySelector('.ph-proof img')?.src
+     const first=image()
+     document.querySelector('[data-ph=recapture]')?.click()
+     check('Full quality recapture available',image()&&document.querySelector('[data-ph=first]'))
+     document.querySelector('[data-ph=first]')?.click()
+     check('First photo survives comparison',image()===first)
+     g.photos.exit()
+    }
     const {sizes}=mapStats(app.scene)
     change.sizes=sizes
     await frame();await frame()

@@ -212,6 +212,7 @@ export function boot(qa=false){
   const preparing=updateMaps(scene,g,qa&&!g.testLiveMaps?null:mapsReady)
   if(!!g.preparingMaps!==preparing){
    g.preparingMaps=preparing
+   photos.progress()
    settings.qualityNote()
   }
   const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
