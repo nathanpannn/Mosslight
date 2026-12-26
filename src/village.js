@@ -92,7 +92,7 @@ export function makeVillage(g){
    if(Math.abs(x-lots[index].x)>1.31||index!==24&&!s.plots[index])return true
   }
   if(Math.hypot(x,z+9)<1.85)return true
-  for(const e of town.extras)if(e.blocked?.(x,z))return true
+  for(const e of town.extras)if(e.blocksVillage?.(x,z))return true
   for(const [i,p]of s.plots.entries()){
    if(!p)continue
    const a=Math.abs(x-lots[i].x),b=Math.abs(z-lots[i].z)

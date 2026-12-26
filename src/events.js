@@ -64,7 +64,7 @@ export const events={key:'events',fresh,valid,create(t,s){
   if(op==='go'&&target()&&visit(target()))return
   if(op==='act')finish()
   const [name,,, ,action,loot]=cycle[s.index],done=s.stage===3
-  const hint=s.index===1?'Two '+offer()+' for two coins. Next visit · '+offer(1)+'.':s.index===7?'The stag visits in every season. In winter the aurora calls pale wildlife across the valley.':s.index===5?'The rain will ripen all your planted berries.':'Follow the lights. Each stop gives you one '+loot+'.'
+  const hint=s.index===6?'Light three lanterns on the trail. Village residents carry lanterns and gather by the Heart Tree on their next walk.':s.index===1?'Two '+offer()+' for two coins. Next visit · '+offer(1)+'.':s.index===7?'The stag visits in every season. In winter the aurora calls pale wildlife across the valley.':s.index===5?'The rain will ripen all your planted berries.':'Follow the lights. Each stop gives you one '+loot+'.'
   return card(name,done?'Complete. You can call the next event early.':hint+' Next · '+cycle[(s.index+1)%8][0]+' in '+(t.guardian.grace('event')||Math.ceil(150-t.s.wildlife.time%150))+'s.',
    row(done?primary('next','Next event'):outside()&&!v.zone?primary('act',action):button('guardian:pin:event','Walk')+primary('go','Find event')))+
    (s.index===1?card('Merchant stamp card',s.trades+' trades · '+(g.wardrobe?.owned.includes('topper')?'Tiny tycoon hat owned.':'Three trades earn the Tiny tycoon hat.')+' Next offer · two '+offer(1)+'.'):'')+

@@ -373,6 +373,16 @@ export function villageWorld(g,halo,grains){
   for(let k=0;k<5;k++)petals(welcome,sign*(.92+k*.19),1.94,.97+.06*cos(k),k%2?0xffae49:0xf15463,.12)
  }
  const porch=welcome.done()
+ const pole=assembly()
+ pole.cylinder(0x663620,0,.09,0,.026,.69,.026)
+ pole.box(0x69331c,0,.42,.175,.055,.06,.41)
+ pole.cylinder(0x48242d,0,.32,.34,.014,.21,.014)
+ pole.ball(0xff9c39,0,0,.34,.174,.238,.174)
+ for(const y of [-.198,.198])pole.cylinder(0x602f32,0,y,.34,.136,.045,.136)
+ pole.cylinder(0xac3525,0,-.285,.34,.017,.14,.04)
+ const lamp=pole.done()
+ const paper=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffda77}))
+ paper.position.z=.34;paper.scale.set(.179,.21,.179);lamp.add(paper)
  // The roof, tree and upper balcony share one wood material with the scenery.
  // Substitute a see-through material on just the obstructing meshes.
  const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
@@ -400,11 +410,16 @@ export function villageWorld(g,halo,grains){
   t.residents=[]
   for(const [i,p]of s.plots.entries())if(p&&p.guest>=0){
    const id=p.guest
-   if(!guests.has(id))guests.set(id,add(figure(id)))
+   if(!guests.has(id)){
+    const body=add(figure(id)),light=lamp.clone()
+    light.position.set(id===4?.66:.47,.76,.06)
+    light.name='parade';light.visible=false
+    body.add(light);guests.set(id,body)
+   }
    const o=guests.get(id);o.visible=true
    if(!lightsByDoor.has(id))lightsByDoor.set(id,add(porch.clone()))
    lightsByDoor.get(id).position.set(lots[i].x,0,lots[i].z)
-   t.residents.push({i,id,root:o,position:o.position})
+   t.residents.push({i,id,root:o,light:o.getObjectByName('parade'),position:o.position})
   }
  }
  let version=-1
@@ -431,10 +446,15 @@ export function villageWorld(g,halo,grains){
    o.material=tall&&covers(l.x,l.z,3.06,s.plots[i].trim?.[0]==='3'?6.1:4.95)?veil:solid
   }
   for(const r of t.residents){
-   const trip=t.neighbours.at(r.id),fade=t.social.atHome(r.id)
+   const trip=t.neighbours.at(r.id),here=!t.social.away(r.id)
+   const old=r.root.userData.arrival??Number(here)
+   const fade=here?Math.min(1,old+dt*2):Math.max(0,old-dt*2.5)
+   r.root.userData.arrival=fade
+   r.light.visible=trip.lantern||s.events.index===6
+   r.light.rotation.x=.14*sin(n*(trip.moving?6:2)+r.id)
    r.root.visible=fade>0
    r.root.scale.setScalar(Math.max(.01,fade))
-   r.position.set(trip.x,.037+(trip.moving?.076:.013)*Math.abs(sin(n*(trip.moving?7:2)+r.id)),trip.z)
+   r.position.set(trip.x,.037+(1-fade)*.55+(trip.moving?.076:.013)*Math.abs(sin(n*(trip.moving?7:2)+r.id)),trip.z)
    const facing=trip.moving?trip.yaw:distance(r.position,v.pos)<3?Math.atan2(v.pos.x-trip.x,v.pos.z-trip.z):cos(n*.45+r.id)*.63
    const gap=facing-r.root.rotation.y
    r.root.rotation.y+=Math.atan2(sin(gap),cos(gap))*(1-Math.exp(-dt*9))

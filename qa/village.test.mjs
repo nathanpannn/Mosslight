@@ -21,6 +21,43 @@ test('Residents visit built projects across the ford and return on clear lanes',
  assert.ok(crossed);assert.equal(neighbours.at(0).label,'Cottage A1')
  assert.equal(s.clock,120)
 })
+test('The personal cabin and farm buildings cannot block the village or its ford',()=>{
+ const {s,estate,blocked}=start()
+ assert.ok(estate.blocked(0,-12)&&!blocked(0,-12))
+ assert.ok(blocked(-2.6,-1)&&blocked(2.5,-1))
+ const before=[]
+ for(let x=-25;x<=25;x++)for(let z=-18;z<=18;z++)before.push(blocked(x,z))
+ s.estate.plots.fill(4)
+ assert.ok(estate.blocked(3.5,7))
+ let i=0
+ for(let x=-25;x<=25;x++)for(let z=-18;z<=18;z++)assert.equal(blocked(x,z),before[i++])
+})
+test('Parade trips use clear lanes to the Heart Tree and never retarget a walker mid-trip',()=>{
+ const {v,s,g,build,change,blocked,neighbours}=start()
+ g.farm.wood=99
+ for(const [id,h]of [0,5,28,34,1,20].entries()){
+  v.steps[id]=stories[id].length
+  assert.ok(build(h,'home')&&change(h,'invite',id))
+ }
+ assert.ok(build(12,'garden'))
+ s.clock=30
+ const walker=neighbours.at(0)
+ s.events.index=6
+ assert.deepEqual(neighbours.at(0),walker)
+ s.clock=120
+ for(let i=0;i<6;i++)assert.ok(neighbours.at(i).lantern)
+ for(let k=0;k<240;k++){
+  s.clock=120+k/2
+  if(k===75)s.events.index=7
+  for(let i=0;i<6;i++){
+   const p=neighbours.at(i)
+   assert.ok(!blocked(p.x,p.z))
+   if(k===106)assert.equal(p.label,'Heart Tree')
+  }
+ }
+ s.clock=240
+ assert.equal(neighbours.at(0).lantern,false)
+})
 test('An outing removes the village interaction until the resident gets home',()=>{
  const {v,build,change,neighbours,s,social,g}=start()
  v.state.steps[0]=stories[0].length

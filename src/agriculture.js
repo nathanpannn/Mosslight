@@ -153,7 +153,7 @@ export const agriculture={
   return {plant,pick,tick,trade,deliver,cook,active,consume,crop,reel,castAt:now=>{cast=now},menu,
    points:()=>Math.min(12,f.yields+f.meals+f.caught.filter(Boolean).length)+Math.min(10,Math.floor(f.orders/2)),
    targets:()=>[{key:'farm',name:'Kitchen garden',x:2.5,z:-1,r:3},{key:'market',name:'Market',x:-2.6,z:-1,r:2.8},{key:'fish',name:'Fish the brook',x:0,z:6.3}],
-   blocked:(x,z)=>Math.abs(x+2.6)<1.46&&Math.abs(z+1)<1.23||Math.abs(x-2.5)<1.06&&Math.abs(z+1)<3.45}
+   blocksVillage:(x,z)=>Math.abs(x+2.6)<1.46&&Math.abs(z+1)<1.23||Math.abs(x-2.5)<1.06&&Math.abs(z+1)<3.45}
  }
 }
 function farmScene({t,add}){
