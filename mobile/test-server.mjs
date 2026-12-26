@@ -104,6 +104,8 @@ async function exercise(){
   }
   const low=await preset('performance'),balanced=await preset('balanced'),high=await preset('high')
   assert(low<balanced&&balanced<high,'Fixed preset resolutions')
+  const anime=await preset('anime')
+  assert(anime===high&&$('#note-quality').textContent.includes('Painted'),'Anime opens at phone High resolution')
   const ultra=await preset('ultra')
   assert(ultra>low&&$('#note-quality').textContent.includes('Adaptive resolution'),'Ultra resolution')
   assert($('#note-quality').textContent.includes(ultra+' × '+$('#world').height),'Adaptive resolution readout')

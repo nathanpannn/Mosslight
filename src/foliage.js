@@ -140,7 +140,7 @@ export function leafPattern(side=256){
   tex.needsUpdate=true;
   return tex;
 }
-function materials(autumn,calendar={value:1}){
+function materials(autumn,calendar={value:1},illustration={value:0}){
   const time={value:0},foot={value:new T.Vector2()},tracks={value:new T.Vector4()};
   const grain={value:null},tier={value:0},target={value:new T.Vector3()},viewDepth={value:8};
   const beds=Array.from({length:14},()=>new T.Vector2(500,500))
@@ -149,8 +149,8 @@ function materials(autumn,calendar={value:1}){
     mat.customProgramCacheKey=()=> 'meadow-4-'+grass+'-'+shadow+'-'+blooms;
     mat.onBeforeCompile=s=>{
       s.uniforms.autumn=autumn;
-      s.uniforms.calendar=calendar;
-      s.vertexShader='uniform float calendar;\n'+s.vertexShader
+      s.uniforms.calendar=calendar;s.uniforms.illustration=illustration;
+      s.vertexShader='uniform float calendar,illustration;\n'+s.vertexShader
       s.uniforms.beds={value:beds}
       s.vertexShader='uniform vec2 beds[14];\n'+s.vertexShader
       s.vertexShader='uniform float autumn;\n'+s.vertexShader
@@ -183,6 +183,14 @@ function materials(autumn,calendar={value:1}){
       float windWave = sin(wpos.x*0.62 + wpos.z*0.39 - windClock*1.61);
       float windTip = sin(wpos.x*1.79 - wpos.z*0.91 - windClock*3.36);
       vec3 drift = vec3(0.081*windWave+0.021*windTip,0.003*windTip,0.032*windTip);
+      if(illustration>.5 && dot(offset,offset)<2116.){
+        // Shared wave fronts, with tree crowns and flowers catching different
+        // eddies. The same displacement is applied to their shadow casters.
+        float calm=1.-smoothstep(20.,46.,length(offset));
+        float breeze=sin(dot(wpos.xz,vec2(.19,.11))-.92*windClock+.46*windTip);
+        float flutter=sin(wpos.y*3.8+windClock*4.3+windWave+windTip);
+        drift+=calm*vec3(.071*breeze+.017*flutter,.015*flutter,.038*breeze);
+      }
       ${grass?`
       float press=1.0-smoothstep(0.34,1.19,length(offset));
       drift.xz += offset*(press*0.48);
@@ -988,7 +996,7 @@ function meadowTiles(scene,t,m) {
 }
 
 export function makeFoliage(scene,terrain){
-  const m=materials(scene.userData.autumn||{value:0},scene.userData.calendar),trees=orchard(scene,terrain.original||terrain,m),cover=meadowTiles(scene,terrain,m);
+  const m=materials(scene.userData.autumn||{value:0},scene.userData.calendar,scene.userData.illustration),trees=orchard(scene,terrain.original||terrain,m),cover=meadowTiles(scene,terrain,m);
   const undergrowth=hedges(scene,terrain,m,trees);
   registerMaps(scene,'foliage',n=>({pattern:leafPattern(n),spray:leafSprayMap(n)}),maps=>{
     m.grain.value=maps.pattern;m.green.map=m.greenDepth.map=maps.spray

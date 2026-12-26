@@ -2,6 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makePacer,renderSize,pickDefault,detail,qualityLabel} from './quality.js'
 
+test('Anime begins at High resolution and accepts adaptive render scales',()=>{
+ const size=(mode,scale)=>renderSize(844,390,3,mode,scale)
+ assert.deepEqual(size('anime'),size('high'))
+ assert.deepEqual(size('anime',.56),size('high').map(n=>Math.round(n*.56)))
+ assert.deepEqual(size('high',.56),size('high'))
+ assert.match(qualityLabel({options:{quality:'anime'}},false),/without HDR/)
+})
+
 function trace(initial=1){
  const p=makePacer(initial)
  let t=0

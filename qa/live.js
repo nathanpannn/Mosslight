@@ -1,3 +1,4 @@
+import {reviewAnime} from './animeReview.js'
 import {checkEyes} from './eyes.js'
 import {mapStats} from '../src/detail.js'
 import {shopRoute} from './shopRoute.js'
@@ -69,6 +70,11 @@ async function route(){
   await frame()
  }
  const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ if(location.hash==='#anime'){
+  await reviewAnime({app,frame,snap,stageAt,hold,check,report,c,opt,key})
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  // node build.mjs --qa, then node qa/server.mjs. Open /#visual for
  // repeatable landscape captures and a short, synchronized preset benchmark.
  if(location.hash==='#visual'){

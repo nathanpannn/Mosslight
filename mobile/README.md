@@ -41,11 +41,17 @@ When a new version goes live, reload the same game link in your usual browser. P
 
 The photo journal travels with your save. Visit Orchard House in all four seasons and photograph the wildlife, landmarks and friends on the other pages. Winter brings a decorated fir to the west of Sunbell Meadow and lights to the house. Try dusk in Adventure settings.
 
+## Anime graphics
+
+Open the gear and choose **Graphics → Anime**. The valley uses painted skies, animated foliage, watercolour ripples and soft cel shading. The setting stays selected when you return. Switch to another preset at any time.
+
+Anime adjusts its resolution to keep movement responsive. If the device stays busy, distant vegetation thins and the water uses sky colours in place of live reflections. Devices without HDR still get the painted materials, clouds, water and character lighting.
+
 ## Ultra graphics
 
 Open the gear and choose **Graphics → Ultra**. The label shows the current 3D resolution. Ultra restores the desktop coat, dense grass and tree canopies, longer shadows, and higher resolution lake and puddle reflections. HDR lighting and reflections depend on browser support. The phone uses a lighter edge smoothing filter than the desktop renderer.
 
-Ultra adjusts the 3D resolution as you play. It reduces the pixel count when frames slow down and increases it after sustained smooth play. Under sustained load it also reduces distant foliage, shadow work and reflection detail. Text and touch controls stay sharp. The other three presets keep a fixed resolution. Select Performance to reduce battery use.
+Ultra adjusts the 3D resolution as you play. It reduces the pixel count when frames slow down and increases it after sustained smooth play. Under sustained load it also reduces distant foliage, shadow work and reflection detail. Text and touch controls stay sharp. High, Balanced and Performance keep a fixed resolution. Select Performance to reduce battery use.
 
 The game remembers your choice. On a fresh save, it starts in Ultra if HDR render targets and 4096-pixel textures are available and the browser reports at least 4 GB of memory or no memory estimate. Other devices start in Performance. Local progress belongs to this browser and site. The standalone file, website, and desktop editions may have separate saves.
 

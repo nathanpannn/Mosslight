@@ -3,7 +3,7 @@ export function renderSize(w,h,dpr,quality,scale=1){
  const ultra=quality==='ultra'
  const limit=ultra?2310:1632, area=ultra?2500000:1550000
  const ratio=Math.min(dpr||1,ultra?3:2,limit/Math.max(w,h),Math.sqrt(area/(w*h)))
- const f=ultra?scale:quality==='performance'?.67:quality==='balanced'?.84:1
+ const f=ultra||quality==='anime'?scale:quality==='performance'?.67:quality==='balanced'?.84:1
  return [w,h].map(side=>Math.max(1,Math.round(side*ratio*f)))
 }
 
@@ -87,6 +87,7 @@ export function qualityLabel(g,hdr){
   const size=r?.quality===mode?' · '+r.width+' × '+r.height:''
   return (hdr?'PC detail':'Enhanced detail without HDR')+' · Adaptive resolution'+size
  }
+ if(mode==='anime')return hdr?'Painted skies and soft shading · Adaptive resolution':'Painted colours and soft shading without HDR.'
  if(mode==='performance')return 'Lower resolution for smoother play on phones.'
  return (mode==='high'?'Full phone resolution':'84% resolution')+(hdr?' with cinematic lighting.':'.')
 }
@@ -119,7 +120,7 @@ export function attachQuality(renderer,g,sky,insideKey,distant){
   const [w,h]=renderSize(worldW,worldH,lastDpr,mode,pacing.scale)
   const canvas=renderer.domElement
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
-  g.renderInfo={quality:mode,width:w,height:h,scale:pacing.scale,pressure:detail.pressure}
+  g.renderInfo={quality:mode,width:w,height:h,scale:pacing.scale,pressure:mode==='anime'?pacing.pressure:detail.pressure}
  }
  function resize(w,h){
   worldW=w;worldH=h;lastDpr=devicePixelRatio||1
@@ -132,7 +133,7 @@ export function attachQuality(renderer,g,sky,insideKey,distant){
   apply()
  }
  function frame(now){
-  if(mode!=='ultra')return
+  if(mode!=='ultra'&&mode!=='anime')return
   const area=g.valley?.zone||g.valley?.flight||(g.inside?'house':'valley')
   if(lastArea!==area){lastArea=area;pacing.pause()}
   if(pacing.sample(now,!g.panel&&!document.hidden))apply()

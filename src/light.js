@@ -15,12 +15,12 @@ export function makeLens(renderer,camera,sky,noise){
   worldFromView:{value:camera.matrixWorld},unproject:{value:camera.projectionMatrixInverse},
   fromSun:{value:key.shadow.matrix},shadeField:{value:null},grain:{value:noise},
   solarDir:{value:solar},lightTint:{value:key.color},cloud:{value:0},phase:{value:0},mist:{value:0},
-  harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1},bounce:{value:0},seasonGrade:{value:new T.Vector3()}
+  illustration:{value:0},harvest:{value:0},portrait:{value:0},subject:{value:8},dusk:{value:0},outside:{value:1},bounce:{value:0},seasonGrade:{value:new T.Vector3()}
  })
  const common=`uniform mat4 worldFromView,unproject,fromSun;
  uniform sampler2D shadeField,grain;
  uniform vec3 solarDir,lightTint,seasonGrade;
- uniform float cloud,phase,mist,portrait,subject,harvest,dusk,outside,bounce;
+ uniform float cloud,phase,mist,portrait,subject,harvest,dusk,outside,bounce,illustration;
  varying vec2 uv0; uniform vec2 pixel,planes;uniform vec3 sun; uniform sampler2D frame,glow,depth;
  float zAt(vec2 p){float z=texture2D(depth,p).r;return planes.x*planes.y/(planes.y+z*(planes.x-planes.y));}
  vec3 sampleLight(vec2 p){
@@ -74,6 +74,19 @@ export function makeLens(renderer,camera,sky,noise){
  void main(){
   vec3 c=texture2D(frame,uv0).rgb;
   float z=zAt(uv0),ao=0.;
+  // Cluster similar pigments along the softer axis. Keep fine dark marks
+  // intact, with no extra render target, motion history or random jitter.
+  if(illustration>.5&&z<180.){
+   vec2 brush=pixel*clamp(.0016/pixel.y,.8,2.25);
+   vec2 x=vec2(brush.x,.27*brush.y),y=vec2(-.27*brush.x,brush.y);
+   vec3 a=texture2D(frame,uv0+x).rgb,b=texture2D(frame,uv0-x).rgb;
+   vec3 e=texture2D(frame,uv0+y).rgb,f=texture2D(frame,uv0-y).rgb;
+   float vx=dot(a-c,a-c)+dot(b-c,b-c),vy=dot(e-c,e-c)+dot(f-c,f-c);
+   float width=.04+.29*dot(c,c);
+   float axis=smoothstep(-.1,.1,(vx-vy)/width);
+   float weight=1.-smoothstep(.09,1.4,min(vx,vy)/width);
+   c=mix(c,mix(a+b,e+f,axis)*.5,.58*weight);
+  }
   if(z<69.){
     vec2 scale=vec2(pixel.x/pixel.y,1.)*.5/max(.01,unproject[1][1])/max(1.7,z);
     // Decorrelate neighbouring kernels without a time seed. Fixed screen
@@ -108,7 +121,7 @@ export function makeLens(renderer,camera,sky,noise){
      }
      a=mat2(.36236,.93204,-.93204,.36236)*a;
     }
-    c*=mix(vec3(1.),vec3(.47,.53,.62),min(1.,ao*.238)*(1.-smoothstep(25.,69.,z)));
+    c*=mix(vec3(1.),vec3(.47,.53,.62),min(1.,ao*(.238-.066*illustration))*(1.-smoothstep(25.,69.,z)));
     float shade=1.-smoothstep(.06,.64,dot(c,vec3(.2126,.7152,.0722)));
     c+=bounce*nearby/max(3.,weightSum)*sqrt(max(c,vec3(0.)))*(.17+.25*min(ao,1.))*shade*(1.-smoothstep(17.,32.,z));
   }
@@ -137,11 +150,11 @@ export function makeLens(renderer,camera,sky,noise){
     }
     c=sum/total;
   }
-  c+=light*(.0037+.0018*dusk);
+  c+=light*(.0037+.0018*dusk)*(1.-.38*illustration);
   float travel=smoothstep(2.,26.,z);
   vec3 mistTint=mix(lightTint,vec3(.46,.68,.86),cloud*.57*outside);
   float scatterAmount=1.-exp(-shaft*mix(.31,1.16,travel));
-  c=mix(c,mistTint*1.28,scatterAmount*.78);
+  c=mix(c,mistTint*1.28,scatterAmount*(.78-.25*illustration));
   c+=mistTint*shaft*travel*.18;
   // The sun only scatters light into the lens when unobstructed in the depth buffer.
   if(sun.z<1.&&sun.z>0.&&all(lessThan(abs(sun.xy),vec2(1.)))){
@@ -152,7 +165,7 @@ export function makeLens(renderer,camera,sky,noise){
       float phi=float(i)*.785398;
       vis+=smoothstep(360.,500.,zAt(.5+direction+.013*vec2(cos(phi),sin(phi))/ratio));
     }
-    vis*=.125*(1.-cloud)*(1.-smoothstep(.80,1.,max(abs(sun.x),abs(sun.y))));
+    vis*=.125*(1.-.69*illustration)*(1.-cloud)*(1.-smoothstep(.80,1.,max(abs(sun.x),abs(sun.y))));
     vec2 delta=(uv0-.5-direction)*ratio;
     float radius=length(delta);
     c+=vis*vec3(1.,.65,.33)*.14*exp(-radius*5.);
@@ -177,6 +190,11 @@ export function makeLens(renderer,camera,sky,noise){
     float underCloud=smoothstep(.43,.67,drift)*smoothstep(19.,46.,z)*(1.-smoothstep(77.,154.,z));
     float sunny=daylight*(1.-cloud)*(1.-dusk);
     c*=1.-vec3(.126,.082,.035)*underCloud*sunny;
+    if(illustration>.5){
+     float relief=smoothstep(33.,79.,z)*(1.-smoothstep(152.,242.,z))*sunny;
+     vec3 blue=vec3(.34,.48,.56);
+     c=max(vec3(.006),mix(c,blue+(c-blue)*1.28,relief));
+    }
     c*=1.+harvest*.028*smoothstep(19.,38.,z);
     c+=vec3(.002,.009,.018)*harvest*smoothstep(19.,38.,z)*(1.-smoothstep(.0,.34,c.g));
   }
@@ -197,7 +215,7 @@ export function makeLens(renderer,camera,sky,noise){
      veil+=(1.-smoothstep(4.,25.,a))*bank*smoothstep(97.,156.,length(p.xz));
     }
     float f=(1.-exp(-interval*.032*veil))*smoothstep(14.,46.,eye.y);
-    c=mix(c,lightTint*vec3(.82,.95,1.25)*(.42+.74*mist),f*.87);
+    c=mix(c,lightTint*vec3(.82,.95,1.25)*(.42+.74*mist),f*(.87-.18*illustration));
   }
   vec2 d=uv0-.5;
   c*=1.018-.65*dot(d,d);
@@ -220,6 +238,27 @@ export function makeLens(renderer,camera,sky,noise){
   float fair=leaf*outside*(1.-dusk)*(1.-cloud)*(1.-seasonGrade.y);
   gl_FragColor.rgb*=1.+fair*mix(vec3(-.084,.014,.158),vec3(.067,.013,-.026),smoothstep(.1,.55,lum));
   gl_FragColor.rgb+=vec3(.001,.004,.009)*(1.-lum);
+  if(illustration>.5){
+   // Mute the vignette and preserve a touch of blue in the darkest washes.
+   vec3 paper=gl_FragColor.rgb;
+   paper=mix(vec3(lum),paper,1.023);
+   // A continuous shoulder around each wash, with no hard colour steps.
+   float tone=.32*smoothstep(.085,.27,lum)+.34*smoothstep(.31,.58,lum)
+             +.34*smoothstep(.65,.96,lum);
+   paper*=1.+.31*(tone-lum)/max(.22,lum);
+   paper+=vec3(.018,.026,.036)*(1.-smoothstep(.05,.58,lum))*(1.-.59*dusk);
+   paper*=1.+.19*dot(d,d);
+   // A single hairline on the near side of silhouettes, derived from the
+   // existing depth attachment. Avoid isolated grass tips and distant detail.
+   if(z<22.){
+    vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
+    vec4 gaps=vec4(zAt(uv0+dx),zAt(uv0-dx),zAt(uv0+dy),zAt(uv0-dy))-z;
+    vec4 strokes=smoothstep(vec4(.085),vec4(.28),gaps/max(1.,z));
+    float line=smoothstep(.43,2.15,dot(strokes,vec4(1.)))*(1.-smoothstep(10.,22.,z));
+    paper=mix(paper,vec3(.039,.044,.063),.39*line*(1.-portrait));
+   }
+   gl_FragColor.rgb=clamp(paper,0.,1.);
+  }
   #include <colorspace_fragment>
  }`)
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),collect);quad.frustumCulled=false;scene.add(quad)
@@ -228,7 +267,7 @@ export function makeLens(renderer,camera,sky,noise){
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
   u.cloud.value=g.inside?1:g.cloud
   const profile=renderProfile(g)
-  u.bounce.value=profile.bounce
+  u.bounce.value=profile.bounce;u.illustration.value=Number(g.options.quality==='anime')
   const {day,dusk,night,autumn,winter,spring}=g.lightPhase
   u.outside.value=g.inside?0:1;u.dusk.value=night+.65*dusk
   u.seasonGrade.value.set(autumn,winter,spring).multiplyScalar(u.outside.value)

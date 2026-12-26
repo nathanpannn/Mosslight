@@ -7,11 +7,11 @@ export function seasonalAir(scene){
  const r=rng(98221),max=5100
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(Float32Array.from({length:3*max},()=>r()),3))
- const u={calendar:scene.userData.calendar,clock:{value:0},drift:{value:0},viewport:{value:720},light:{value:new T.Color()}}
+ const u={illustration:scene.userData.illustration||{value:0},calendar:scene.userData.calendar,clock:{value:0},drift:{value:0},viewport:{value:720},light:{value:new T.Color()}}
  const dust=new T.Points(geo,new T.ShaderMaterial({
   uniforms:u,transparent:true,depthWrite:false,
   vertexShader:`
-   uniform float calendar,clock,drift,viewport;
+   uniform float calendar,clock,drift,viewport,illustration;
    uniform vec3 light;
    varying vec4 pigment;
    varying vec2 spin;
@@ -21,6 +21,7 @@ export function seasonalAir(scene){
     float sway=clock*(.73+position.y*.23)+j;
     float drop=winter?1.47+.61*position.x:spring?.58+.31*position.y:-.14;
     vec3 shift=vec3(drift+.8*sin(sway),-drop*clock+.21*cos(1.3*sway),clock*.28+.49*sin(sway*.89));
+    shift+=illustration*vec3(.55*sin(.92*clock+j),.19*sin(sway*1.64),.21*cos(sway*.61));
     vec3 span=vec3(46.,24.,46.);
     vec3 delta=mod(position*span+shift-cameraPosition+span*.5,span)-span*.5;
     float d=length(delta);

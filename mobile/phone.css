@@ -135,9 +135,11 @@ html,body{height:100%;width:100%;margin:0;overflow:hidden;overscroll-behavior:no
  #settings p{display:none}
  #settings h2{font-size:21px}
 }
-#settings [data-key=quality] .pills{display:grid;grid-template-columns:1.55fr 1.25fr 1fr 1fr}
-#settings [data-key=quality] .pills span{padding:7px 6px;min-height:42px;font-size:13px}
+#settings [data-key=quality] .pills{display:grid;grid-template-columns:1.59fr 1.27fr .8fr .8fr 1fr}
+#settings [data-key=quality] .pills span{padding:7px 2px;min-height:42px;font-size:12px}
 #settings #note-quality{display:block;font-variant-numeric:tabular-nums}
-@media(max-width:365px),(max-height:540px) and (max-width:670px){
- #settings [data-key=quality] .pills{grid-template-columns:repeat(2,1fr)}
+@media(max-width:560px),(max-height:540px) and (max-width:860px){
+ #settings [data-key=quality] .pills{grid-template-columns:repeat(6,1fr)}
+ #settings [data-key=quality] .pills label{grid-column:span 2}
+ #settings [data-key=quality] .pills label:nth-child(-n+2){grid-column:span 3}
 }

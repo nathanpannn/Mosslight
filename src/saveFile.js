@@ -51,7 +51,7 @@ function validate(file){
  requireValid(obj(v.bag)&&Object.keys(resources).every(k=>count(v.bag[k],999999))&&['roam','hidden','follow'].includes(v.company))
  requireValid(flags(v,'festival','hat','sash','gold','light')&&count(v.active,6,-1)&&count(v.outfit,3)&&count(v.decor,3)&&count(v.choice,2))
  requireValid(count(v.festivalCount,999999)&&count(v.mint,8640000000000000)&&number(v.income,90))
- requireValid(obj(o)&&['performance','balanced','high','ultra'].includes(o.quality)&&count(o.season,3)&&count(o.weather,2))
+ requireValid(obj(o)&&['performance','balanced','high','ultra','anime'].includes(o.quality)&&count(o.season,3)&&count(o.weather,2))
  requireValid(flags(o,'footprints','reflections','invert','shake')&&count(o.fov,76,45)&&count(o.sensitivity,240,20)&&count(o.volume,100)&&count(o.music,100))
  if(o.soundtrack!==undefined)requireValid(count(o.soundtrack,3))
  return file

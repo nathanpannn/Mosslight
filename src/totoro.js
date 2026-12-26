@@ -478,7 +478,9 @@ export function makeTotoro(){
   sway.position.y+=.084*stretch-.159*relax
   sway.position.z-=.12*relax
   sway.rotation.x-=.099*stretch+.12*relax+.114*surprise
-  sway.rotation.z+=.044*scratch
+  const listening=state.options?.quality==='anime'&&calm&&!state.rest?
+   Math.pow(max(0,sin(idle*1.06-.63)),7)*(1-relax)*(1-scratch):0
+  sway.rotation.z+=.044*scratch+.038*listening
   sway.scale.y-=.073*relax
   const blink=band(-.074,0,time-blinkAt)*band(.101,.016,time-blinkAt)
   if(time>blinkAt+.12)blinkAt=time+2.3+rng()*3.75
@@ -491,6 +493,7 @@ export function makeTotoro(){
    whiskers[i].rotation.y=s*(.11*step*rate+.06*surprise)
    ear.rotation.z=s*(-.024+.027*sin(2.38*time+i)+.029*step*sin(cycle)+.061*hit+.085*bounce)
    ear.rotation.x=-.039-.084*step*rate+.046*sin(time*2.31+s)+.06*beat*step-.21*flight+.125*hit
+   ear.rotation.z+=listening*(.086+.064*sin(idle*12+i*1.3))
    ear.rotation.z-=s*(.16*relax+.21*surprise+.14*scratch*(1+sin(time*15+i))+.19*Math.pow(max(0,sin(time*1.73+i*2)),15)*sin(time*23))
    const paddle=.54*sin(time*5.1+pi*i)*water
    const waving=i===1?hello:0

@@ -28,19 +28,22 @@ export function makeSky(scene,tex){
  const autumn=scene.userData.autumn||{value:0}
  const dawn=new V(-.58,.326,-1).normalize()
  const dirs=[new V(-.405,.345,-1).normalize(),new V(-.55,.167,-1).normalize(),new V(.52,.39,-1).normalize()]
- const u={autumn,tex:{value:tex},storm:{value:0},clock:{value:0},night:{value:0},solar:{value:dirs[0].clone()},...Object.fromEntries(['topC','rimC','sunC','cloudC'].map(k=>[k,{value:new T.Color()}]))}
+ const u={autumn,illustration:scene.userData.illustration||{value:0},tex:{value:tex},storm:{value:0},clock:{value:0},night:{value:0},solar:{value:dirs[0].clone()},...Object.fromEntries(['topC','rimC','sunC','cloudC'].map(k=>[k,{value:new T.Color()}]))}
  const dome=new T.Mesh(new T.SphereGeometry(605,56,28),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:u,
   vertexShader:`varying vec3 ray;
   void main(){ray=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 ray;uniform sampler2D tex;uniform float clock,night,storm,autumn;uniform vec3 solar,topC,rimC,sunC,cloudC;
+  fragmentShader:`varying vec3 ray;uniform sampler2D tex;uniform float clock,night,storm,autumn,illustration;uniform vec3 solar,topC,rimC,sunC,cloudC;
   void main(){
    vec3 d=normalize(ray);float h=max(.0,d.y),s=max(0.,dot(d,solar));
    vec2 p=d.xz/(.12+h)*.148+vec2(.365+clock*.0019,.253);
+   p+=illustration*vec2(.006*sin(p.y*9.+clock*.065),.0035*cos(p.x*12.-clock*.12));
    float n=texture2D(tex,p).r*.75+texture2D(tex,p*2.2+vec2(.27,.3)).r*.19+texture2D(tex,p*5.6).r*.06;
    vec3 sky=mix(rimC,topC,smoothstep(-.09,.36,h)*.73+.24*min(1.,h*2.2));
    // A band of clear blue above the valley, most visible away from the sun.
    float clearDay=(1.-night)*(1.-storm)*smoothstep(.12,.3,solar.y);
    sky=mix(sky,topC,.23*clearDay*smoothstep(.025,.19,h)*(1.-smoothstep(.22,.6,h)));
+   vec3 wash=mix(vec3(.68,.93,1.08),vec3(.045,.39,.81),smoothstep(.015,.42,h));
+   sky=mix(sky,wash,.57*illustration*clearDay);
    float cover=0.;
    // Layer sunward edges over denser, cool cloud bases. The viewing angle
    // displaces successive layers and the high wisps drift at another rate.
@@ -61,7 +64,13 @@ export function makeSky(scene,tex){
      overcast+=vec3(.235,.23,.21)*edge*clearDay*(.35+.65*t);
      float lining=(1.-storm)*(1.-night)*pow(s,6.)*(1.-thick)*scatter;
      overcast+=sunC*lining*(.68+.51*t);
-     sky=mix(sky,overcast,thick*.58);
+     if(illustration>.5){
+      float roll=smoothstep(.32,.58,scatter+.13*t-.08*depth);
+      vec3 cumulus=mix(vec3(.48,.68,.91),vec3(1.35,1.29,1.13),roll);
+      overcast=mix(overcast,cumulus,.54*clearDay);
+      thick=mix(thick,smoothstep(.06,.91,thick),.53);
+     }
+     sky=mix(sky,overcast,thick*(.58+.11*illustration));
      cover+=(1.-cover)*.53*thick;
    }
    float dist=distance(d,solar);
@@ -111,9 +120,10 @@ export function makeSky(scene,tex){
    s.uniforms.ridgeNoise={value:tex}
    s.uniforms.ridgeClock=u.clock
    s.uniforms.ridgeNight=u.night
+   s.uniforms.illustration=u.illustration
    s.uniforms.coldSeason=scene.userData.calendar||{value:1}
    s.vertexShader='varying vec3 highland;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhighland=position;')
-   s.fragmentShader='varying vec3 highland; uniform sampler2D ridgeNoise;uniform float coldSeason,ridgeClock,ridgeNight;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   s.fragmentShader='varying vec3 highland; uniform sampler2D ridgeNoise;uniform float coldSeason,ridgeClock,ridgeNight,illustration;\n'+s.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     vec2 ridgeUV=(highland.xz+vec2(.27,.38)*highland.y)*.003;
     vec3 crest=texture2D(ridgeNoise,ridgeUV).rgb;
@@ -143,6 +153,8 @@ export function makeSky(scene,tex){
     float wisp=texture2D(ridgeNoise,driftUV).r;
     float bank=(1.-smoothstep(2.,18.,abs(highland.y-12.-wisp*36.)))*smoothstep(.33,.68,wisp);
     vec3 haze=mix(fogColor,vec3(.85,.91,.95),.33*(1.-ridgeNight)*bank);
+    haze*=mix(vec3(1.),vec3(.78,.93,1.09),illustration*(1.-ridgeNight));
+    veil*=1.-.19*illustration*smoothstep(20.,82.,highland.y);
     gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,veil+(1.-veil)*.31*bank);
    `)
   }

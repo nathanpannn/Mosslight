@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {detailTier} from './detail.js'
 import {renderProfile} from './renderProfile.js'
 import {bridges,sites,rng,noise,ease,TAU} from './land.js'
 import {reserve} from './villageMap.js'
@@ -209,7 +210,7 @@ export function groundLife(scene,t,trees,obstacles=[]){
  return g=>{
   const {x,z}=g.p,low=g.options.quality==='performance',winter=g.options.season===2
   const range=renderProfile(g).ground
-  const tier=['performance','balanced','high','ultra'].indexOf(g.options.quality)
+  const tier=detailTier(g.options.quality)
   let hidden=''
   for(const tree of trees)if(tree.felled||tree.growth>0)hidden+=tree.id+','
   const drops=g.drops?.all

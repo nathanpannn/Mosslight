@@ -1,13 +1,14 @@
 import {Vector3,Matrix4,Frustum,Sphere} from 'three'
 
 const tiers=['performance','balanced','high','ultra']
+export const detailTier=quality=>tiers.indexOf(quality==='anime'?'high':quality)
 const sizes={
  timber:[256,512,512,1024], plaster:[256,512,512,512], copper:[128,256,512,512],
  ground:[384,384,512,512], gravel:[256,256,512,512], foliage:[256,256,512,512],
  crate:[256,512,512,512], stone:[256,512,512,512], trim:[256,512,512,1024]
 }
 export function sideFor(family,quality,phone=false){
- const side=sizes[family][tiers.indexOf(quality)]||512
+ const side=sizes[family][detailTier(quality)]||512
  return phone?Math.min(side,512):side
 }
 

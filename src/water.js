@@ -17,7 +17,7 @@ const vshader=`
 const shared=`
  varying vec3 world;
  varying vec2 flow;
- uniform float tick;
+ uniform float tick,illustration;
  uniform sampler2D field;
  uniform vec3 deep,shallow,foam,sky,solar,player;
  uniform float night;
@@ -98,7 +98,7 @@ const lakeShader=shared+caustics+`
      float lum=dot(light,vec3(.2126,.7152,.0722));
      float visibility=(.414+.483*fresnel+.074*(1.-smoothstep(.08,.53,lum)))*border;
      float shelf=smoothstep(.015,.58,depth);
-     water=mix(water,light*vec3(.866,.968,.989),visibility*mix(.48,1.,max(shelf,fresnel)));
+     water=mix(water,light*vec3(.866,.968,.989),visibility*(1.-.31*illustration)*mix(.48,1.,max(shelf,fresnel)));
      sunVisible=.23+.77*smoothstep(.47,1.38,lum);
    }
    vec2 bend=texture2D(field,p*.026+tick*vec2(-.003,.008)).rg-.5;
@@ -122,6 +122,15 @@ const lakeShader=shared+caustics+`
    shore+=(1.-smoothstep(1.,3.3,splash))*(.26+n.g*.7);
    shore+=band(ring,.097)*nearWake;
    water=mix(water,foam,clamp(shore*(.57+.22*n.r),.0,1.));
+   if(illustration>.5){
+     // Watercolour ribbons are anchored to the river, never to the screen.
+     float stripe=p.y*7.6+2.1*swell.x+1.6*sin(p.x*1.95+tick*.92)-tick*1.82+3.*scan;
+     float fleck=band(fract(stripe*.159155)-.5,.089)*smoothstep(.47,.69,scan+.16*n.g);
+     float pool=smoothstep(.28,1.3,depth+.39*(m.r-.5));
+     water=mix(water,mix(shallow,deep,pool),.18*(1.-clamp(shore+nearWake,0.,1.)));
+     water*=mix(vec3(.92,1.07,1.02),vec3(.83,.96,1.13),pool);
+     water+=foam*fleck*detail*(.13+.34*sunPath)*(1.-shower*.53);
+   }
    // Short bridge shadows are embedded into the water for stability at distance.
    water*=1.-(.31-.103*mirrorOn)*flow.y;
    float haze=smoothstep(43.,209.,distance(cameraPosition,world));
@@ -143,6 +152,7 @@ const fallsShader=shared+`
    vec3 water=mix(deep,shallow,curtain);
    float stripe=sin(flow.x*67.+a.r*2.)*.09+.075*sin(flow.x*17.+.47);
    water=mix(water,foam*1.24,clamp(.107+stripe+.61*streak+.74*edges+.74*boiling+.223*b.b,.01,1.));
+   water=mix(water,foam,.24*illustration*smoothstep(.37,.67,streak+.24*b.g));
    gl_FragColor=vec4(water,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -150,7 +160,7 @@ const fallsShader=shared+`
 
 export function makeWater(scene,terrain,tex){
   const rng01=rng(9762),rnd=(a,b)=>a+(b-a)*rng01(),pick=a=>a[Math.floor(rng01()*a.length)];
-  const solids=[],rails=[], u={tick:{value:0},field:{value:tex},player:{value:new V()},night:{value:0},solar:{value:new V()},shower:{value:0},inWater:{value:0}};
+  const solids=[],rails=[], u={illustration:scene.userData.illustration||{value:0},tick:{value:0},field:{value:tex},player:{value:new V()},night:{value:0},solar:{value:new V()},shower:{value:0},inWater:{value:0}};
   let lake,renderMirror,brook,upper,reflectBrook;
   Object.assign(u,waterLight(scene))
   u.mirrorMap={value:null};u.mirrorOn={value:0};

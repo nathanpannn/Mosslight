@@ -1,5 +1,24 @@
 # Mosslight review
 
+## Anime graphics
+
+Run `node build.mjs --qa`, then `node qa/server.mjs`. Open [the Anime review](http://127.0.0.1:47027/#anime) in an isolated browser profile. The route writes matched High and Anime frames and a JSON report in `qa/captures`. Leave the tab visible during timing.
+
+The route passed 31 checks in headless Chrome with hardware WebGL 2 on an NVIDIA GeForce RTX 4070 Laptop GPU via ANGLE D3D11. Each row covers 96 frame intervals at 1280 × 720, across two camera sweeps in opposite preset orders. Each sweep excludes 18 warmup frames. Costs are the last frame's renderer counters including shadows and active mirrors. These short runs measure delivered frame intervals, including browser scheduling. They do not isolate GPU time or include first-use shader compilation.
+
+| Scene | Preset | Mean ms | Median ms | p95 ms | FPS | Draw calls | Triangles |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Summer meadow | High | 16.58 | 16.6 | 20.9 | 60.3 | 953 | 4,210,623 |
+| Summer meadow | Anime | 17.92 | 16.7 | 24.7 | 55.8 | 952 | 4,210,201 |
+| Summer meadow | Ultra | 18.14 | 16.8 | 21.1 | 55.1 | 954 | 4,312,447 |
+| Rain at the bridge | High | 23.44 | 24.8 | 29.3 | 42.7 | 1,351 | 5,337,330 |
+| Rain at the bridge | Anime | 22.61 | 21.0 | 25.2 | 44.2 | 1,343 | 5,336,306 |
+| Rain at the bridge | Ultra | 24.00 | 24.9 | 29.4 | 41.7 | 1,354 | 5,449,635 |
+
+At a paused simulation tick, returning to each of the four earlier presets changed the average channel by less than 0.001 on a 0–255 scale. After the normal detail transition settled, all 12 High to Anime round trips held steady at 264 geometries, 43 textures and 119 programs. The test also checks material identity, jumping, landing, walking, entering Orchard House and rendering three separate interiors. Transparent effects, eye details and HUD art keep their own shaders.
+
+Selection and reload were checked in the standalone page and touch build, including a WebGL context with both floating-point colour-buffer extensions masked. Real phone thermals, native Windows WebView2 performance and extended play sessions remain unmeasured.
+
 ## v0.5.0
 
 All [159 automated tests](qa/test-results.txt) passed. The desktop WebGL route passed 253 checks in Edge, including tree felling and replanting. The touch routes passed 113 journey checks, 44 village checks and 28 photo journal checks in an emulated 390 × 844 viewport.

@@ -4,7 +4,7 @@ import {clockLabel,selectTime} from './clock.js'
 
 const groups=[
  ['Graphics',[
-  ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high','ultra']],
+  ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high','ultra','anime']],
   ['season','Season','Choose the season across the valley.',['autumn','summer','winter','spring']],
   ['reflections','Live reflections','Reflect the valley in lakes and puddles.'],
   ['fov','Field of view','A wider view shows more of the landscape.',[45,76,'°']]
@@ -89,8 +89,8 @@ export function makeSettings(g,store,apply,hdr){
   elem('#opt-weather1+span').textContent=options.season===2?'Snow':'Rain'
   reflect.disabled=!hdr||options.quality==='performance'
   if(reflect.disabled)reflect.checked=false
-  elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced, High or Ultra.':'Reflect the valley in lakes and puddles.'
-  elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
+  elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced, High, Ultra or Anime.':'Reflect the valley in lakes and puddles.'
+  elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',anime:hdr?'Painted skies, soft cel shading and fine outlines.':'Painted colours and soft shading without HDR.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
  }
  function persist(){
   const ok=save()
@@ -138,7 +138,7 @@ export function makeSettings(g,store,apply,hdr){
   if(options.quality!=='performance')preferred=options.quality
   options.quality=options.quality==='performance'?preferred:'performance'
   persist();apply('quality')
-  g.message({ultra:'Ultra quality',high:'High quality',balanced:'Balanced quality',performance:'Performance mode'}[options.quality])
+  g.message({ultra:'Ultra quality',anime:'Anime · Painted landscapes',high:'High quality',balanced:'Balanced quality',performance:'Performance mode'}[options.quality])
  }
  function weather(){options.weather=g.weather;save()}
  if(store?.attach){

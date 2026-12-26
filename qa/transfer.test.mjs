@@ -28,6 +28,21 @@ function boot(store){
  makeAlbum(g,store)
  return g
 }
+test('Graphics, export and recovery accept Anime and the four original identifiers',()=>{
+ const src=storage(),dest=storage(new Map(),'phone.')
+ assert.equal(preferences(src).options.quality,'high')
+ for(const quality of ['anime','ultra','performance','balanced','high']){
+  const {options,save}=preferences(src)
+  options.quality=quality
+  assert.equal(save(),true)
+  const text=exportSave(boot(src))
+  assert.equal(parseSave(text).options.quality,quality)
+  const backup=exportSave(boot(dest))
+  installSave(dest,text,backup)
+  assert.equal(parseSave(recovery(dest)).options.quality,parseSave(backup).options.quality)
+  assert.equal(boot(dest).options.quality,quality)
+ }
+})
 test('Release upgrades reopen the same v1 saves and keep desktop and touch independent',()=>{
  const map=new Map()
  for(const prefix of ['', 'phone.']){

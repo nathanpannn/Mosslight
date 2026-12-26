@@ -330,6 +330,7 @@ function floating(scene,terrain,uniforms){
    const blossom=o.kind===2&&!uniforms.autumn.value?ease(54,27,distance(x,z,sites[2])):1
    if(!blossom)continue
    const wave=sin(.62*x+.39*z-time*1.61)
+    +(g.options.quality==='anime'?.67*sin(.19*x+.11*z-time*.92+.46*gust):0)
    const altitude=o.h+sin(f)*.68+gust*.54+.57*cos(f*1.72)+.22*wave
    // Let the streamlines round off a crest. Extend the bridge profile over
    // the rails so neither the deck nor its edge produces an altitude step.

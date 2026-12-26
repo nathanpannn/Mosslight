@@ -1,5 +1,6 @@
 import {protect} from './autosave.js'
 import * as T from 'three'
+import {makePainter} from './anime.js'
 import {detailPass,updateMaps} from './detail.js'
 import {renderProfile} from './renderProfile.js'
 import {daylight} from './daylight.js'
@@ -54,6 +55,7 @@ export function boot(qa=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,16/9,.067,708)
  const distant=horizon(scene)
  const season=scene.userData.autumn={value:1}
+ const illustration=scene.userData.illustration={value:0}
  const calendar=scene.userData.calendar={value:0}
  const air=seasonalAir(scene)
  const terrain=makeTerrain(),tex=noiseTex(),pose=drawLand(scene,terrain,tex),halo=haloTexture()
@@ -202,12 +204,18 @@ export function boot(qa=false){
   magicFx.update(dt,g);breeze.update(dt,g,camera)
  }
  const details=detailPass()
+ const paint=makePainter([hero.root,...party.friends.map(q=>q.root)])
  function draw(){
   renderer.info.reset()
   photos.update()
   updateMaps(scene,g)
   const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
   g.detailStats=details(activeScene,camera,g)
+  illustration.value=Number(g.options.quality==='anime')
+  if(illustration.value)paint(activeScene,drawWorld)
+  else drawWorld()
+ }
+ function drawWorld(){
   if(valley.zone&&valley.zone!=='village'&&guests.current){
    renderer.render(guests.current,camera);ui.draw(camera);splash.hidden=true;return
   }
