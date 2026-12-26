@@ -56,7 +56,7 @@ export const forest={key:'forest',fresh,valid,create(t,f){
    if(visible(i)&&q&&!q.area&&v.go(q)){close();return true}
    t.notice='Try again when the conditions match.'
   }
-  if(a==='sell'&&f.quartz){f.quartz--;v.pay({},{coin:8});t.save();t.notice='Quartz sold · +8 coins'}
+  if(a==='sell'&&f.quartz&&v.pay({},{coin:8})){f.quartz--;t.save();t.notice='Quartz sold · +8 coins'}
   show('Nature encyclopedia','<p>'+count()+' / 8 recorded · Visit a habitat, then interact with the glowing discovery. Gather one sample per village day. Set a season in Landscapes. Mist also falls at dusk.</p>'+
    row(btn('nature:sell','Sell quartz ('+f.quartz+') · 8 coins',!f.quartz))+
    entries.map(([name,x,z,hint,story],i)=>card((seen(i)?'✓ ':'')+name,hint+(seen(i)?' · '+story:''),

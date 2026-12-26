@@ -110,8 +110,21 @@ export function makeValley(g,store){
  }
  function count(k){return k==='wood'?g.farm.wood:k==='fruit'?g.farm.fruit.reduce((a,b)=>a+b,0):bag[k]}
  const missing=cost=>Object.keys(cost||{}).find(k=>count(k)<cost[k])
+ // Preflight both sides before advancing a receipt, cooldown or stamp.
+ // Fruit is distributed across three independently capped varieties.
+ function roomFor(cost,reward){
+  for(const [key,n] of Object.entries(reward||{})){
+   const cap=key==='wood'?99999:key==='fruit'?3*99999:999999
+   if(count(key)-(cost?.[key]||0)+n<=cap)continue
+   const message='Make room for '+n+' · '+resources[key]+'.'
+   if(g.village)g.village.notice=message
+   g.message?.(message)
+   return false
+  }
+  return true
+ }
  function pay(cost,reward){
-  if(missing(cost))return false
+  if(missing(cost)||cost&&!roomFor(cost,reward))return false
   let farm=false
   for(const [recipe,sign] of [[cost,-1],[reward,1]])for(const [k,n]of Object.entries(recipe||{})){
    if(k==='wood'){g.farm.wood=Math.min(99999,g.farm.wood+n*sign);farm=true}
@@ -204,11 +217,12 @@ export function makeValley(g,store){
   const [key,title,,mode,cost,reward]=act
   if(repeat&&!work[key]||mode==='harvest'&&Date.now()<state.mint)return false
   if(mode!=='soar'&&(points[key]?.area!==v.zone||distance(v.zone?pos:g.p,points[key])>3.35))return false
-  if(!pay(cost,reward))return false
+  const prize=mode==='giftChoice'&&option?{coin:3}:reward
+  if(!roomFor(cost,prize)||!pay(cost,prize))return false
   if(repeat){g.message(title+'  ·  Stored in your pack');return true}
   if(mode==='grow')state.mint=Date.now()+6000
   if(mode==='dye'){state.outfit=option+1;state.hat=true}
-  if(mode==='giftChoice'){state.gold=!!option;if(option)bag.coin+=3}
+  if(mode==='giftChoice')state.gold=!!option
   if(mode==='shelter')state.choice=option
   const i=state.active
   if(i===6){
@@ -352,7 +366,7 @@ export function makeValley(g,store){
    q.x=dest.x;q.z=dest.z;q.y=dest.y
   }
  }
- Object.assign(v,{safe,sync,blocked,buildings,peopleKeys,zones,unlocked,company,setCompany,step,done,ready,track,goal,near,visit,go,enter,leave,land,fly,move,tick,save,friends,count,missing,pay,gift,complete})
+ Object.assign(v,{safe,sync,blocked,buildings,peopleKeys,zones,unlocked,company,setCompany,step,done,ready,track,goal,near,visit,go,enter,leave,land,fly,move,tick,save,friends,count,missing,roomFor,pay,gift,complete})
  tick(0)
  return v
 }

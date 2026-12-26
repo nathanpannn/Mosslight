@@ -41,6 +41,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
   }else if(k===0&&a==='face'&&int(i,0,2))f.carved=i
   else if(k===1&&a==='start'&&f.fish<0)f.fish=s.farmstead.casts
   else if(k===2&&a==='gift'&&!f.gift){
+   if(!v.roomFor(null,{star:1}))return false
    if(t.farmstead.crop()>=0)t.farmstead.consume()
    else if(v.count('fruit'))v.pay({fruit:1})
    else return false
@@ -49,6 +50,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
   else if(k===3&&a==='flower'&&options()&&int(i,0,2)&&f.bouquet.length<3)f.bouquet.push(i)
   else if(k===3&&a==='undo'&&f.bouquet.length)f.bouquet.pop()
   else if(a==='finish'&&ready()){
+   if(!v.roomFor(null,{coin:10}))return false
    if(k===3&&!t.list().some(p=>p.kind==='garden')&&!v.pay({flower:1}))return false
    if(k===3)f.ribbon=1+f.rounds[k]%3
    f.rounds[k]++;f.found[k]=0

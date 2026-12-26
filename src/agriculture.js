@@ -98,9 +98,9 @@ export const agriculture={
   }
   function trade(action,i){
    if(!integer(i))return false
-   if(action==='sell'&&f.harvest[i]>0){f.harvest[i]--;v.pay({},{coin:sale()})}
-   else if(action==='fish'&&f.caught[i]>0){f.caught[i]--;v.pay({},{coin:[2,3,4,8][i]})}
-   else if(action==='fillet'&&f.caught[i]>0){f.caught[i]--;v.pay({},{fish:1})}
+   if(action==='sell'&&f.harvest[i]>0){if(!v.pay({},{coin:sale()}))return false;f.harvest[i]--}
+   else if(action==='fish'&&f.caught[i]>0){if(!v.pay({},{coin:[2,3,4,8][i]}))return false;f.caught[i]--}
+   else if(action==='fillet'&&f.caught[i]>0){if(!v.pay({},{fish:1}))return false;f.caught[i]--}
    else if(action==='buy'&&stock[i]&&Math.floor(i/2)===stall()&&v.pay({coin:3},{[stock[i]]:1})){}
    else if(action==='craft'&&goods[i]&&!has(i)&&v.pay({coin:prices[i],wood:1}))f.crafted|=1<<i
    else if(action==='timber'&&g.farm.wood<=99999-logs()&&v.pay({coin:1},{wood:logs()})){}

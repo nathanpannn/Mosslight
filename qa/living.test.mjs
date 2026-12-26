@@ -331,3 +331,42 @@ test('The real blossom canopy fits the postcard edge on rotation and movement re
  follow(g,camera,0)
  assert.equal(g.blossomView,null)
 })
+
+test('Overlapping homestead lots follow the nearest centre with a small stable tie zone',()=>{
+ const {estate:e,v,s}=start();e.enter()
+ s.estate.plots[4]=1;s.estate.plots[5]=2
+ const at=x=>{v.pos.set(x,0,0);return e.near()?.name}
+ assert.equal(at(-6.8),'Flower patch')
+ assert.equal(at(-7.01),'Flower patch')
+ assert.equal(at(-7.2),'Orchard')
+ assert.equal(at(-6.99),'Orchard')
+ assert.equal(at(-6.8),'Flower patch')
+})
+test('Storage limits preserve the merchant offer, stamps and wallet through reload',()=>{
+ for(const space of [0,1,2]){
+  const {v,events:e,s,g,load}=start()
+  g.wardrobe={owned:[]};s.events.trades=2
+  s.wildlife.time=150;e.tick();assert.ok(v.go(e.target()))
+  v.bag.coin=2;v.bag.cloth=999999-space;v.save()
+  const accepted=space===2
+  assert.equal(e.finish(),accepted)
+  assert.equal(g.wardrobe.owned.length,+accepted)
+  const b=load()
+  assert.equal(b.v.bag.coin,accepted?0:2)
+  assert.equal(b.v.bag.cloth,accepted?999999:999999-space)
+  assert.equal(b.s.events.trades,accepted?3:2)
+  assert.equal(b.s.events.stage,accepted?3:0)
+ }
+})
+test('Workshop full wallet cannot spend timber or start a wait, even one coin short',()=>{
+ const {v,estate:e,s,g,load}=start();e.enter();s.estate.plots[0]=6;g.farm.wood=1
+ for(const coin of [999999,999995]){
+  v.bag.coin=coin;v.save();assert.equal(e.use(0),false)
+  assert.equal(g.farm.wood,1);assert.equal(s.estate.next[0],0)
+  assert.match(g.village.notice,/Spirit coins/)
+ }
+ v.bag.coin=999994;assert.ok(e.use(0));assert.equal(g.farm.wood,0)
+ const b=load();assert.equal(b.s.estate.next[0],75);assert.equal(b.v.bag.coin,999999)
+ assert.ok(b.v.pay({coin:2},{coin:2}))
+ assert.ok(!b.v.pay({coin:1},{coin:2}))
+})

@@ -53,6 +53,10 @@ export const events={key:'events',fresh,valid,create(t,s){
   if(!outside()||v.zone||g.inside||s.round!==round()||s.paid===s.round)return false
   const i=s.index
   if(i===1&&v.count('coin')<2){t.notice='Bring two spirit coins.';return false}
+  const next=[1,5,7].includes(i)?3:s.stage+1
+  const cost=i===1?{coin:2}:null
+  const reward=i===1?{[offer()]:2}:{[cycle[i][5]]:1,...(next===3?{coin:3}:{})}
+  if(!v.roomFor(cost,reward))return false
   changed=g.time;prize=''
   if(i===1){
    s.trades=Math.min(999999,s.trades+1)
@@ -65,14 +69,13 @@ export const events={key:'events',fresh,valid,create(t,s){
    for(const b of ripened)b.age=growTime
    g.save()
   }
-  s.stage=[1,5,7].includes(i)?3:s.stage+1
+  s.stage=next
   if(s.stage===3){
    s.seen|=1<<i;s.count=Math.min(999999,s.count+1)
    s.paid=s.round;s.held=null
   }
   // The first save containing the reward must also contain its receipt.
-  if(i===1)v.pay({coin:2},{[offer()]:2})
-  else v.pay(null,{[cycle[i][5]]:1,...(s.stage===3?{coin:3}:{})})
+  v.pay(cost,reward)
   if(s.stage===3){
    t.notice=i===2?'The kit is home!':i===5?ripened.length+' berry bed'+(ripened.length===1?'':'s')+' just ripened.':i===1?'Trade complete.'+prize:'The valley remembers your visit.'
    t.skills?.earn('exploration',6)

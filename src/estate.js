@@ -19,7 +19,19 @@ export const estate={key:'estate',fresh,valid,create(t,s){
  const gate=spot(t,15,90,'estate:gate','Homestead trail')
  const outside=()=>closest(g,[gate],3.6)
  const home=()=>v.zone==='estate'
- const here=()=>beds.findIndex(p=>distance(p,v.pos)<3.8)
+ let selected=-1
+ function here(){
+  let best=-1,nearest=3.8
+  for(let i=0;i<beds.length;i++){
+   const d=distance(beds[i],v.pos)
+   if(d<nearest){best=i;nearest=d}
+  }
+  if(selected>=0&&best!==selected){
+   const previous=distance(beds[selected],v.pos)
+   if(previous<3.8&&previous<=nearest+.08)return selected
+  }
+  return selected=best
+ }
  function near(){
   if(v.pos.z>11.8&&Math.abs(v.pos.x)<2.2)return {name:'Return to valley',key:'field:estate:exit'}
   if(distance(cabin,v.pos)<4.32)return {name:'Enter home',key:'field:estate:door'}
@@ -30,7 +42,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
  const blocked=(x,z)=>distance(cabin,{x,z})<2.65||beds.some((p,i)=>[3,4,5,6,10].includes(s.plots[i])&&Math.abs(p.x-x)<2.4&&Math.abs(p.z-z)<2.14)
  function enter(){
   if(!v.enter('estate'))return false
-  v.pos.set(0,0,11);g.heading=Math.PI
+  selected=-1;v.pos.set(0,0,11);g.heading=Math.PI
   return true
  }
  const time=()=>t.s.wildlife.time
@@ -70,9 +82,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   if(!home()||!(k>=1&&k<=7)||s.next[i]>time())return false
   const cost=[null,null,null,{fruit:1},{fruit:1},null,{wood:1},null][k]
   const reward=[null,{fruit:3},{flower:3},{meal:2},{cloth:2},{herb:3},{coin:5},{fish:1}][k]
-  if((k===3||k===4)&&v.count(k===3?'meal':'cloth')>999997){
-   t.notice='Make room in your bag for both items.';return false
-  }
+  if(!v.roomFor(fromPantry?null:cost,reward))return false
   if(fromPantry){
    if(s.rank<2||k!==3&&k!==4||!stored())return false
    const slot=s.pantry.findIndex(n=>n>0)
@@ -105,7 +115,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
     if(op==='set'&&s.plots[i])return card('Lot '+(i+1)+' · '+projects[s.plots[i]]+' → '+projects[n],
      'Refund '+refund+' wood · Price '+costs[n]+' wood · '+(net>=0?'Pay '+net:'Receive '+(-net))+' wood. '+(yieldText[n]||''),
      row(primary('confirm:'+i+':'+n,'Confirm',net>g.farm.wood),btn('lot:'+i,'Cancel')))
-    if(!build(i,n))t.notice='You need more timber.'
+    if(!build(i,n)&&net>g.farm.wood)t.notice='You need more timber.'
    }
    if(op==='use'||op==='feed')use(i,op==='feed')
    const k=s.plots[i],wait=Math.ceil(s.next[i]-time()),count=g.album?.count||0
