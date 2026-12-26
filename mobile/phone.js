@@ -109,7 +109,8 @@ function compass(canvas,g){
    if(tracked){p.strokeStyle='#fffbea';p.lineWidth=2;p.beginPath();p.arc(x,y,14,0,Math.PI*2);p.stroke();p.lineWidth=4;p.strokeStyle='#183e36'}
   }
   const quest=g.village?.guardian?.guide()?.target
-  for(const [q,symbol] of [[g.village?.estate?.gate,'H'],[quest||g.village?.events?.target(),'★']]){
+  const homestead=g.village?.estate?.gate
+  for(const [q,symbol] of [[homestead,'H'],[quest===homestead?null:quest||g.village?.events?.target(),'★']]){
    if(!q)continue
    let x=(q.x-g.p.x)*factor,y=(q.z-g.p.z)*factor
    const d=Math.hypot(x,y)
@@ -117,6 +118,11 @@ function compass(canvas,g){
    if(d>80){x*=76/d;y*=76/d}
    p.fillStyle='#183e36';p.beginPath();p.arc(x,y,12,0,Math.PI*2);p.fill()
    p.fillStyle='#fff5c8';p.textAlign='center';p.font='bold 17px system-ui';p.fillText(symbol,x,y+6)
+   if(q===quest&&symbol==='H'){
+    p.lineWidth=2;p.strokeStyle='#ffda78';p.stroke()
+    p.fillStyle='#183e36';p.beginPath();p.arc(x+10,y-10,8,0,Math.PI*2);p.fill()
+    p.fillStyle='#ffda78';p.font='bold 13px system-ui';p.fillText('★',x+10,y-5)
+   }
   }
   p.rotate(g.aim)
   p.fillStyle='#fffbd785';p.beginPath();p.moveTo(0,0);p.arc(0,0,68,-2.25,-.89);p.fill()

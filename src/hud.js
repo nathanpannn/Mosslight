@@ -1,3 +1,4 @@
+import {drawFieldPins,fieldPins,pinTrail} from './fieldPins.js'
 import {gate,villageOrigin} from './villageMap.js'
 import {V,destinations,bridges,lifts,clamp,distance,rng,noise,TAU} from './land.js'
 import {areas} from './stories.js'
@@ -127,10 +128,10 @@ export function makeHud(canvas,g){
     zone(X-17,Y-17,34,34,()=>g.select(i===6?-1:i))
    }else if(len>8)diamond(X,Y,4.4,i===6?white:unlocked(i)?mint:gold,focus)
   }
-  if(big&&g.village?.estate)for(const [q,letter] of [[g.village.estate.gate,'H'],[g.village.guardian.guide()?.target||g.village.events.target(),'★']]){
-   if(!q)continue
-   const X=ox+q.x*f,Y=oy+q.z*f
-   circle(X,Y,10,moss,white,1.7);label(letter,X,Y,13,white,'bold','center')
+  if(big&&g.village?.estate){
+   const pins=fieldPins(g,[...destinations,home,gate],f)
+   drawFieldPins(p,pins,ox,oy,f)
+   for(const {x,z,id} of pins)zone(ox+x*f-11,oy+z*f-11,22,22,()=>pinTrail(g,id))
   }
   p.save();p.translate(ox+g.p.x*f,oy+g.p.z*f)
   p.rotate(g.aim)

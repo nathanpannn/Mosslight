@@ -21,6 +21,33 @@ import {makeVillage,validVillage,lots} from '../src/village.js'
 import {arrange,spots,furniture} from '../src/cottageFurniture.js'
 import {stories} from '../src/stories.js'
 import {Vector3} from 'three'
+import {fieldPins,pinTrail} from '../src/fieldPins.js'
+import {destinations} from '../src/land.js'
+import {gate} from '../src/villageMap.js'
+import {home} from '../src/play.js'
+
+test('Map badges keep a pinned homestead visible, preserve the goal and avoid numbered stops',()=>{
+ const {g,s,guardian,estate}=start(),places=[...destinations,home,gate]
+ const pins=size=>fieldPins(g,places,size/320)
+ g.journal.enabled=true;g.panel='map';g.keys=new Set(['KeyW'])
+ assert.ok(guardian.pin('goal0'))
+ const [pin]=pins(240)
+ assert.equal(pins(240).length,1)
+ assert.ok(pin.combined);assert.equal(pin.id,'goal0')
+ assert.equal(pin.q,estate.gate)
+ pinTrail(g,pin.id)
+ assert.equal(s.guardian.trail,'goal0');assert.equal(g.panel,'');assert.equal(g.keys.size,0)
+ guardian.clear()
+ for(const width of [178,240,320,400]){
+  const [a,b]=pins(width)
+  assert.equal(a.symbol,'H');assert.equal(b.symbol,'★')
+  for(const p of [a,b])for(const q of places){
+   assert.ok(Math.hypot(p.x-q.x,p.z-q.z)*width/320>=23)
+  }
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)*width/320>=23)
+ }
+ pinTrail(g,'home');assert.equal(s.guardian.trail,'home')
+})
 function start(){
  const records=new Map()
  const store={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)}

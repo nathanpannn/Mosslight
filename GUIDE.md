@@ -2,7 +2,7 @@
 
 [Back to Mosslight](README.md) · [Play on mobile](https://nathanpannn.github.io/Mosslight/) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
 
-[First walk](#your-first-walk) · [Controls](#controls) · [Gardening](#your-garden-and-appearance) · [Outfits](#acorn-shop-and-barber) · [Stories](#the-forgotten-spirits) · [Village](#woodland-village) · [Photos](#seasonal-photography-journal) · [Seasons](#four-seasons) · [Settings](#settings) · [Saves](#updating-without-losing-progress)
+[First walk](#your-first-walk) · [Controls](#controls) · [Gardening](#your-garden-and-appearance) · [Outfits](#acorn-shop-and-barber) · [Stories](#the-forgotten-spirits) · [Village](#woodland-village) · [Guardian goals](#after-the-mountain-festival) · [Photos](#seasonal-photography-journal) · [Seasons](#four-seasons) · [Settings](#settings) · [Saves](#updating-without-losing-progress)
 
 ## Your first walk
 
@@ -109,6 +109,48 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 * **Festival** follows **Settings → Graphics → Season**. Carve a pumpkin and hunt for treasure in autumn. Win the summer fishing challenge for fireworks. Build a snowman and exchange a gift at the Christmas market. Enter the spring flower show with a wild garden or wildflower. Stamps remain in your passport between rounds.
 
 **Market** offers one order per two minutes of village play time. Deliver two matching garden crops or berries, or a single fish. A delivery earns coins, 3–5 spirit seeds and progress toward up to 10 Heart Tree growth. You can skip any day without losing anything.
+
+## After the mountain festival
+
+Open **The Living Valley → Living world → Guardian** outdoors. On desktop, **U** opens The Living Valley. In the village, choose **Living world** from the plan. With guidance on, the festival pins **Renew the forest**. If the trail is missing, choose **Pin goal** and check **Settings → Adventure → Guiding footprints**. Choose **Open activity** to see the relevant page.
+
+For a quick start, take three logs to the **H** on the map, east of the village entrance. Click **H** on the desktop map or choose **Homestead** from the list on your phone to follow the trail. Interact at the homestead gate and choose three empty lots. A flower patch costs one wood, an orchard costs two. Planting three flower patches is enough for the first goal. Orchards also give you fruit for feeders.
+
+Grow the village Heart Tree to **90 growth** to unlock **Claim seal**. You can work on all seven goals before then. The Guardian page shows which activities will raise growth with the wood you have.
+
+| Seal | What counts |
+| --- | --- |
+| Renew the forest | Keep three orchards or flower patches on the homestead plan. Any combination works. |
+| Wild sanctuary | Restore four habitats. Observe the visitor at a paw sign, build a feeder for two wood and leave one fruit three times. Allow 30 seconds of play between treats. |
+| A happy village | Invite three residents and earn four friendship points with each. A favourite gift gives two points, a daily request gives one. |
+| Abundant harvest | Collect 16 harvests at home or in the village. Each collection counts once, even if it yields several items. |
+| Hidden wonders | Record six discoveries in the village Nature guide. |
+| Seasonal celebrations | Finish one village festival in each of the four seasons. Change season in Graphics. |
+| Keeper of the valley | Finish all eight different events. Follow the star on the map or use **Events → Walk**. |
+
+Claim each seal for eight coins. Once you have all seven, choose **Visit Heart Tree** and then **Bring the blossom home** beside the tree. You receive 35 spirit seeds. You can return to **Guardian** to watch the blossom or save a tree postcard.
+
+### Life between visits
+
+- **Auto** cycles through a full day in 24 minutes. Village requests change every two minutes of play, outings every 100 seconds and events every 150 seconds. Changing the light keeps the timers running. Following a timed trail gives you up to 25 extra seconds.
+- In **Friends**, choose **Walk** for footprints or **Join friends** to travel. Finish both castle stories for an evening invitation at the hearth.
+- The **Homestead** plan shows north at the top and the gate at the bottom. Review the timber refund before replacing a project. Undo is available until you use the lot or make another change. Upgrade the cabin for a pantry, then a loft with its own furnishings. Place a gallery to display journal photos.
+- **Skills** shows seven trades. Reach level 20 in a trade for its permanent perk.
+
+### Six expeditions
+
+Choose **Living world → Regions**. At a stop, use **E** or the touch prompt. Use **Retry checkpoint** in Regions if you miss an arch.
+
+| Region | How to finish |
+| --- | --- |
+| Bamboo Forest | Stop beside a beetle for half a second and let it land. |
+| Coastal Village | Sail into a shoal and interact when the ripple flashes green. |
+| Snowy Highlands | Release movement to brake under each arch. Explore the ice cave beyond the last one. |
+| Enchanted Wetlands | Paddle between the reeds and pick the lilies as they open. |
+| Ancient Ruins | Match the symbol on the stone to Sun, Moon or Leaf. The order changes on the other trail. |
+| Floating Archipelago | Fly through the hoops. Ride the central updraft for the higher purple rings. |
+
+Three stops earn a cap for the barber. Spend three local treasures on **Make lantern** to unlock that finish permanently. Switch between unlocked finishes for free. Choose **Other trail** to try to beat your best time. After the first stop, cross the mint arrows for a short ride toward the next beacon. Steer back to cancel.
 
 ## Seasonal photography journal
 

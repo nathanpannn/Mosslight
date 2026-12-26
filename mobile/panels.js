@@ -2,6 +2,7 @@ import {actionsForMenu} from '../src/actions.js'
 import {gate} from '../src/villageMap.js'
 import {destinations, distance, lifts} from '../src/land.js'
 import {home} from '../src/play.js'
+import {drawFieldPins,fieldPins,pinTrail} from '../src/fieldPins.js'
 import {atlas} from '../src/hud.js'
 
 // The minimap and the large map share the same terrain artwork.
@@ -106,6 +107,10 @@ function outdoor(g) {
     const detail=awake?'Travel':`${Math.round(distance(dest,g.p))} m`
     rows+=button('go:'+i,`${badge}<span>${name}</span><small>${detail}</small>`,'mp-row'+cls)
   })
+  for(const {symbol,id,q,combined} of fieldPins(g,destinationsWithHome)){
+    const title=combined?'Homestead ★':symbol==='H'?'Homestead':g.village.guardian.guide()?.target?'Current trail':q.name
+    rows+=button('pin:'+id,`<b class="mp-badge">${symbol}</b><span>${title}</span><small>Follow</small>`,'mp-row')
+  }
   const updrafts=lifts.map(l=>`<circle cx="${l.x}" cy="${l.z}" r="4.7" fill="#47c6d9" stroke="#fffbea" stroke-width="2"/>`).join('')
   return [
     'Map of the Vale', `${g.activated.size} / 5 spirits awake`,
@@ -117,7 +122,7 @@ function outdoor(g) {
           <svg viewBox="-160 -160 320 320" aria-hidden="true"><g transform="translate(${g.p.x} ${g.p.z}) rotate(${deg(g)})">${arrow}</g></svg>
           <b class="mp-north">N</b>
         </div>
-        <p>Tap a destination to follow its trail or travel there.</p>
+        <p>H · Homestead<br>★ · Current trail or event<br>Choose a place below to follow it.</p>
       </div>
       <div class="mp-places">${rows}</div>
     </div>`
@@ -173,15 +178,25 @@ export function makePanels(g, press, refresh) {
   el.hidden=true
   document.body.append(el)
   let previous=''
+  function plot(canvas) {
+    const p=canvas.getContext('2d')
+    p.drawImage(valleyArt(g),0,0,canvas.width,canvas.height)
+    const scale=(canvas.clientWidth||240)/320
+    drawFieldPins(p,fieldPins(g,destinationsWithHome,scale),160,160,1,1/scale)
+  }
+  const mapSize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>{
+    for(const {target} of entries)if(el.contains(target)&&target.clientWidth)plot(target)
+  })
   function sync() {
     const id=g.panel
     if(!Object.hasOwn(renderers,id)) {
-      if(previous){ previous=''; el.hidden=true; el.replaceChildren(); delete el.dataset.panel }
+      if(previous){ mapSize?.disconnect(); previous=''; el.hidden=true; el.replaceChildren(); delete el.dataset.panel }
       return
     }
     // Paused frames should not rebuild the DOM or interrupt a touch scroll.
     const key=id+':'+(id==='map'?(g.inside?'in'+g.home.plan:g.focus):id==='actions'?g.actionFocus:'')
     if(key===previous) return
+    mapSize?.disconnect()
     const changing=el.dataset.panel!==id
     previous=key
     el.dataset.panel=id
@@ -195,7 +210,7 @@ export function makePanels(g, press, refresh) {
     </section>`
     el.hidden=false
     const canvas=el.querySelector('canvas')
-    if(canvas) canvas.getContext('2d').drawImage(valleyArt(g),0,0,canvas.width,canvas.height)
+    if(canvas){plot(canvas);mapSize?.observe(canvas)}
     const current=el.querySelector('.mp-current, .mp-actions .mp-active')
     if(current) {
       const scroller=el.querySelector('.mp-scroll')
@@ -216,6 +231,7 @@ export function makePanels(g, press, refresh) {
     else if(kind==='paths'){g.panel='';sync();g.valley.open('paths');return}
     else if(kind==='action') g.action(arg)
     else if(kind==='go') g.select(arg==='6'?-1:Number(arg))
+    else if(kind==='pin') pinTrail(g,arg)
     else if(kind==='floor') g.home.plan=Number(arg)
     else if(kind==='hints') press('Enter')
     else {
