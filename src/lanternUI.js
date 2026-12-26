@@ -3,22 +3,24 @@ import {modes,newRun,stroke,recordRun} from './lanternRun.js'
 
 const actions={KeyW:'up',ArrowUp:'up',Space:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'}
 const rules=[
- '60 seconds to the bell. Hits slow you down. Earn a paper lantern on your first finish.',
- 'Learn each move at your own pace. Miss a move and rewind to try it again.',
- 'Three hearts. Dodge the carts and chase a personal best. Finish whenever you like.'
+ 'Run for 60 seconds. Finish once to earn a paper lantern.',
+ 'Miss a move and the game rewinds so you can try again.',
+ 'Three hearts. Chase your best as the road gets faster.'
 ]
 const btn=(id,title,main=false)=>'<button type="button" data-lr="'+id+'" class="'+(main?'primary':'')+'">'+title+'</button>'
 const pad=[['left','Left','M15 4l-8 8 8 8'],['right','Right','M9 4l8 8-8 8'],['down','Slide','M4 8l8 8 8-8'],['up','Jump','M4 16l8-8 8 8']]
-const controls=pad.map(([id,label,path])=>btn(id,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+label)).join('')
+const controls=pad.map(([id,label,path])=>btn(id,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span>')).join('')
 const motion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const title=mode=>modes.find(m=>m.toLowerCase()===mode)
 const numbers=new Intl.NumberFormat()
 const pretty=n=>numbers.format(n)
-export function lanternGame(g,renderer,hero,halo,store){
+export function lanternGame(g,renderer,hero,halo,store,presence){
  const dialog=document.createElement('dialog')
  dialog.id='lantern';dialog.setAttribute('aria-label','Lantern Run')
  document.body.append(dialog)
  const $=s=>dialog.querySelector(s)
+ let fromFestival=false
+ const returnLabel=()=>fromFestival?'Return to festival':'Back to game'
  let scene,run,records,ui,phase='',best=0,count=0,reduced=motion(),gesture,pointer,checkpoint=0,failed=false,reward=false,dirty=false
  const show=(content,name)=>{
   clear()
@@ -45,14 +47,16 @@ export function lanternGame(g,renderer,hero,halo,store){
  }
  const motionButton=()=>btn('motion','Camera motion · '+(reduced?'Reduced':'Normal'))
  function menu(){
-  show('<section><small>Woodland festival</small><h1>Lantern Run</h1>'+
+  show('<section><small>'+(fromFestival?'Woodland festival':'Minigames')+'</small><h1>Lantern Run</h1>'+
    '<div class="lr-modes">'+modes.map((m,i)=>btn(m.toLowerCase(),'<b>'+m+'</b><em>Best '+pretty(records[m.toLowerCase()])+'</em><span>'+rules[i]+'</span>')).join('')+
-   '</div><p>Swipe or use arrows. Jump logs, slide under arches and dodge carts. Move sideways mid-jump or slide for extra lanterns.</p>'+
-   '<footer>'+motionButton()+btn('exit','Return to festival')+'</footer></section>','menu')
+   '</div><p>Swipe or use arrows. Jump logs, slide under arches and dodge carts. Down in midair lands you early.</p>'+
+   '<footer>'+motionButton()+btn('exit',returnLabel())+'</footer></section>','menu')
  }
  function open(f){
   if(phase)return
-  g.panel='lantern';g.keys.clear();records=f
+  fromFestival=!!f
+  records=f??g.village.s.fair.run
+  g.panel='lantern';g.keys.clear()
   document.body.classList.add('lr-running')
   if(document.pointerLockElement)document.exitPointerLock()
   run=newRun('practice')
@@ -65,7 +69,9 @@ export function lanternGame(g,renderer,hero,halo,store){
   if(failed)g.village.notice='Record pending. Use Settings → Saves to retry.'
   clear();phase='';dialog.close();dialog.replaceChildren();scene.dispose();scene=run=ui=null
   document.body.classList.remove('lr-running')
-  g.keys.clear();g.valley.open('town','fair')
+  g.keys.clear();g.panel=''
+  if(fromFestival)g.valley.open('town','fair')
+  else if(failed)g.message('Record pending · Check Settings → Saves')
  }
  function start(mode){
   reward=false;checkpoint=5
@@ -80,12 +86,13 @@ export function lanternGame(g,renderer,hero,halo,store){
    btn('pause','<svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>Pause')+'</header>'+
    '<div class="lr-cue" role="status"></div><div class="lr-count"></div><nav>'+controls+'</nav>','ready')
   ui=Object.fromEntries(['count','score','best','goal','lights','cue'].map(key=>[key,$('.lr-'+key)]))
+  ui.down=$('[data-lr=down] span')
   hud()
  }
  function pause(){
-  if(phase!=='play'&&phase!=='ready')return
+  if((phase!=='play'&&phase!=='ready')||run.finished)return
   save(true)
-  show('<section><small>'+title(run.mode)+' · '+pretty(run.score)+' points</small><h1>Paused</h1><p>Jump with ↑ or Space. Slide with ↓ or S. Swipe again or use A / D to change lanes.</p>'+
+  show('<section><small>'+title(run.mode)+' · '+pretty(run.score)+' points</small><h1>Paused</h1><p>Jump with ↑ or Space. Press ↓ or S to slide on the ground or drop straight down during a jump. Swipe sideways or use A / D to change lanes.</p>'+
    '<footer>'+btn('resume','Resume',true)+motionButton()+btn('finish','Finish run')+'</footer></section>','pause')
  }
  function finish(){
@@ -93,7 +100,7 @@ export function lanternGame(g,renderer,hero,halo,store){
   show('<section><small>'+title(run.mode)+' · '+(run.score>best?'★ New best':'Run complete')+'</small><h1>'+pretty(run.score)+' points</h1>'+
    '<p>Previous best '+pretty(best)+' · '+Math.floor(run.metres)+' m · '+run.lanterns+' lanterns</p>'+
    (reward?'<p>Paper lantern earned! Find it hanging on the festival stand.</p>':'')+
-   '<footer>'+btn('retry','Retry',true)+btn('menu','Change mode')+btn('exit','Return to festival')+'</footer></section>','result')
+   '<footer>'+btn('retry','Retry',true)+btn('menu','Change mode')+btn('exit',returnLabel())+'</footer></section>','result')
  }
  function input(key){
   if(phase==='play')run.input(key)
@@ -107,24 +114,37 @@ export function lanternGame(g,renderer,hero,halo,store){
   put('count',count>0?String(Math.ceil(count)):'')
   put('score',pretty(s.score))
   put('best','Best '+pretty(Math.max(best,s.mode==='infinite'?s.score:0)))
-  put('goal',s.mode==='infinite'?'♥'.repeat(s.hearts):s.mode==='festival'?Math.ceil(60-s.time)+' s':Math.floor(s.metres)+' m')
+  put('down',s.p.action==='up'?'Drop':'Slide')
+  put('goal',s.mode==='infinite'?'♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts):s.mode==='festival'?Math.ceil(60-s.time)+' s':Math.floor(s.metres)+' m')
   put('lights','◆ '+s.lanterns+'  ·  '+s.streak+' streak')
   const next=s.rows.find(o=>o.at>=s.local)
   let cue=''
-  if(count>0||s.noticeTime>0)ui.cue.classList.remove('go')
-  if(s.noticeTime>0)cue=s.notice
+  let go=false
+  if(s.impact&&s.flash>0)cue='−1 ♥  ·  '+({cart:'Cart',log:'Log',arch:'Arch'})[s.impact.kind]
+  else if(s.noticeTime>0)cue=s.notice
   else if(count>0)cue='Follow the gold lanterns'
   else if(next?.type&&(s.mode==='practice'||s.time<26||next.combo)){
    const {type,lane,combo}=next,dir=lane<s.p.lane?'← Left':lane>s.p.lane?'Right →':''
    const action=type==='log'?'↑ Jump':type==='arch'?'↓ Slide':''
    const left=(next.at-s.local)/s.speed
-   if(left<2.4)cue=action+(combo&&dir?' then ':'')+(combo||!action?dir:'')
-   ui.cue.classList.toggle('go',left<(action?.58:1.11))
+   const across=Math.abs(lane-s.p.lane)===2
+   if(left<2.4){
+    if(across&&(combo||!action))cue=dir+' twice'
+    else if(action&&s.p.action===(type==='log'?'up':'down'))cue=combo?dir:''
+    else cue=action+(combo&&dir?' then ':'')+(combo||!action?dir:'')
+    go=left<(across||!action?1.1:combo&&dir?.56:.5)
+   }
   }
+  ui.cue.classList.toggle('go',go)
   put('cue',cue)
   dialog.classList.toggle('lr-hit',s.flash>0)
  }
- function draw(){scene.draw(run,reduced);dirty=false}
+ function draw(){
+  // The world camera may have faded the shared coat in first person.
+  const opacity=presence.value
+  presence.value=1
+  try{scene.draw(run,reduced);dirty=false}finally{presence.value=opacity}
+ }
  function frame(dt){
   if(!phase)return false
   if(g.panel!=='lantern')g.panel='lantern'
@@ -134,8 +154,16 @@ export function lanternGame(g,renderer,hero,halo,store){
     count=Math.max(0,count-dt)
     if(!count){phase='play';dialog.dataset.stage=phase}
    }else{
-    run.tick(dt)
-    if(run.finished){finish();draw();return true}
+    // Leave the final contact visible before the result covers the road.
+    if(run.finished)run.flash=Math.max(0,run.flash-dt)
+    else{
+     run.tick(dt)
+     if(run.finished&&run.mode==='infinite')save(true)
+    }
+    if(run.finished){
+     if(run.mode==='infinite'&&run.flash>0){hud();draw();return true}
+     finish();draw();return true
+    }
     if(run.mode==='infinite'&&run.time>=checkpoint)save()
    }
    hud();draw()

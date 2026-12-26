@@ -83,6 +83,24 @@ async function route(){
   for(const quality of ['performance','balanced','high','ultra','anime']){
    g.options.quality=quality;g.panel='';resize(1280,720)
    const pos=g.p.clone(),eye=camera.position.clone(),clock=g.time,quest=v.state.active
+   const panel=document.querySelector('#lantern')
+   g.press('F2')
+   check('Minigames shortcut '+quality,lr.active&&panel.querySelector('small').textContent==='Minigames')
+   click('exit')
+   v.open('book')
+   document.querySelector('[data-act=minigames]').click()
+   click('infinite');lr.frame(3)
+   click('up');lr.frame(.25)
+   check('Drop label '+quality,panel.querySelector('[data-lr=down]').textContent==='Drop')
+   click('down');lr.frame(.15)
+   check('Drop lands standing '+quality,!lr.run.p.action&&panel.querySelector('[data-lr=down]').textContent==='Slide')
+   for(let i=0;i<250&&lr.run.hearts===3;i++)lr.run.tick(1/60)
+   lr.frame(.01)
+   check('First contact '+quality,lr.run.hearts===2&&panel.classList.contains('lr-hit')&&panel.querySelector('.lr-cue').textContent.includes('−1'))
+   lr.run.tick(20);lr.frame(.01)
+   check('Last contact '+quality,lr.run.hearts===0&&panel.dataset.stage==='play'&&panel.querySelector('.lr-goal').textContent==='♡♡♡')
+   lr.frame(.5);click('exit')
+   check('Minigames return '+quality,!lr.active&&!g.panel&&g.p.equals(pos)&&camera.position.equals(eye)&&g.time===clock&&v.state.active===quest)
    v.open('town','fair')
    document.querySelector('[data-act="town/fair:run"]').click()
    click('practice')
@@ -104,7 +122,7 @@ async function route(){
    check('pause '+quality,lr.run.time===frozen)
    click('resume');lr.frame(2.99);check('count-in '+quality,lr.run.time===frozen)
    lr.frame(.02);lr.pause();click('finish');click('menu');click('infinite')
-   for(let i=0;i<10;i++){lr.frame(3);lr.run.tick(24);lr.frame(.01);if(!lr.run.finished){lr.pause();click('finish')}click('retry')}
+   for(let i=0;i<10;i++){lr.frame(3);lr.run.tick(24);lr.frame(.5);if(!lr.run.finished){lr.pause();click('finish')}click('retry')}
    lr.pause();click('finish');click('menu');click('festival');lr.frame(3);lr.run.tick(60);lr.frame(.02)
    check('first finish '+quality,g.village.s.fair.run.lantern)
    click('exit')

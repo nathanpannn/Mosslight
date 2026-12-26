@@ -53,6 +53,7 @@ export function makeSettings(g,store,apply,hdr){
  panel.innerHTML=`
   <div class="settings-head">
    <div><span class="kicker">Mosslight &nbsp; / &nbsp; Paused</span><h2 id="settings-title">Settings</h2></div>
+   <button type="button" class="minigames">${icon(1)}Minigames</button>
    <button type="button" class="close" aria-label="Close settings">×</button>
   </div>
   <nav aria-label="Settings sections">${groups.map(([t],i)=>'<button type="button" data-section="'+i+'">'+icon(i)+t+'</button>').join('')}</nav>
@@ -135,6 +136,10 @@ export function makeSettings(g,store,apply,hdr){
   sync();persist();apply(el.name)
  })
  panel.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>select(i))
+ elem('.minigames').onclick=()=>{
+  if(g.loadingSave)return
+  close();g.lantern.open()
+ }
  elem('.done').onclick=elem('.close').onclick=close
  elem('.reset').onclick=()=>{
   for(const [k] of groups[tab][1])change(k,defaults[k]??{mode:3,mute:false,hints:true}[k])

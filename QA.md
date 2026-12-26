@@ -1,5 +1,16 @@
 # Mosslight review
 
+## Lantern Run checks for v0.7.1
+
+Run `node --test qa/lanternRun.test.mjs` for the focused checks. Each generated row must permit a safe crossing from all three lanes. The validator bounds the distance covered in every simulation tick over the entire speed range of the approaching row, including acceleration across speed bands. A rejected row becomes an open stretch.
+
+- Generate 10,000 sections per band. Check all obstacle layouts independently at intervals of 0.05 m/s and at the exact speed limits. Include early and late actions, two-lane approaches and the joins between rows.
+- Play nine ten-minute input replays using three seeds at 30, 60 and 120 Hz. Start at 7 m/s and reach 12.5 m/s at eight minutes. Require three hearts remaining with collisions enabled. Check the opposite case by providing no input. The first cart, log and arch must take one heart each.
+- At the cap, leave 300 ms between the vertical and horizontal inputs. Require a continuous timing window of at least 200 ms for both directions. Drop on each airborne tick and verify a standing landing with lateral movement preserved.
+- In `#lantern`, check both launch routes, the label change from Slide to Drop, the last hit before results and return to the original spot. On the mobile controls route, check Settings and Stories before entering the festival.
+
+The benchmark tables below describe the original v0.7.0 builds.
+
 ## Release checks for v0.7.0
 
 Use `npm test` for the full suite and `node qa/pacing.mjs` for the fresh-profile route through the castle to Guardian Bloom. The route derives the simulated stride and checks the selected interaction before entering a portal.

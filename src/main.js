@@ -145,7 +145,7 @@ export function boot(qa=false){
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
  const postcards=homesteadCamera({g,stage,draw,hero,party,camera,qa,prepare:()=>guests.room(0,camera)})
- const lantern=lanternGame(g,renderer,hero,halo,store)
+ const lantern=lanternGame(g,renderer,hero,halo,store,presence)
  const mapsReady=()=>{painted=''}
  let completeQuality,request=0,resizePending=false
  function selectQuality(){

@@ -2,6 +2,8 @@
 // and the active graphics preset. Each obstacle has a swept depth, not a
 // single test at the row centre.
 export const laneWidth=2.2,step=1/120,shift=.22,jump=.70,slide=.80,buffer=.12
+export const maxSpeed=12.5,dropTime=.14,impactTime=.48
+const horizon=55
 export const modes=['Festival','Practice','Infinite']
 export const records=()=>({festival:0,practice:0,infinite:0,lantern:false})
 export function validRecords(r){
@@ -16,14 +18,26 @@ export function recordRun(r,run){
 export function speedAt(t,mode){
  if(mode==='practice')return 5.5
  if(mode==='festival')return 6+Math.min(3,t/20)
- return t<30?6+t/30:t<90?7+(t-30)/30:Math.min(11,9+(t-90)/45)
+ if(t<30)return 7+.8*t/30
+ if(t<90)return 7.8+1.7*(t-30)/60
+ if(t<180)return 9.5+1.5*(t-90)/90
+ return Math.min(maxSpeed,11+(t-180)/200)
 }
 export function runner(lane=0){
- return {lane,x:lane*laneWidth,from:lane*laneWidth,age:0,action:'',changing:0,used:false,queued:null}
+ return {lane,x:lane*laneWidth,from:lane*laneWidth,age:0,action:'',drop:null,changing:0,used:false,queued:null}
 }
 export function move(p,key,queue=true){
+ // Down in the air is consumed by this jump, even in its input buffer.
+ // Keep the lateral interpolation intact and require a new press to slide.
+ if(key==='down'&&p.action==='up'){
+  if(p.drop)return false
+  const height=lift(p)
+  p.drop={height,start:p.age,duration:Math.min(dropTime*Math.sqrt(height/1.65),(jump-p.age)*.55)}
+  if(p.queued?.key==='up')p.queued=null
+  return true
+ }
  const vertical=key==='up'||key==='down'
- const wait=vertical?p.action?(p.action==='up'?jump:slide)-p.age:0:p.changing
+ const wait=vertical?remaining(p):p.changing
  if(wait>0){
   if(queue&&wait<=buffer)p.queued={key,left:buffer}
   return false
@@ -37,8 +51,16 @@ export function move(p,key,queue=true){
  }
  return true
 }
+function remaining(p){
+ if(!p.action)return 0
+ const end=p.drop?p.drop.start+p.drop.duration:p.action==='up'?jump:slide
+ return end-p.age
+}
 export function advance(p){
- if(p.action&&(p.age+=step)>=(p.action==='up'?jump:slide)-1e-8){p.action='';p.age=0;p.used=false}
+ if(p.action){
+  p.age+=step
+  if(remaining(p)<=1e-8){p.action='';p.drop=null;p.age=0;p.used=false}
+ }
  if(p.changing){
   p.changing=Math.max(0,p.changing-step)
   const t=1-p.changing/shift
@@ -46,23 +68,34 @@ export function advance(p){
  }
  if(p.queued&&((p.queued.left-=step)<-1e-8||move(p,p.queued.key,false)))p.queued=null
 }
-export const lift=p=>p.action==='up'?6.6*p.age/jump*(1-p.age/jump):0
+export function lift(p){
+ if(p.drop){
+  const t=(p.age-p.drop.start)/p.drop.duration
+  return p.drop.height*(1-t)*(.45*t+1)
+ }
+ return p.action==='up'?6.6*p.age/jump*(1-p.age/jump):0
+}
 export const crouch=p=>p.action==='down'?Math.min(1,p.age/.065,(slide-p.age)/.07):0
 const depth={cart:.94,log:.47,arch:.49}
-export function collision(row,p,prevX,low,duck,before,after){
+export const obstacleOffset=(row,key)=>row.combo&&key==='cart'?1.3:0
+function contactLane(row,p,prevX,low,duck,before,after){
  for(let i=0;i<3;i++){
   const hazard=row.lanes[i],z=depth[hazard],x=(i-1)*laneWidth
-  const offset=row.combo&&hazard==='cart'?1.3:0
+  const offset=obstacleOffset(row,hazard)
   if(!hazard||before+offset< -z||after+offset>z||Math.min(prevX,p.x)>x+1.16||Math.max(prevX,p.x)<x-1.16)continue
-  if(hazard==='cart'||hazard==='log'&&Math.min(low,lift(p))<.48||hazard==='arch'&&Math.min(duck,crouch(p))<.92)return hazard
+  if(hazard==='cart'||hazard==='log'&&Math.min(low,lift(p))<.48||hazard==='arch'&&Math.min(duck,crouch(p))<.92)return i
  }
- return ''
+ return -1
+}
+export function collision(row,p,prevX,low,duck,before,after){
+ return row.lanes[contactLane(row,p,prevX,low,duck,before,after)]||''
 }
 
 // Every certified row starts and ends at rest, with a full recovery
 // interval. Thus proofs compose for every lane at a join, including the
-// mirrored patterns and the slowest possible approach in each band.
-function crossing(row,start,speed,delay,margin){
+// mirrored patterns. Bound the entire distance swept in each tick relative
+// to the row centre, including acceleration and a sub-tick crossing time.
+function crossing(row,start,slow,fast,delay,margin){
  const p=runner(start),delta=row.lane-start,dir=delta<0?'left':'right'
  const action=row.type==='arch'?'down':row.type==='log'?'up':''
  const combo=action&&row.combo&&Math.abs(delta)===1
@@ -75,7 +108,9 @@ function crossing(row,start,speed,delay,margin){
   if(shifted<Math.abs(delta)&&t>=-first+.31*shifted){if(!move(p,dir))return false;shifted++}
   const x=p.x,h=lift(p),duck=crouch(p)
   advance(p)
-  if(collision(row,p,x,h,duck,-t*speed,-(t+step)*speed))return false
+  const before=Math.max(-t*slow,-t*fast)+step*fast
+  const after=Math.min(-(t+step)*slow,-(t+step)*fast)-step*fast
+  if(collision(row,p,x,h,duck,before,after))return false
  }
  return !p.action&&!p.changing&&!p.queued&&p.lane===row.lane
 }
@@ -86,17 +121,24 @@ export function safeSection(row,previous,slow,fast){
  const key=[...row.lanes,row.type,row.lane,row.combo,slow,fast].join('/')
  if(proven.has(key))return proven.get(key)
  let ok=true
- for(const speed of [slow,fast])for(const lane of [-1,0,1])for(const gap of [.075,.2,.30])for(const spare of [-.026,.026]){
-  if(!crossing(row,lane,speed,gap,spare))ok=false
+ for(const lane of [-1,0,1])for(const gap of [.075,.2,.30])for(const spare of [-.026,.026]){
+  if(!crossing(row,lane,slow,fast,gap,spare))ok=false
  }
  proven.set(key,ok);return ok
+}
+// A row can be laid up to one full interval beyond the visible course.
+// Include the acceleration while it approaches, even over a band boundary.
+const limits=[0,30,90,180,Infinity]
+const leadTime=(horizon+3.18*maxSpeed)/speedAt(0,'infinite')
+export function speedRange(band){
+ return [speedAt(limits[band],'infinite'),speedAt(limits[band+1]+leadTime,'infinite')]
 }
 export function section(index,time,mode,random,previous){
  const practice=mode==='practice',festival=mode==='festival'
  const band=practice?-1:festival?(time<16?0:1):time<30?0:time<90?1:time<180?2:3
- const fast=practice?5.5:festival?9:[7.5,9.5,11,11][band]
- const slow=practice?5.5:festival?4:[6,7,9,11][band]
- const at=(previous?.at||0)+fast*(practice?3.5:band<1?3.18:2.85)
+ const [slow,fast]=practice?[5.5,5.5]:festival?[speedAt(band?16:0,mode)*.67,9]:speedRange(band)
+ const spacing=practice?3.5:festival?(band===0?3.18:2.85):[3,2.85,2.75,2.65][band]
+ const at=(previous?.at||0)+fast*spacing
  const lesson=index%8
  let type=['cart','cart','log','arch','log','log','arch','arch'][lesson]
  let lane=[-1,0,0,0,-1,0,1,0][lesson],combo=lesson>=4
@@ -123,10 +165,10 @@ export function section(index,time,mode,random,previous){
 export function newRun(mode,seed=1){
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const state={mode,p:runner(),rows:[],score:0,hearts:3,metres:0,lanterns:0,streak:0,time:0,slow:0,shield:0,hits:0,
-  flash:0,notice:'',noticeTime:0,finished:false,origin:0,local:0,speed:speedAt(0,mode)}
+  flash:0,impact:null,notice:'',noticeTime:0,finished:false,origin:0,local:0,speed:speedAt(0,mode)}
  let fraction=0,bonus=0,index=0,ticks=0
  function fill(){
-  while(!state.rows.length||state.rows.at(-1).at<state.local+55){
+  while(!state.rows.length||state.rows.at(-1).at<state.local+horizon){
    const row=section(index++,state.time,mode,random,state.rows.at(-1))
    // A moving trail leads to the advertised crossing. Use a compact
    // fixed window so old sections and pickups cannot accumulate.
@@ -148,8 +190,9 @@ export function newRun(mode,seed=1){
    const before=row.at-old,after=row.at-s.local
    if(after>7)break
    if(!row.checkpoint&&after<=7)row.checkpoint={bonus,count:s.lanterns,lane:p.lane}
-   const hit=!s.shield&&!row.hit&&collision(row,p,x,h,duck,before,after)
-   if(hit){
+   const lane=s.shield||row.hit?-1:contactLane(row,p,x,h,duck,before,after)
+   if(lane>=0){
+    const hit=row.lanes[lane]
     s.hits++;s.streak=0;s.flash=.32
     if(mode==='practice'){
      const action=hit==='cart'?'Change lane':hit==='log'?'Jump':'Slide'
@@ -161,7 +204,10 @@ export function newRun(mode,seed=1){
     }
     row.hit=true;s.shield=1.65
     if(mode==='infinite'){
-     s.hearts--;if(!s.hearts)s.finished=true
+     s.hearts--;s.flash=impactTime
+     s.impact={kind:hit,row:row.index,lane,z:-after-obstacleOffset(row,hit),
+      x:(p.x+(lane-1)*laneWidth)/2,y:hit==='log'?.45:hit==='arch'?1.16:.94}
+     if(!s.hearts)s.finished=true
     }else s.slow=1.1
     tell(hit==='log'?'Jump over logs':hit==='arch'?'Slide under arches':'Dodge the carts',1.1)
    }

@@ -2,7 +2,7 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.7.0](release/0.7.0.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.7.1](release/0.7.1.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
@@ -20,13 +20,17 @@ Play as Totoro in a valley that changes with the seasons. Follow paw prints thro
 - **Build a cottage.** Follow the lanterns south to Woodland Village. Pick a green **+** on the village plan to spend your starter logs. Choose the roof, paint the walls and arrange the furniture inside.
 - **Fill your photo journal.** Tap the camera beside **Items** or press **P** outdoors. In autumn, look for the goldfinch on the meadow path. When you see **In frame**, choose **Snap → Keep photo**. Photograph Orchard House in all four seasons to see how the porch changes.
 
-## 🏮 Lantern Run · New in v0.7.0
+## 🏮 Lantern Run
 
 ![Lantern Run at night, with a trail of golden lanterns leading past two carts](release/lantern-run.jpg)
 
-Visit **Woodland Village → Festival → Play Lantern Run**. Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Practice** first, race the **Festival** bell for a paper lantern, or see how far three hearts take you in **Infinite**.
+Open **Minigames** from **Stories** or **Settings**, or press **F2** on desktop. You can also play at the Woodland Village festival stand. When you start from Minigames, **Back to game** returns you to your original spot.
 
-Swipe, tap the on-screen arrows or use your keyboard. To change lanes in midair, swipe up and then left or right. The same trick works during a slide. Each mode keeps its own best score.
+Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Practice** first, race the **Festival** bell for a paper lantern, or see how far three hearts take you in **Infinite**.
+
+Swipe, tap the on-screen arrows or use your keyboard. Change lanes during a jump or slide with a second swipe to the left or right. To land early, swipe down in midair or press **↓**. Press down again once you’re on the ground to slide.
+
+**Infinite** starts faster in v0.7.1 and keeps picking up speed after three minutes. A burst marks each hit, and the heart display shows how many chances you have left. Each mode keeps its own best score.
 
 ## Homestead postcards
 

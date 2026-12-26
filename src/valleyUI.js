@@ -76,7 +76,8 @@ export function makeValleyUI(g){
  function book(){
   const saved=people.filter(p=>v.done(p.i)).length
   let html=heading('The Forgotten Spirits   ·   '+saved+' of 6 stories complete','The Living Valley')+'<section>'
-  if(!g.inside&&!v.zone)html+='<div class="row">'+b('paths','Choose a path')+'<span>'+(g.journal.enabled||g.journal.override?'Now · '+g.journal.guidance().title:'Free explore')+'</span></div>'
+  html+='<div class="row">'+(!g.inside&&!v.zone?b('paths','Choose a path'):'')+b('minigames','Minigames')+
+   (!g.inside&&!v.zone?'<span>'+(g.journal.enabled||g.journal.override?'Now · '+g.journal.guidance().title:'Free explore')+'</span>':'')+'</div>'
   html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+(!g.inside&&(!v.zone||v.zone==='village')?action('field/wildlife','Living world','main'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':s.festival?'The valley is awake. Open Living world for expeditions and the Guardian path.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
   const next=g.journal.guidance()
@@ -197,6 +198,7 @@ export function makeValleyUI(g){
  function handle(id){
   const [name,val]=id.split('/'),i=Number(val)
   switch(name){
+   case 'minigames':close();return g.lantern.open()
    case 'paths':return open('paths')
    case 'path':
     if(val==='stories')return open('book')
@@ -268,6 +270,7 @@ export function makeValleyUI(g){
    return true
   }
   if(g.panel||g.farm.placing||g.home.game.state==='count')return false
+  if(code==='F2'){g.lantern.open();return true}
   if(v.zone==='dwelling'){
    if(code==='KeyU')open('room')
    if(code==='KeyE'&&v.near())v.near().key==='out'?v.leave():open('room',v.near().key)

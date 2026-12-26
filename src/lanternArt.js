@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {rng} from './land.js'
-import {lift,crouch,laneWidth} from './lanternRun.js'
+import {lift,crouch,laneWidth,obstacleOffset,impactTime} from './lanternRun.js'
 
 const {sin,cos,PI}=Math
 function paintTexture(w,h,paint){
@@ -272,8 +272,9 @@ export function lanternScene(renderer,hero,quality,halo){
  for(const key of ['cart','log','arch','light'])batch(key,obstacle(key,mat),24)
  const haloMat=new T.MeshBasicMaterial({map:halo,color:0xff922e,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
  batch('glow',new T.Mesh(new T.PlaneGeometry(1,1),haloMat),64)
- function place(key,x,y,z,size=1){
+ function place(key,x,y,z,size=1,tilt=0){
   const b=batches[key]
+  dummy.rotation.x=tilt
   dummy.position.set(x,y,z);dummy.scale.setScalar(size);dummy.updateMatrix()
   b.setMatrixAt(b.count++,dummy.matrix)
  }
@@ -293,6 +294,28 @@ export function lanternScene(renderer,hero,quality,halo){
  batch('contact',new T.Mesh(new T.PlaneGeometry(3.08,2.2).rotateX(-PI/2),shadow.material.clone()),24)
  batch('spark',new T.Mesh(new T.OctahedronGeometry(.042),new T.MeshBasicMaterial({color:0xffe491,toneMapped:false})),12)
 
+ // One reusable, camera-facing impact. The hollow centre keeps the
+ // character visible and the warm double outline reads against the road.
+ const burst=paintTexture(256,256,c=>{
+  c.translate(128,128)
+  const glow=c.createRadialGradient(0,0,19,0,0,120)
+  glow.addColorStop(0,'#ff683200');glow.addColorStop(.46,'#ff401963');glow.addColorStop(1,'#ff401900')
+  c.fillStyle=glow;c.fillRect(-128,-128,256,256)
+  for(let i=0;i<14;i++){
+   c.rotate(PI/7)
+   c.beginPath();c.moveTo(48,-3);c.lineTo(i%2?92:121,-10)
+   c.lineTo(72,5);c.lineTo(48,3);c.closePath()
+   c.lineWidth=5;c.strokeStyle='#bf3224';c.stroke()
+   c.fillStyle=i%2?'#ffae42':'#fff3a4';c.fill()
+  }
+  c.beginPath();c.arc(0,0,42,0,PI*2)
+  c.lineWidth=8;c.strokeStyle='#eb5c22';c.stroke()
+  c.lineWidth=3;c.strokeStyle='#ffffdc';c.stroke()
+ })
+ const impact=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+  map:burst,transparent:true,depthTest:false,depthWrite:false,toneMapped:false
+ }))
+ impact.renderOrder=10;scene.add(impact)
  const all=Object.values(batches)
  const rim=new T.DirectionalLight(0xffbc71,3.45),sky=new T.HemisphereLight(0xc5d5ff,0xa6aad9,1.98)
  rim.position.set(-3,5,-5);scene.add(rim,sky)
@@ -322,6 +345,14 @@ export function lanternScene(renderer,hero,quality,halo){
   const bank=reduced?0:(p.lane*laneWidth-p.x)*.033
   camera.position.set(reduced?0:p.x*.13,height+(reduced?0:h*.105),back)
   camera.rotation.set(-tilt,0,bank*.19)
+  impact.visible=!!s.impact&&s.flash>0
+  if(impact.visible){
+   const life=s.flash/impactTime
+   impact.position.set(s.impact.x,s.impact.y,.15)
+   impact.quaternion.copy(camera.quaternion)
+   impact.scale.setScalar(reduced?2.35:2.12+1.6*(1-life))
+   impact.material.opacity=Math.min(1,life*2)
+  }
   body.position.set(p.x,h,.02)
   body.rotation.set(0,PI-bank,bank*2.3)
   body.scale.set(.57,.57-.256*duck,.57+.13*duck)
@@ -347,9 +378,18 @@ export function lanternScene(renderer,hero,quality,halo){
    for(let i=0;i<3;i++){
     const key=row.lanes[i]
     if(key&&z<3&&z> -50){
-     const depth=z-(row.combo&&key==='cart'?1.3:0)
-     place(key,(i-1)*laneWidth,0,depth)
-     place('contact',(i-1)*laneWidth,.011,depth,key==='log'?.76:1)
+     let depth=z-obstacleOffset(row,key),size=1,tilt=0
+     // Only the object actually struck tips away. Neighbouring hazards
+     // keep their original position and the burst stays at contact.
+     if(row.index===s.impact?.row&&i===s.impact.lane){
+      const u=1-s.flash/impactTime
+      if(u>=1)continue
+      depth=s.impact.z-(reduced?0:1.6*u*(2-u))
+      tilt=reduced?0:-1.3*u
+      size=1-u*u
+     }
+     place(key,(i-1)*laneWidth,0,depth,size,tilt)
+     place('contact',(i-1)*laneWidth,.011,depth,size*(key==='log'?.76:1))
     }
    }
    for(const q of row.pickups){
@@ -371,7 +411,7 @@ export function lanternScene(renderer,hero,quality,halo){
  }
  function dispose(){
   scene.remove(body)
-  const owned=new Set([road,shade,scene.background])
+  const owned=new Set([road,shade,burst,scene.background])
   scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)owned.add(o.geometry);if(o.material)owned.add(o.material)})
   for(const object of owned)object?.dispose()
  }

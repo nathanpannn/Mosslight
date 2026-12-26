@@ -491,10 +491,13 @@ export function makeHud(canvas,g){
   zone(W-143,24,119,36,()=>g.press('Escape'))
   p.save();p.translate(0,y-H+38);toast(mid);p.restore()
  }
- function bookButton(x,y){
+ function bookButton(x,y,gy=y+48){
   page(x,y,185,40,17);key('U',x+11,y+20,27)
   label(g.valley.zone==='dwelling'?'Room':g.valley.zone==='loft'?'Chronicle':g.valley.zone==='village'?'Village plan':'The Living Valley',x+47,y+20,16,moss,'bold','left',serif)
   zone(x,y,185,40,()=>g.press('KeyU'))
+  page(x,gy,185,40,17);key('F2',x+11,gy+20,27)
+  label('Minigames',x+47,gy+20,16,moss,'bold','left',serif)
+  zone(x,gy,185,40,()=>g.press('F2'))
  }
  function away(camera){
   const v=g.valley,q=v.near(),flight=v.flight,storm=flight==='storm',mid=W/2
@@ -563,7 +566,7 @@ export function makeHud(canvas,g){
   const mid=W*.5
   const first=g.journal.firstSteps?.(choices(g)[0])
   if(first){
-   bookButton(24,24)
+   bookButton(24,24,118)
    page(24,72,185,38,17)
    label('Choose a path',116,91,16,moss,'bold','center')
    zone(24,72,185,38,()=>g.valley.open('paths'))
