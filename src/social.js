@@ -19,7 +19,7 @@ export const social={key:'social',fresh,valid,create(t,s){
  const {g,v}=t
  s.memory??=Array(17).fill(0);s.hearth??=0
  const departed=new Map()
- const away=j=>!!current?.ids.includes(j)
+ const away=j=>!!current?.ids.includes(j)&&!(s.shared===current.round&&(v.zone==='village'||v.zone==='dwelling'))
  const atHome=j=>away(j)?0:Math.min(1,Math.max(0,(g.time-(departed.get(j)??-5))*1.31))
  const fireside=()=>g.mode===2&&v.done(4)&&v.done(5)
  const level=k=>k===16?s.hearth:s.bonds[k]

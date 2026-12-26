@@ -107,8 +107,9 @@ export const estate={key:'estate',fresh,valid,create(t,s){
     card('Landscaping',k?'Preview the refund before replacing. Outdoor projects return half their timber, rounded down.':'Build directly on this empty lot.',
      '<div class="lot-options">'+projects.map((name,j)=>btn('set:'+i+':'+j,(j?name+' · '+costs[j]+' wood':'Clear')+'<small>'+yieldText[j]+'</small>',j===k||quote(i,j).net>g.farm.wood)).join('')+'</div>')
   }
+  const short=['Open','Fruit','Flowers','Hens','Sheep','Glass','Tools','Pond','Bridge','Path','Photos']
   const at=here(),icons=['＋','♣','✿','◉','♧','♢','⚒','≈','⌒','⋯','▣']
-  const plan='<div class="lot-grid">'+s.plots.map((n,j)=>btn('lot:'+j,'<b>'+icons[n]+'</b>'+projects[n]+(at===j?'<small>You</small>':''),false,at===j?'main':'')).join('')+'</div>'
+  const plan='<div class="lot-grid">'+s.plots.map((n,j)=>btn('lot:'+j,'<b>'+icons[n]+'</b><span class="lot-long">'+projects[n]+'</span><span class="lot-short" aria-hidden="true">'+short[n]+'</span>'+(at===j?'<small>You</small>':''),false,at===j?'main':'')).join('')+'</div>'
   return card(['','Cabin','Farmhouse','Woodland estate'][s.rank],['','Use the porch to go inside. Upgrade to store fruit.','The pantry stores 20 fruit. Upgrade to furnish an upstairs loft.','Visit the loft from Room style to furnish a second floor.'][s.rank],
    row(primary('door','Enter home'),s.rank<3?btn('upgrade','Upgrade · '+s.rank*6+' wood',g.farm.wood<s.rank*6):'',btn('exit','Return to valley')))+
    card('↑ North · Home','Choose any lot. The gate is due south.',plan)+

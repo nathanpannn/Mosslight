@@ -21,6 +21,21 @@ test('Residents visit built projects across the ford and return on clear lanes',
  assert.ok(crossed);assert.equal(neighbours.at(0).label,'Cottage A1')
  assert.equal(s.clock,120)
 })
+test('An outing removes the village interaction until the resident gets home',()=>{
+ const {v,build,change,neighbours,s,social,g}=start()
+ v.state.steps[0]=stories[0].length
+ assert.ok(build(0,'home')&&change(0,'invite',0))
+ g.village.residents.push({id:0,position:new Vector3()})
+ social.tick()
+ assert.match(neighbours.today(),/On an outing/)
+ assert.equal(neighbours.targets().length,0)
+ assert.ok(v.go(social.current.at)&&social.join())
+ assert.ok(g.village.enter())
+ assert.equal(neighbours.targets()[0].key,'friend:0')
+ assert.doesNotMatch(neighbours.today(),/On an outing/)
+ s.wildlife.time+=101;social.tick()
+ assert.equal(neighbours.targets().length,0)
+})
 test('Market deliveries respect daily limits, prices, storage caps and reloads',()=>{
  const {g,v,s,farmstead:f,load}=start()
  g.seeds=0

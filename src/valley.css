@@ -117,3 +117,18 @@
 #valley .lot-grid b{font-size:21px;margin-bottom:3px}
 #valley .lot-options{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
 @media(max-width:440px){#valley .lot-grid button{font-size:12px}#valley .lot-grid{gap:2px;padding:2px}}
+#valley .lot-grid,#valley .lot-options{width:100%;box-sizing:border-box}
+#valley .v-desk button:focus-visible{outline:3px solid #8b4822;outline-offset:2px;box-shadow:0 0 0 2px #fff6d8}
+@media(max-width:520px){
+ #valley .v-desk article .row button{flex:1 1 38%;min-height:44px;overflow-wrap:normal;padding-inline:5px}
+ #valley .v-desk nav button{min-height:42px;flex:1 1 22%;min-width:max-content}
+ #valley .v-desk article{padding:11px 10px}
+ #valley .lot-grid button{min-height:54px;line-height:1.25}
+ #valley .lot-options button{min-height:48px}
+}
+@media(max-width:360px){
+ #valley .lot-grid button{font-size:11px;padding-inline:1px}
+ #valley .v-desk nav button{padding-inline:6px}
+}
+#valley .lot-short{display:none}
+@media(max-width:470px){#valley .lot-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#valley .lot-short{display:inline}}

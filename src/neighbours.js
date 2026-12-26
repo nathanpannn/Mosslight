@@ -25,6 +25,7 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
  const task=i=>wishes[i][(day()+i)%3]
  const at=villageDay(t)
  const info=i=>{
+  if(t.social?.away(i))return 'On an outing · Living world → Friends'
   const route=at(i)
   return route?route.label+' · '+(route.moving?'On the village lanes':people[i].routine[(g.mode+day())%3]):'Away from the village'
  }
@@ -34,7 +35,7 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
   const tasks=residents.filter(p=>data[p.i].helped!==day()).length
   const birthdayFriend=residents.find(p=>birthday(p.i))
   return (birthdayFriend?birthdayFriend.name+'’s birthday · ':'')+(tasks?tasks+' open request'+(tasks===1?'':'s'):'All requests filled')+
-   ' · '+residents.map(p=>p.name+' — '+at(p.i).label).join(' · ')
+   ' · '+residents.map(p=>p.name+' — '+((t.social?.away(p.i)?'On an outing · scheduled for ':'')+at(p.i).label)).join(' · ')
  }
  function help(i,kind){
   if(!people[i]||home(i)<0||!v.done(i))return false
@@ -54,7 +55,7 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
     kind==='celebrate'?' shared a birthday cake with you.':kind==='gift'?' loved your gift.':' finished today’s project with you.')
   t.save();return true
  }
- const targets=()=>t.residents.map(r=>({key:'friend:'+r.id,name:people[r.id].name,x:r.position.x,z:r.position.z,r:2.15}))
+ const targets=()=>t.residents.filter(r=>!t.social?.away(r.id)).map(r=>({key:'friend:'+r.id,name:people[r.id].name,x:r.position.x,z:r.position.z,r:2.15}))
  function menu({show,row,card,btn,primary,close},op,a,b){
   if(op!=='friends'&&op!=='friend')return false
   const i=Number(a)
