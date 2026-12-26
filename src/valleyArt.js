@@ -89,11 +89,29 @@ function prop(k){
   box(bed?0x6883aa:k==='basin'?0x51bbca:cream,0,.916,0,2.91,.144,bed?2.32:1.57)
   if(bed)ball(cream,.867,1.116,0,.56,.216,.826)
   else for(const s of [-1,1])cylinder(s<0?slate:teal,s*.9,1.13,0,.28,.307,.28)
+ }else if(k==='castleGate'){
+  // A flared bronze bell on an oak yoke. Keep the post beside the
+  // activation point, leaving the approach and the sightline clear.
+  cylinder(slate,-.77,.136,0,.321,.269,.392)
+  box(cedar,-.77,1.343,0,.207,2.37,.224)
+  box(dark,-.77,2.361,0,.258,.245,.26)
+  box(cedar,-.052,2.466,0,1.864,.176,.237)
+  box(cedar,-.495,2.136,0,.112,.827,.174,0,0,-.774)
+  for(const h of [.43,.627,2.303])cylinder(brass,-.77,h,0,.168,.061,.168)
+  for(const x of [-.77,.717])ball(brass,x,2.472,.121,.058,.058,.025)
+  const profile=[[.036,.41],[.186,.384],[.268,.311],[.291,.153],[.336,-.063],[.411,-.196],[.473,-.229],[.475,-.286],[.411,-.284],[.317,-.157],[.201,.106],[.064,.288]]
+  a.add(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)).reverse(),24),brass,.22,1.741,0,1,1,1)
+  for(const [h,r] of [[1.508,.469],[1.616,.387],[1.982,.301]])a.add(new T.TorusGeometry(r,.026,5,24),0x91502d,.22,h,0,1,1,1,Math.PI/2)
+  a.add(new T.TorusGeometry(.148,.045,7,16),dark,.22,2.232,0,1,1,1)
+  cylinder(dark,.22,1.569,0,.045,.611,.045)
+  ball(0x99572a,.22,1.37,0,.096,.097,.096)
+  cylinder(red,.22,1.061,0,.028,.48,.028)
+  ball(0xecc585,.22,.825,0,.051,.067,.051)
+  for(let j=-1;j<=1;j++)box(red,.22+.031*j,.701,0,.033,.172,.039,0,0,j*.193)
  }else{
   cylinder(slate,0,.14,0,.57,.31,.57)
   cylinder(cedar,0,.62,0,.174,1.15,.174)
-  if(k==='castleGate')a.add(new T.CylinderGeometry(.26,.48,.65,14),brass,0,1.46,0,1,1,1)
-  else a.add(new T.OctahedronGeometry(.44),['meteor','storm','peak'].includes(k)?brass:0x47e2e0,0,1.537,0,1,1.42,1)
+  a.add(new T.OctahedronGeometry(.44),['meteor','storm','peak'].includes(k)?brass:0x47e2e0,0,1.537,0,1,1.42,1)
   cylinder(brass,0,1.082,0,.37,.141,.37)
  }
  return a.done()

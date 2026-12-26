@@ -79,7 +79,9 @@ async function route(){
   for(const [name,x,y,z] of views){
    g.options.quality=name==='approach'||name==='twilight'?'anime':'ultra'
    g.options.season=name==='bell'?0:name==='twilight'?3:1;g.mode=name==='twilight'?1:0
-   resize(w,h);stageAt(-39,z?96:87,0,-.21);g.free=!!z;hold(150)
+   resize(w,h);stageAt(-39,96,0,-.21);g.free=!!z
+   if(!z)check('Boarding route is reachable',g.valley.go(g.valley.points.castleGate))
+   hold(150)
    const q=g.valley.castle
    if(z){
     camera.position.set(q.x+x,q.base+y,q.z+z)
@@ -91,6 +93,18 @@ async function route(){
    }else await snap(name,0)
    check(name+' renders with valid shadows and depth',!gl.getError()&&camera.matrixWorld.elements.every(Number.isFinite))
    await frame()
+  }
+  key('E')
+  const board=g.valley.dialog.querySelector('[data-act="enter/castle"]:enabled')
+  check('E at the bell offers boarding',g.valley.dialog.open&&!!board)
+  board?.click();hold(36)
+  check('Bell opens the moving house',g.valley.zone==='castle')
+  if(g.valley.zone==='castle'){
+   g.free=true;hold(2)
+   camera.position.set(-5.15,3.15,.16);camera.lookAt(-8,2.13,-5.42);camera.updateMatrixWorld()
+   draw();ctx.drawImage(stage,0,0,w,h)
+   await send('hearth.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',.96)))
+   check('Castle interior renders',gl.getError()===gl.NO_ERROR)
   }
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return

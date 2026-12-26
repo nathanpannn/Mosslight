@@ -81,8 +81,47 @@ export function roomDetails(world,zone){
    }
   }
   if(zone==='castle'){
+   // Repeat the exterior brass fittings indoors. Flues start at the
+   // mantle and clear the fireplace opening and the player's walkway.
+   for(const side of [-1,1]){
+    const x=-8+side*1.39
+    cylinder(0x68443c,x,4.1,-6.144,.155,2.82,.155)
+    for(const y of [2.86,3.475,4.933,5.399])cylinder(gold,x,y,-6.144,.193,.079,.193)
+    const X=side*8
+    box(0x974442,X,1.122,7.159,1.525,.049,.488)
+    for(const j of [-1,1])box(0xf3c779,X+j*.68,1.152,7.159,.041,.022,.456)
+    for(let k=-2;k<=2;k++)box(0xe1bb81,X+k*.301,1.159,6.914,.039,.027,.112,0,k*.13)
+   }
+   // Keep the hot coals inside the grate and below Calcifer's expression.
+   box(0x3a353e,-8,.089,-5.123,4.013,.105,1.919)
+   for(let j=-3;j<=3;j++){
+    const x=-8+j*.547
+    box(j%2?0x605253:0x6b5954,x,.151,-5.115,.539,.053,1.808)
+    box(0x423137,x,.189,-4.298,.544,.037,.091)
+   }
+   for(let j=-2;j<=2;j++){
+    const x=-8+j*.38
+    cylinder(0x492b27,x,.264,-5.235,.103,1.139,.091,Math.PI/2,.143*j)
+    ball(0x99502a,x+.079*j,.264,-4.679,.073,.072,.023)
+    ball(0x492822,x+.079*j,.265,-4.657,.041,.046,.014)
+   }
+   for(const s of [-1,1]){
+    box(0x362530,-8+s*.975,.351,-4.537,.086,.435,.112)
+    ball(gold,-8+s*.975,.579,-4.537,.081,.08,.081)
+    const x=-8+s*1.31
+    cylinder(0x53313b,x,2.784,-5.527,.161,.105,.156)
+    cylinder(white,x,2.981,-5.527,.081,.354,.082)
+    ball(0xffb452,x,3.224,-5.527,.051,.115,.049,0,0,.12*s)
+   }
+   box(0x3c2e31,-8,.367,-4.539,1.996,.071,.071)
+   for(let i=-4;i<=4;i++)box(0x3c2e31,-8+i*.197,.306,-4.539,.034,.228,.042)
+   box(0x482924,-8,2.454,-5.112,3.978,.072,.071)
+   for(let i=-3;i<=3;i++)ball(gold,-8+i*.549,2.574,-5.068,.041,.041,.021)
+   box(0x42716b,-8.112,2.782,-5.535,1.11,.098,.502,0,.118)
+   box(white,-8.094,2.851,-5.546,1.084,.054,.454,0,.118)
+   box(0x9f4835,-8.131,2.934,-5.529,.981,.117,.474,0,-.072)
    for(let i=0;i<9;i++)box(i%2?gold:red,5.39+i*.672,3.44+.12*Math.sin(i),-9.141,.29,.19,.068,0,0,i*.81)
-   for(let i=0;i<14;i++)ball(i%2?gold:0xff5e0e,-8+.85*Math.sin(i*2),.482,-5+.3*Math.cos(i),.196,.24,.185)
+   for(let i=0;i<14;i++)ball(i%2?0xb6451e:0xff6012,-8+.85*Math.sin(i*2),.346,-5+.3*Math.cos(i),.125,.064,.106)
    for(let k=0;k<6;k++){
     const x=-9.17+.456*k
     cylinder(k%2?0xa33a29:0x4b685a,x,1.106,3.182,.14,.28,.134)
