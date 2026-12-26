@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {registerMaps} from './detail.js';
-import {paintedRelief} from './relief.js';
+import {finishRows,paintedReliefRows} from './relief.js';
 import {inClearing} from './villageMap.js';
 
 // The valley's five landmarks. Each building is drawn in its own local frame.
@@ -17,7 +17,8 @@ function randomStream(seed) {
   return () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0) / 4294967296);
 }
 
-export function surfaceTexture(kind,n) {
+export function surfaceTexture(kind,n) {return finishRows(surfaceRows(kind,n))}
+function* surfaceRows(kind,n) {
   const wood=kind==='timber',canvas=kind==='trim',data=new Uint8Array(n*n*4), random=randomStream(wood?61:32);
   const field=Float32Array.from({length:64*64},random),fibre=randomStream(913);
   const noise=(u,v,p)=>{
@@ -27,7 +28,9 @@ export function surfaceTexture(kind,n) {
     const a=i&(p-1),b=(i+1)&(p-1),c=(j&(p-1))*64,d=((j+1)&(p-1))*64;
     return ((1-f)*field[a+c]+f*field[b+c])*(1-g)+((1-f)*field[a+d]+f*field[b+d])*g;
   };
-  for(let y=0,k=0;y<n;y++) for(let x=0;x<n;x++,k+=4) {
+  for(let y=0,k=0;y<n;y++) {
+    if(y&&y%4===0)yield;
+    for(let x=0;x<n;x++,k+=4) {
     const u=x/n,v=y/n,n1=noise(u,v,4),n2=noise(u,v,16),n3=noise(u,v,64);
     const swirls=v*31+n1*1.37+n2*.4+n3*.091;
     const weave=canvas?6*(sin(u*TAU*32)+sin(v*TAU*40))+9*sin((u+v)*TAU*16):0;
@@ -50,6 +53,7 @@ export function surfaceTexture(kind,n) {
       data[k+3]=Math.min(255,255*f)
     }
   }
+  }
   const map=new T.DataTexture(data,n,n);
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
@@ -57,16 +61,25 @@ export function surfaceTexture(kind,n) {
   return map;
 }
 
+export function* paintRows(family,n){
+  const map=yield* surfaceRows(family,n)
+  map.name=family
+  let complete=false
+  try{
+    const relief=yield* paintedReliefRows(map,family==='timber')
+    complete=true
+    return {map,...relief}
+  }finally{if(!complete)map.dispose()}
+}
+
 function supplies(scene) {
   const trim=scene.userData.trimSheet={value:null}
   function paint(family,roughness,metalness=0){
     const material=new T.MeshStandardMaterial({vertexColors:true,roughness,metalness})
-    registerMaps(scene,family,n=>{
-      const map=surfaceTexture(family,n)
-      map.name=family
-      const relief=paintedRelief(map,family==='timber')
-      return {map,...relief}
-    },maps=>{Object.assign(material,maps);if(family==='trim')trim.value=maps.map})
+    registerMaps(scene,family,n=>finishRows(paintRows(family,n)),maps=>{
+      Object.assign(material,maps)
+      if(family==='trim')trim.value=maps.map
+    },n=>paintRows(family,n))
     if(family==='copper')material.normalScale.setScalar(.095)
     if(family==='trim')material.side=T.DoubleSide
     return material

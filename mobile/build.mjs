@@ -129,7 +129,7 @@ function mobile(path,source){
 
   replace(/textContent=\{ultra:[^\n]*\[options.quality\]/,'textContent=qualityLabel(g,hdr)')
 
-  replace('g.settings={open,close,quality,weather,panel}', 'g.settings={open,close,quality,weather,panel,sync}')
+  replace('g.settings={open,close,quality,weather,panel,qualityNote}', 'g.settings={open,close,quality,weather,panel,qualityNote,sync}')
   replace('Controls & sound','Controls')
  }
  return s

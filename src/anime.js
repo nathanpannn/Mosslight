@@ -100,7 +100,7 @@ function shade(shader,actor,solid){
 // shell are ours. Swapping for the duration of a draw also covers reflections,
 // direct-to-screen rooms and non-HDR devices without touching UI previews.
 export function makePainter(actors){
- const bodies=new WeakSet(),cache=new WeakMap(),nodes=[],originals=[]
+ const bodies=new WeakSet(),cache=new WeakMap(),arrays=new WeakMap(),nodes=[],originals=[]
  for(const root of actors)root.traverse(node=>bodies.add(node))
  const skip=new Set(['id','uuid','_listeners','version','onBeforeCompile','customProgramCacheKey'])
  let frame=0
@@ -140,10 +140,24 @@ export function makePainter(actors){
   }
   return mat
  }
+ // Refresh slots even for an existing array. Outfits and seasons can edit
+ // them in place, and material uniforms can change without a version bump.
+ function paintedArray(src,actor){
+  let pair=arrays.get(src)
+  if(!pair){pair=[[],[]];arrays.set(src,pair)}
+  const list=pair[+actor]
+  list.length=src.length
+  let changed=false
+  for(let i=0;i<src.length;i++){
+   list[i]=variant(src[i],actor)
+   if(list[i]!==src[i])changed=true
+  }
+  return changed?list:src
+ }
  function apply(node){
   if(!node.isMesh||!node.material)return
   const src=node.material,actor=bodies.has(node)
-  const next=Array.isArray(src)?src.map(m=>variant(m,actor)):variant(src,actor)
+  const next=Array.isArray(src)?paintedArray(src,actor):variant(src,actor)
   if(next===src)return
   nodes.push(node);originals.push(src);node.material=next
  }

@@ -10,11 +10,19 @@ function tiled(bytes,n,name,repeat){
  map.anisotropy=4;map.repeat.set(repeat,repeat);map.needsUpdate=true
  return map
 }
-export function relief(n,height,{name,strength,repeat=1,polish=.3}){
+export function finishRows(rows){
+ let step
+ do step=rows.next();while(!step.done)
+ return step.value
+}
+export function relief(n,height,options){return finishRows(reliefRows(n,height,options))}
+function* reliefRows(n,height,{name,strength,repeat=1,polish=.3}){
  const normals=new Uint8Array(n*n*4),surface=new Uint8Array(n*n*4)
  const at=(x,y)=>height[((y+n)%n)*n+(x+n)%n]
  const unit=v=>Math.max(0,Math.min(1,v))
- for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++,k+=4){
+ for(let y=0,k=0;y<n;y++){
+  if(y&&y%4===0)yield
+  for(let x=0;x<n;x++,k+=4){
   const h=at(x,y),a=at(x-1,y),b=at(x+1,y),c=at(x,y-1),d=at(x,y+1)
   const dx=(a-b)*strength,dy=(c-d)*strength,len=1/Math.hypot(dx,dy,1)
   normals[k]=Math.round(127.5*(1+dx*len))
@@ -25,6 +33,7 @@ export function relief(n,height,{name,strength,repeat=1,polish=.3}){
   surface[k]=255*(1-.37*cavity)
   surface[k+1]=255*(1-polish*unit(h*1.26-.07-.2*cavity))
   surface[k+2]=0;surface[k+3]=255
+ }
  }
  const params=tiled(surface,n,name+' · occlusion and roughness',repeat)
  return {normalMap:tiled(normals,n,name+' · normal',repeat),roughnessMap:params,aoMap:params}
@@ -44,10 +53,15 @@ export function groundRelief(noise,n=384){
  }
  return relief(n,height,{name:'Meadow earth',strength:1.65*n/384,repeat:64,polish:.48})
 }
-export function paintedRelief(map,wood){
+export function paintedRelief(map,wood){return finishRows(paintedReliefRows(map,wood))}
+export function* paintedReliefRows(map,wood){
  const {data,width:n}=map.image
- const field=Float32Array.from({length:n*n},(_,i)=>Math.max(0,(data[4*i]-(wood?190:204))/(wood?65:51)))
- return relief(n,field,{name:wood?'Cedar grain':'Stone and plaster',strength:(wood?.73:.55)*Math.sqrt(n/256),polish:wood?.34:.23})
+ const field=new Float32Array(n*n)
+ for(let i=0;i<field.length;i++){
+  if(i&&i%8192===0)yield
+  field[i]=Math.max(0,(data[4*i]-(wood?190:204))/(wood?65:51))
+ }
+ return yield* reliefRows(n,field,{name:wood?'Cedar grain':'Stone and plaster',strength:(wood?.73:.55)*Math.sqrt(n/256),polish:wood?.34:.23})
 }
 
 // A periodically wrapped four-metre patch of gravel. RG encode the slope,

@@ -1,7 +1,7 @@
 import {protect} from './autosave.js'
 import * as T from 'three'
 import {makePainter} from './anime.js'
-import {detailPass,updateMaps} from './detail.js'
+import {detailPass,updateMaps,cancelMaps} from './detail.js'
 import {renderProfile} from './renderProfile.js'
 import {daylight} from './daylight.js'
 import {makeTerrain,drawLand,shrineSolids,sleeperSolids,clamp} from './land.js'
@@ -141,6 +141,7 @@ export function boot(qa=false){
  }
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
+ const mapsReady=()=>{painted=''}
  let painted='',width=innerWidth,height=innerHeight
  const settings=makeSettings(g,store,k=>{
   if(k==='quality'||k==='reset')resize(width,height)
@@ -208,7 +209,11 @@ export function boot(qa=false){
  function draw(){
   renderer.info.reset()
   photos.update()
-  updateMaps(scene,g)
+  const preparing=updateMaps(scene,g,qa?null:mapsReady)
+  if(!!g.preparingMaps!==preparing){
+   g.preparingMaps=preparing
+   settings.qualityNote()
+  }
   const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
   g.detailStats=details(activeScene,camera,g)
   illustration.value=Number(g.options.quality==='anime')
@@ -248,6 +253,7 @@ export function boot(qa=false){
  }
  g.search();resize();simulate(.016,true);draw()
  stage.addEventListener('webglcontextlost',event=>{
+  cancelMaps(scene)
   event.preventDefault();g.keys.clear();g.panel='help'
   splash.textContent='The graphics device paused. Waiting for the browser to reconnect…';splash.hidden=false
  })

@@ -72,6 +72,10 @@ export function makeSettings(g,store,apply,hdr){
   panel.querySelectorAll('section').forEach((b,j)=>b.hidden=j!==i)
   elem('.options').scrollTop=0
  }
+ function qualityNote(){
+  if(g.preparingMaps){elem('#note-quality').textContent='Finishing textures… You can keep playing.';return}
+  elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',anime:hdr?'Painted skies, soft cel shading and fine outlines.':'Painted colours and soft shading without HDR.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
+ }
  function sync(){
   const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.clock.auto?3:g.mode,weather:g.weather}
   elem('#note-soundtrack').textContent=['Piano, seasonal music and waltz in turn.','Orchard at Dawn · piano and woodwinds.','Lantern Waltz · strings and piano.','A different theme for each season.'][options.soundtrack]
@@ -90,7 +94,7 @@ export function makeSettings(g,store,apply,hdr){
   reflect.disabled=!hdr||options.quality==='performance'
   if(reflect.disabled)reflect.checked=false
   elem('#note-reflections').textContent=!hdr?'Unavailable on this graphics device.':reflect.disabled?'Choose Balanced, High, Ultra or Anime.':'Reflect the valley in lakes and puddles.'
-  elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',anime:hdr?'Painted skies, soft cel shading and fine outlines.':'Painted colours and soft shading without HDR.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
+  qualityNote()
  }
  function persist(){
   const ok=save()
@@ -154,5 +158,5 @@ export function makeSettings(g,store,apply,hdr){
    if(panel.open&&!elem('.save-panel').hidden&&!elem('.save-choices').hidden)resetSave(true)
   })
  }
- return g.settings={open,close,quality,weather,panel}
+ return g.settings={open,close,quality,weather,panel,qualityNote}
 }

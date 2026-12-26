@@ -14,20 +14,70 @@ export function sideFor(family,quality,phone=false){
 
 // One owner per family per scene. Replace the maps on live materials and
 // uniforms, including depth materials, before freeing the previous mip chains.
-const catalogs=new WeakMap()
-export function registerMaps(scene,family,make,bind){
+const catalogs=new WeakMap(),pending=new WeakMap()
+export function registerMaps(scene,family,make,bind,rows){
  if(!catalogs.has(scene))catalogs.set(scene,[])
- catalogs.get(scene).push({family,make,bind})
+ catalogs.get(scene).push({family,make,bind,rows})
 }
-export function updateMaps(scene,g){
- for(const group of catalogs.get(scene)||[]){
-  const n=sideFor(group.family,g.options.quality,!!g.renderInfo)
-  if(group.size===n)continue
-  const maps=group.make(n)
-  group.bind(maps)
-  if(group.maps)for(const tex of new Set(Object.values(group.maps)))tex.dispose()
-  group.maps=maps;group.size=n
+function retire(maps){
+ if(maps)for(const tex of new Set(Object.values(maps)))tex.dispose()
+}
+function install(group,maps,size){
+ group.bind(maps)
+ retire(group.maps)
+ group.maps=maps;group.size=size
+}
+export function cancelMaps(scene){
+ const job=pending.get(scene)
+ if(!job)return
+ clearTimeout(job.timer)
+ job.rows?.return()
+ for(const item of job.items)retire(item.maps)
+ pending.delete(scene)
+}
+// Only yield on live preset changes. The first frame, synchronous tools and
+// photo checks always receive a complete set. Keep the previous maps bound
+// until the whole replacement can be installed at the start of a draw.
+function prepare(scene,job,ready){
+ function slice(){
+  if(pending.get(scene)!==job)return
+  const end=performance.now()+4
+  do{
+   const item=job.items[job.index]
+   job.rows??=item.group.rows(item.size)
+   const step=job.rows.next()
+   if(step.done){
+    item.maps=step.value;job.rows=null
+    if(++job.index===job.items.length){ready();return}
+   }
+  }while(performance.now()<end)
+  job.timer=setTimeout(slice,1)
  }
+ job.timer=setTimeout(slice,1)
+}
+export function updateMaps(scene,g,ready){
+ const quality=g.options.quality,phone=!!g.renderInfo
+ let job=pending.get(scene)
+ if(job&&(!ready||job.quality!==quality||job.phone!==phone)){
+  cancelMaps(scene);job=null
+ }
+ if(job){
+  if(job.index<job.items.length)return true
+  for(const item of job.items)install(item.group,item.maps,item.size)
+  pending.delete(scene)
+ }
+ for(const group of catalogs.get(scene)||[]){
+  const size=sideFor(group.family,quality,phone)
+  if(group.size===size)continue
+  if(ready&&group.maps&&group.rows){
+   job??={items:[],quality,phone,index:0}
+   job.items.push({group,size})
+  }else install(group,group.make(size),size)
+ }
+ if(job&&job.index===0){
+  pending.set(scene,job);prepare(scene,job,ready);return true
+ }
+ return false
 }
 export function mapStats(scene){
  const sizes={},seen=new Set()

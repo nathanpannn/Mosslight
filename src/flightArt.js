@@ -103,14 +103,30 @@ export function dragon(){
  const p=geo.attributes.position,base=p.array.slice()
  geo.computeBoundingSphere();geo.boundingSphere.radius+=2.42
  p.setUsage(T.DynamicDrawUsage)
+ // Seam duplicates share a wave. Retain double precision until setXY
+ // writes the final vertex so even the smallest whiskers follow the old pose.
+ const groups=new (p.count>65535?Uint32Array:Uint16Array)(p.count)
+ const depth=[]
+ {
+  const ids=new Map()
+  for(let i=0;i<p.count;i++){
+   const z=base[3*i+2]
+   if(!ids.has(z)){ids.set(z,depth.length);depth.push(z)}
+   groups[i]=ids.get(z)
+  }
+ }
+ const xs=new Float64Array(depth.length),ys=new Float64Array(depth.length)
  // Displace a continuous surface. The amplitude approaches zero at the
  // rider's seat. Feet and head sample the same wave as the spine.
  function swim(t){
   const wave=z=>sin(2.36*t+.54*z)*Math.min(1.72,.029*z*z)
   const bob=z=>-.733+cos(2.56*t+.687*z)*Math.min(.94,.022*z*z)
+  for(let j=0;j<depth.length;j++){
+   xs[j]=wave(depth[j]);ys[j]=bob(depth[j])
+  }
   for(let i=0;i<p.count;i++){
-   const z=base[3*i+2]
-   p.setXY(i,base[3*i]+wave(z),base[3*i+1]+bob(z))
+   const j=groups[i]
+   p.setXY(i,base[3*i]+xs[j],base[3*i+1]+ys[j])
   }
   p.needsUpdate=true
   head.position.set(wave(3.57),bob(3.57),3.57)
