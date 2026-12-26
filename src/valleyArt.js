@@ -5,6 +5,7 @@ import {crossing} from './regionArt.js'
 import {estateArt,trailGate} from './estateArt.js'
 import {dwellingArt} from './dwellingArt.js'
 import {villageWorld} from './villageArt.js'
+import {walker} from './walkingHouse.js'
 import {assembly} from './magic.js'
 import {figure,wings,dragon} from './visitors.js'
 import {bridges,distance,V} from './land.js'
@@ -50,51 +51,6 @@ function cog(){
  }
  a.ball(brass,0,0,.05,.24,.24,.25)
  return a.done()
-}
-function walker(){
- const a=assembly(),{ball,box,cylinder}=a
- ball(0x905045,0,5.33,0,4.83,3.86,3.77)
- cylinder(dark,0,4.7,0,4.89,.49,3.91)
- for(let j=0;j<12;j++){
-  const x=Math.sin(2.4*j)*(j<7?3.7:2.1),z=Math.cos(j*2.4)*(j<7?2.76:1.56),y=j<7?6.8:9.05,h=1.36+(j%4)*.55
-  cylinder(j%2?0xc17953:0x7a7271,x,y,z,1.31,h*1.6,1.31)
-  a.add(new T.ConeGeometry(1.54,2,9),j%2?0x674456:0x8e3335,x,y+h*.8+.8,z,1,1,1)
-  for(let k=-1;k<=1;k++)box(cream,x+k*.54,y+.49,z+1.28-.123*Math.abs(k),.29,.55,.16)
- }
- for(const s of [-1,1]){
-  for(let j=0;j<3;j++){
-   const x=s*(3+j*.57),y=9.68-.6*j
-   cylinder(slate,x,y,-1,.493,6.3,.493,-.23,0,-.21*s)
-   for(let k=0;k<4;k++)cylinder(k%2?brass:cedar,x+k*.175*s,y+.81*k,-1-.19*k,.584,.194,.584,-.23,0,-.21*s)
-  }
-  ball(0xd2a652,1.66*s,5.41,3.31,.84,.83,.59)
-  ball(dark,1.66*s,5.37,3.71,.53,.58,.34)
-  ball(cream,1.66*s,5.36,4,.256,.26,.14)
-  box(cedar,5.44*s,6.29,0,3.61,.32,1.28,0,0,s*.28)
- }
- box(0xc45938,0,4.1,3.89,4.51,.83,1)
- for(let i=-4;i<=4;i++)box(cream,i*.437,4.2,4.416,.319,.413,.16)
- const root=new T.Group(),shell=a.done(),gear=cog()
- root.add(shell);place(root,gear,0,7.2,4.05)
- const leg=assembly()
- leg.cylinder(dark,0,-1.42,0,.361,3.85,.39,.32)
- leg.ball(cedar,0,-1.53,0,.646,.661,.653)
- leg.ball(slate,0,-3.29,-.52,.768,.363,1.09)
- const foot=leg.done(),legs=[],smoke=[]
- for(let j=0;j<4;j++)legs.push(place(root,foot.clone(),j%2?2.88:-2.88,3.5,j<2?-1.93:1.93))
- const cloud=new T.Mesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xe0dbca,transparent:true,opacity:.62,depthWrite:false}))
- for(let j=0;j<9;j++)smoke.push(place(root,cloud.clone()))
- return {root,walk(t){
-  gear.rotation.z=t;root.rotation.z=.023*Math.sin(t*2);shell.position.y=.14*Math.sin(t*4)
-  for(const [j,leg] of legs.entries()){
-   const a=t*2+(j===1||j===2?Math.PI:0)
-   leg.rotation.x=.26*Math.cos(a);leg.position.y=3.47+.7*Math.max(0,Math.sin(a))
-  }
-  for(const [j,part] of smoke.entries()){
-   const a=(t*.32+j/9)%1
-   part.position.set(-3.56+a*4,12.55+6*a,-1.6+Math.sin(a*6)*.85);part.scale.setScalar(.21+1.24*Math.sin(a*Math.PI))
-  }
- }}
 }
 function prop(k){
  const a=assembly(),{box,ball,cylinder}=a
@@ -275,7 +231,7 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   if(j%2){rails.cylinder(red,x,h+.54,z,.096,1.18,.096);rails.ball(brass,x,h+1.19,z,.119,.129,.112)}
  }
  scene.add(rails.done())
- const castle=walker();scene.add(castle.root)
+ const castle=walker(grains);scene.add(castle.root)
  const ride=dragon();scene.add(ride.root)
  const howling=figure(5);place(howling,wings(),0,1.31,-.26);scene.add(howling)
  const rings=Array.from({length:5},()=>place(scene,new T.Mesh(new T.TorusGeometry(5.45,.147,8,60),new T.MeshBasicMaterial({color:0xffce57}))))
@@ -337,7 +293,7 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   }
   for(const [i,o]of structures.entries())o.visible=!v.buildings[i].felled
   castle.root.position.set(v.castle.x,v.castle.base+.37,v.castle.z)
-  castle.root.rotation.y=.33*Math.cos(v.march);castle.walk(time*(v.done(4)?1:.6))
+  castle.root.rotation.y=.33*Math.cos(v.march);castle.walk(time*(v.done(4)?1:.6),g,distance(g.p,v.castle))
   const q=v.goal()
   mark.visible=!!q&&!v.flight&&!g.free&&g.journal.enabled&&!g.journal.override&&!g.farm.pin
   if(q)mark.position.set(q.x,q.y+2.71+.23*Math.sin(time*2),q.z)
