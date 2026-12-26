@@ -229,6 +229,7 @@ function boot(mat){
 }
 export function walker(grains){
  const mat=joinery(grains),a=kit(mat),d=kit(mat),root=new T.Group(),body=mount(root,new T.Group())
+ mat.defines.WALKING_HOUSE=1
  root.name='The moving house'
  boiler(a,d)
  // The lower cottages hang over the boiler. The upper storeys are an
@@ -308,7 +309,7 @@ export function walker(grains){
   const toe=mount(knee,foot.clone(),0,-1.746)
   legs.push({hip,knee,toe})
  }
- const vapor=new T.MeshStandardMaterial({color:0xe2ddd6,transparent:true,opacity:.4,depthWrite:false})
+ const vapor=new T.MeshStandardMaterial({color:0xb7b2ad,transparent:true,opacity:.46,depthWrite:false})
  vapor.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     diffuseColor.a*=pow(max(dot(normal,normalize(vViewPosition)),0.),2.6);
@@ -317,7 +318,7 @@ export function walker(grains){
  }
  const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),vapor,24)
  smoke.frustumCulled=false;body.add(smoke)
- const puff=new T.Object3D()
+ const puff=new T.Object3D(),soot=new T.Color()
  function walk(t,g,distance){
   mat.userData.update(g)
   fine.visible=distance<=(g.options.quality==='performance'?31:58)
@@ -340,9 +341,10 @@ export function walker(grains){
    const u=(t*.31+Math.floor(i/6)*.25+(i%6)*.171)%1,[x,y,z]=mouths[i%6]
    puff.position.set(x+u*u*4+u*.373*sin(i),y+u*5.55,z+sin(u*5+i)*.54*u)
    puff.scale.setScalar(.027+(.393+u*.94)*sin(u*pi)**.47)
+   smoke.setColorAt(i,soot.setScalar(.31+.92*u))
    puff.updateMatrix();smoke.setMatrixAt(i,puff.matrix)
   }
-  smoke.instanceMatrix.needsUpdate=true
+  smoke.instanceMatrix.needsUpdate=true;smoke.instanceColor.needsUpdate=true
  }
  return {root,walk}
 }

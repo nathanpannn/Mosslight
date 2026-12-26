@@ -19,11 +19,11 @@ export function haloTexture(){
  ctx.fillStyle=q;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c)
 }
 const skies=[
- {name:'Morning',top:0x147cc0,rim:0xb5eef3,fog:0x89c4d9,cloud:0xfffcdf,sun:0xffebbc,ambient:0xb9e6ff,earth:0xffd7c5,power:4.27,fill:1.25},
+ {name:'Morning',top:0x0879bd,rim:0xafe1ef,fog:0x8dbfd2,cloud:0xfffdf1,sun:0xffebc6,ambient:0xb8e4ff,earth:0xe5d8b9,power:4.21,fill:1.26},
  {name:'Apricot dusk',top:0x777bc7,rim:0xffc69a,fog:0xf0bec0,cloud:0xffb98b,sun:0xffab73,ambient:0xc7d6ff,earth:0xe49bba,power:3.16,fill:1.27},
  {name:'Firefly night',top:0x101d54,rim:0x306997,fog:0x497095,cloud:0x4874a0,sun:0x9db8ff,ambient:0x8eb9ff,earth:0xb5a1cf,power:1.29,fill:1.02}
 ]
-const harvest={name:'Harvest light',top:0x407da6,rim:0xffdfa9,fog:0x94b6c6,cloud:0xffecd3,sun:0xffdd9e,ambient:0xb1d2ff,earth:0xebbb9c,power:4.95,fill:1.13}
+const harvest={name:'Harvest light',top:0x247daa,rim:0xf4dfbe,fog:0x91b7cd,cloud:0xfff4de,sun:0xffe0ac,ambient:0xb5d9ff,earth:0xe3bd99,power:4.78,fill:1.17}
 export function makeSky(scene,tex){
  const autumn=scene.userData.autumn||{value:0}
  const dawn=new V(-.58,.326,-1).normalize()
@@ -38,6 +38,9 @@ export function makeSky(scene,tex){
    vec2 p=d.xz/(.12+h)*.148+vec2(.365+clock*.0019,.253);
    float n=texture2D(tex,p).r*.75+texture2D(tex,p*2.2+vec2(.27,.3)).r*.19+texture2D(tex,p*5.6).r*.06;
    vec3 sky=mix(rimC,topC,smoothstep(-.09,.36,h)*.73+.24*min(1.,h*2.2));
+   // A band of clear blue above the valley, most visible away from the sun.
+   float clearDay=(1.-night)*(1.-storm)*smoothstep(.12,.3,solar.y);
+   sky=mix(sky,topC,.23*clearDay*smoothstep(.025,.19,h)*(1.-smoothstep(.22,.6,h)));
    float cover=0.;
    // Layer sunward edges over denser, cool cloud bases. The viewing angle
    // displaces successive layers and the high wisps drift at another rate.
@@ -49,11 +52,13 @@ export function makeSky(scene,tex){
      float a=texture2D(tex,q).r*.615+texture2D(tex,q*2.24+vec2(.27,.3)).r*.20+
        texture2D(tex,q*11.17-t*.027).r*.055+
        texture2D(tex,q*6.3+vec2(.047*t,0.)).r*.09+n*.04;
-     float thick=smoothstep(.535,.61,a+.162*storm-.21*(t-.46)*(t-.46))*smoothstep(.01,.151,h);
+     float thick=smoothstep(.54,.602,a+.162*storm-.21*(t-.46)*(t-.46))*smoothstep(.01,.151,h);
      float depth=texture2D(tex,q+solar.xz*.018).r;
      float scatter=clamp((a-depth)*4.2+.59*t+.3,.0,1.);
      vec3 base=mix(topC,rimC,.51)*vec3(.57,.63,.71);
      vec3 overcast=mix(base,cloudC*(1.15+1.23*pow(s,17.)-.43*storm),scatter);
+     float edge=smoothstep(.39,.69,a)*smoothstep(.02,.12,a-depth+.02);
+     overcast+=vec3(.235,.23,.21)*edge*clearDay*(.35+.65*t);
      float lining=(1.-storm)*(1.-night)*pow(s,6.)*(1.-thick)*scatter;
      overcast+=sunC*lining*(.68+.51*t);
      sky=mix(sky,overcast,thick*.58);
@@ -104,9 +109,11 @@ export function makeSky(scene,tex){
   const rock=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
   rock.onBeforeCompile=s=>{
    s.uniforms.ridgeNoise={value:tex}
+   s.uniforms.ridgeClock=u.clock
+   s.uniforms.ridgeNight=u.night
    s.uniforms.coldSeason=scene.userData.calendar||{value:1}
    s.vertexShader='varying vec3 highland;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhighland=position;')
-   s.fragmentShader='varying vec3 highland; uniform sampler2D ridgeNoise;uniform float coldSeason;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   s.fragmentShader='varying vec3 highland; uniform sampler2D ridgeNoise;uniform float coldSeason,ridgeClock,ridgeNight;\n'+s.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     vec2 ridgeUV=(highland.xz+vec2(.27,.38)*highland.y)*.003;
     vec3 crest=texture2D(ridgeNoise,ridgeUV).rgb;
@@ -121,11 +128,22 @@ export function makeSky(scene,tex){
     diffuseColor.rgb*=mix(vec3(.74,.84,.97),vec3(1.14,1.087,1.),.63*ravine+.37*facets);
     float snowLine=coldSeason==2.?34.:coldSeason==3.?58.:coldSeason==1.?78.:70.;
     float snow=smoothstep(snowLine,snowLine+9.,highland.y+crest.g*13.-gorge*26.+ledge*8.);
-    snow*=.72+.28*ravine;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.84,.91)*(.68+.48*ledge),snow);
+    // Snow catches on shelves, leaving diagonally broken blue rock exposed.
+    float cut=texture2D(ridgeNoise,vec2(fracture.x*.008-highland.y*.0018,highland.y*.002)+crest.rr*.028).r;
+    float seams=smoothstep(.41,.59,.62*cut+.24*strata.r+.14*crest.g);
+    float alpine=smoothstep(snowLine-11.,snowLine+28.,highland.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.225,.31)*(.70+.47*ledge),alpine*(1.-seams)*.78);
+    snow*=.42+.31*ravine+.27*seams;
+    vec3 ice=mix(vec3(.34,.51,.69),vec3(.96,.925,.84),smoothstep(.32,.75,.69*ledge+.31*seams));
+    diffuseColor.rgb=mix(diffuseColor.rgb,ice,snow);
    `).replace('#include <fog_fragment>',`
-    float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(.72,.38,smoothstep(19.,117.,highland.y)));
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
+    float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(.72,.265,smoothstep(19.,117.,highland.y)));
+    // Narrow drifting ribbons disappear below the first foothills.
+    vec2 driftUV=highland.xz*.0021+ridgeClock*vec2(.00053,-.00021);
+    float wisp=texture2D(ridgeNoise,driftUV).r;
+    float bank=(1.-smoothstep(2.,18.,abs(highland.y-12.-wisp*36.)))*smoothstep(.33,.68,wisp);
+    vec3 haze=mix(fogColor,vec3(.85,.91,.95),.33*(1.-ridgeNight)*bank);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,veil+(1.-veil)*.31*bank);
    `)
   }
   const mountain=new T.Mesh(geo,rock);scene.add(mountain)
@@ -138,7 +156,7 @@ export function makeSky(scene,tex){
  }
  let mode=-1,season=-1,month=-1
  const snowDay={...skies[0],top:0x477bad,rim:0xe6efff,fog:0xc2daef,cloud:0xfffaff,sun:0xffe2c6,ambient:0xc2dcff,earth:0xa1b2c9,power:3.27,fill:1.58}
- const blossomDay={...skies[0],top:0x3199cd,rim:0xffebdf,fog:0xb9d5df,cloud:0xfff4e7,sun:0xffe1c8,earth:0xffcbbd,power:4.3}
+ const blossomDay={...skies[0],top:0x188cc3,rim:0xe2edf1,fog:0xaccfde,cloud:0xfff9ed,sun:0xffe4c8,earth:0xf9d1b8,power:4.25}
  const steel=new T.Color(0x48667f),pearl=new T.Color(0xadc6d4),silver=new T.Color(0xd1e6ec)
  const ice=new T.Color(0xaccdfa),petal=new T.Color(0xffc8ba)
  // Interpolate linear sky radiance, irradiance and direction together, including

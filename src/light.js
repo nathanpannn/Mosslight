@@ -169,10 +169,15 @@ export function makeLens(renderer,camera,sky,noise){
     float drift=texture2D(grain,world.xz*.0041+phase*vec2(.0018,.00038)).r;
     float mistLine=nearGround*smoothstep(28.,126.,z)*smoothstep(.28,.81,drift)*mix(.4,.11,smoothstep(20.,72.,worldFromView[3].y));
     float sunrise=pow(max(0.,dot(normalize(ray),solarDir)),8.);
-    vec3 veil=mix(vec3(.24,.49,.61),vec3(1.21,.786,.44),sunrise);
+    vec3 veil=mix(vec3(.24,.475,.675),vec3(1.14,.804,.52),sunrise);
     float daylight=clamp(mist+.22-.65*dusk,0.,1.);
     c=mix(c,veil,mistLine*(.43+.43*harvest+.18*cloud)*daylight);
-    c*=1.+harvest*.035*smoothstep(19.,38.,z);
+    // Slowly drifting cloud shade. Sample in world space so the patches
+    // stay on a hillside as the camera moves.
+    float underCloud=smoothstep(.43,.67,drift)*smoothstep(19.,46.,z)*(1.-smoothstep(77.,154.,z));
+    float sunny=daylight*(1.-cloud)*(1.-dusk);
+    c*=1.-vec3(.126,.082,.035)*underCloud*sunny;
+    c*=1.+harvest*.028*smoothstep(19.,38.,z);
     c+=vec3(.002,.009,.018)*harvest*smoothstep(19.,38.,z)*(1.-smoothstep(.0,.34,c.g));
   }
   // Looking down from the high pass, wisps settle in the ravines and
@@ -191,8 +196,8 @@ export function makeLens(renderer,camera,sky,noise){
      float a=abs(p.y-19.-field.x*18.-humps*11.);
      veil+=(1.-smoothstep(4.,25.,a))*bank*smoothstep(97.,156.,length(p.xz));
     }
-    float f=(1.-exp(-interval*.043*veil))*smoothstep(14.,46.,eye.y);
-    c=mix(c,lightTint*vec3(.87,.95,1.16)*(.42+.74*mist),f*.93);
+    float f=(1.-exp(-interval*.032*veil))*smoothstep(14.,46.,eye.y);
+    c=mix(c,lightTint*vec3(.82,.95,1.25)*(.42+.74*mist),f*.87);
   }
   vec2 d=uv0-.5;
   c*=1.018-.65*dot(d,d);
@@ -210,6 +215,10 @@ export function makeLens(renderer,camera,sky,noise){
   vec3 sunGrade=vec3(.035,.009,-.037)+seasonGrade.x*vec3(.013,.004,-.012)
     +seasonGrade.z*vec3(.016,-.003,.035)+seasonGrade.y*vec3(-.019,-.009,.027);
   gl_FragColor.rgb*=1.+warm*sunGrade;
+  // Preserve luminous yellow tips while cooling darker leaf clusters.
+  float leaf=smoothstep(.012,.132,gl_FragColor.g-max(gl_FragColor.r,gl_FragColor.b));
+  float fair=leaf*outside*(1.-dusk)*(1.-cloud)*(1.-seasonGrade.y);
+  gl_FragColor.rgb*=1.+fair*mix(vec3(-.084,.014,.158),vec3(.067,.013,-.026),smoothstep(.1,.55,lum));
   gl_FragColor.rgb+=vec3(.001,.004,.009)*(1.-lum);
   #include <colorspace_fragment>
  }`)

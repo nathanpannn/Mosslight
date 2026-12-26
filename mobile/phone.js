@@ -301,7 +301,11 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   if(story){
    title=guide.title
    detail=guide.touch||guide.tip
-   if(guide.chapter&&v.zone!=='castle'&&!g.inside)detail=guide.chapter+' · '+detail
+   if(guide.chapter&&v.zone!=='castle'&&!g.inside){
+    const [name,progress]=guide.chapter.split('  ·  ')
+    const prefix=progress&&title.includes(name)?progress:guide.chapter
+    detail=(prefix+' · '+detail).replace(/(\d) m$/,'$1\u00a0m')
+   }
   }
   const label=story?'Story guide · '+title+' · '+detail:'Quest journal'
   if(quest.getAttribute('aria-label')!==label)quest.setAttribute('aria-label',label)

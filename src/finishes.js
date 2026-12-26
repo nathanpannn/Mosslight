@@ -66,6 +66,13 @@ export function joinery(grains,clear=false,interior=false){
     float polish=metal+pane+float(kind==6.)+pond;
     roughnessFactor=mix(.82+.15*cloth,.28-.12*pane,polish)+ridges*.29;
     metalnessFactor=.62*metal;
+    #ifdef WALKING_HOUSE
+      // Streaks in the plate grain break up broad copper highlights.
+      float tarnish=smoothstep(.33,.69,.66*grain.r+.22*grain.b+.12*grain.g)*wear*metal;
+      diffuseColor.rgb*=1.-tarnish*vec3(.27,.16,.083);
+      roughnessFactor+=.144*tarnish;
+      metalnessFactor*=1.-.19*tarnish;
+    #endif
     roughnessFactor=mix(roughnessFactor,min(.24,roughnessFactor),wetting);
     if(kind==9.){
       diffuseColor.rgb*=1.-.32*rainCoat;
