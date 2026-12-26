@@ -414,6 +414,27 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
  return Object.assign(g,{actions,attack,tick,look,warp,select,press,search,restore,stump,plantingError,replant,action,save,progress,touching,message})
 }
 
+// Solve the four projected edge inequalities at the reveal's final pose.
+// Crown positions are local to (villageOrigin.x, villageOrigin.y, z-9).
+export function blossomDistance(view,cam){
+ const p=cam.projectionMatrix.elements
+ if(!view.crownPoints)return 0
+ if(view.sx===p[0]&&view.sy===p[5]&&view.cx===p[8]&&view.cy===p[9])return view.extra
+ const back=new V(8,11,40),length=back.length()
+ back.normalize()
+ const right=new V().crossVectors(cam.up,back).normalize()
+ const up=new V().crossVectors(back,right),point=new V()
+ let extra=0
+ for(let i=0;i<view.crownPoints.count;i++){
+  point.fromBufferAttribute(view.crownPoints,i);point.y-=15
+  const x=p[0]*point.dot(right),y=p[5]*point.dot(up),depth=length-point.dot(back)
+  extra=Math.max(extra,Math.abs(x)/Math.max(.01,.9+Math.sign(x)*p[8])-depth,
+   Math.abs(y)/Math.max(.01,.9+Math.sign(y)*p[9])-depth)
+ }
+ view.sx=p[0];view.sy=p[5];view.cx=p[8];view.cy=p[9]
+ return view.extra=extra?extra+.002:0
+}
+
 // Spring arm with a swept clearance probe. Camera yaw is independent of movement.
 export function follow(g,cam,dt,snap=false){
  if(g.blossomView){
@@ -422,6 +443,8 @@ export function follow(g,cam,dt,snap=false){
    const q=Math.min(1,Math.max(0,elapsed/2.7)),f=q*q*(3-2*q)
    const {x,y,z}=villageOrigin
    cam.position.set(x+f*8,y+4+f*22,z+5+f*26)
+   const extra=blossomDistance(g.blossomView,cam)*f/Math.hypot(8,11,40)
+   if(extra)cam.position.addScaledVector(new V(8,11,40),extra)
    cam.lookAt(x,y+6+f*9,z-9);cam.updateMatrixWorld();g.arm=25;return true
   }
   g.blossomView=null;g.arm=null

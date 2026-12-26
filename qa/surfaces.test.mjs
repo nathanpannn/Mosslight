@@ -120,3 +120,21 @@ test('Only one active map set after five preset switches, no double disposal of 
  }
  assert.equal(sideFor('timber','ultra',true),512)
 })
+
+test('The closest visible design under a shifted crop wins a single fine slot',()=>{
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.1,80)
+ const g={free:true,options:{quality:'ultra'},renderInfo:{pressure:true}}
+ const base=models(3,level=>{const m=new T.Mesh(new T.BoxGeometry(.27,.27,.27));m.geometry.name=String(level);return m})
+ const axis=base.clone(),subject=base.clone(),front=base.clone(),pass=detailPass()
+ axis.position.z=-2;scene.add(axis,subject,front)
+ for(const aspect of [.46,1.78])for(const zoom of [1,2,4]){
+  const dx=zoom===1?0:.2
+  cam.aspect=aspect;cam.setViewOffset(1000*aspect,1000,1000*aspect*(.5+dx-.5/zoom),500-500/zoom,1000*aspect/zoom,1000/zoom)
+  for(const [o,z] of [[subject,4],[front,3]])o.position.set(2*dx*z/cam.projectionMatrix.elements[0]*zoom,0,-z)
+  front.visible=false;pass(scene,cam,g)
+  assert.equal((dx?subject:axis).geometry.name,'3')
+  axis.visible=false;front.visible=true;pass(scene,cam,g)
+  assert.equal(front.geometry.name,'3')
+  axis.visible=true
+ }
+})

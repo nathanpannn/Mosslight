@@ -10,6 +10,7 @@ const fresh=()=>({seals:0,bloom:false})
 const valid=s=>!!s&&validTrail(s)&&whole(s.seals,127)&&typeof s.bloom==='boolean'&&(!s.bloom||s.seals===127)
 export const guardian={key:'guardian',fresh,valid,create(t,s){
  const {v,g}=t
+ let crownPoints
  function goals(){
   const q=t.s
   return [
@@ -47,7 +48,7 @@ export const guardian={key:'guardian',fresh,valid,create(t,s){
   if(s.bloom&&(op==='view'||op==='postcard')){
    if(v.zone!=='village'&&!t.enter())return
    close();v.pos.set(0,0,-5);t.route.arrived()
-   g.blossomView={start:g.time-(op==='postcard'?3:0)}
+   g.blossomView={crownPoints,start:g.time-(op==='postcard'?3:0)}
    if(op==='postcard')g.treePhoto?.()
    return
   }
@@ -75,7 +76,9 @@ export const guardian={key:'guardian',fresh,valid,create(t,s){
     for(let l=0;l<3;l++)a.add(new T.IcosahedronGeometry(),bloom[(l+k)%6],xx+Math.cos(l*2.1)*w,yy-.36,zz+Math.sin(l*2.1)*w,.47,.41,.5)
    }
   }
-  crown.add(a.done())
+  const blossomMesh=a.done()
+  crownPoints=blossomMesh.geometry.attributes.position
+  crown.add(blossomMesh)
   for(let i=0;i<7;i++){
    const b=assembly()
    for(let j=0;j<44;j++){

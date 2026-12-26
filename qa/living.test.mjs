@@ -20,7 +20,9 @@ import {makeValley} from '../src/valley.js'
 import {makeVillage,validVillage,lots} from '../src/village.js'
 import {arrange,spots,furniture} from '../src/cottageFurniture.js'
 import {stories} from '../src/stories.js'
-import {Vector3} from 'three'
+import {Vector3,Scene,PerspectiveCamera} from 'three'
+import {villageOrigin} from '../src/villageMap.js'
+import {follow} from '../src/play.js'
 import {fieldPins,pinTrail} from '../src/fieldPins.js'
 import {destinations} from '../src/land.js'
 import {gate} from '../src/villageMap.js'
@@ -304,4 +306,28 @@ test('Completed castle stories open a supper for two with memories and single pa
  assert.ok(social.join());assert.ok(!social.join());s.wildlife.time+=101;social.tick()
  assert.ok(social.join());assert.match(g.village.notice,/crispy/)
  assert.equal(load().s.social.hearth,2)
+})
+
+test('The real blossom canopy fits the postcard edge on rotation and movement releases it',()=>{
+ const {v,g,guardian}=start(),world=new Scene()
+ guardian.art(world)
+ const crownPoints=world.children[0].children[0].geometry.attributes.position
+ g.blossomView={crownPoints,start:0};g.time=3;g.speed=0;g.valley=v
+ const camera=new PerspectiveCamera(),p=new Vector3()
+ for(const [w,h] of [[390,844],[360,800],[1920,1080],[844,390]])for(const fov of [48,59,70]){
+  camera.aspect=w/h;camera.fov=fov+Math.min(14,Math.max(0,(1.25-camera.aspect)*16))
+  camera.updateProjectionMatrix()
+  assert.equal(follow(g,camera,0),true)
+  let extent=0
+  for(let i=0;i<crownPoints.count;i++){
+   p.fromBufferAttribute(crownPoints,i)
+   p.x+=villageOrigin.x;p.y+=villageOrigin.y;p.z+=villageOrigin.z-9;p.project(camera)
+   extent=Math.max(extent,Math.abs(p.x),Math.abs(p.y))
+  }
+  assert.ok(extent<=.90001,w+' × '+h+' extent '+extent)
+  if(w>h)assert.equal(g.blossomView.extra,0)
+ }
+ g.speed=1;g.inside=true;g.home.follow=()=>true
+ follow(g,camera,0)
+ assert.equal(g.blossomView,null)
 })

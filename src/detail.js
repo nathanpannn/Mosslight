@@ -1,4 +1,4 @@
-import {Vector3,Matrix4,Frustum,Sphere} from 'three'
+import {Vector3,Matrix4,Frustum,Sphere,Raycaster} from 'three'
 
 const tiers=['performance','balanced','high','ultra']
 export const detailTier=quality=>tiers.indexOf(quality==='anime'?'high':quality)
@@ -124,6 +124,7 @@ export function modelLevel(quality,px,previous=0,illustrated=false){
  return px>=(previous>=2?115:150)?2:0
 }
 export function detailPass(){
+ const ray=new Raycaster(),axis={x:0,y:0},hits=[]
  const states=new WeakMap(),view=new Matrix4(),frustum=new Frustum(),sphere=new Sphere(),centre=new Vector3()
  return (scene,camera,g,now=performance.now())=>{
   const phone=!!g.renderInfo,pressure=g.renderInfo?.pressure,quality=g.options.quality
@@ -132,6 +133,13 @@ export function detailPass(){
   camera.updateMatrixWorld()
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   frustum.setFromProjectionMatrix(view)
+  const throughLens=quality==='ultra'&&(g.free||camera.view?.enabled)
+  let subject=null,best=Infinity
+  if(throughLens){
+   ray.setFromCamera(axis,camera)
+   ray.near=camera.near;ray.far=camera.far
+   ray.layers.mask=camera.layers.mask
+  }
   const scale=540*camera.projectionMatrix.elements[5]/Math.min(1,camera.aspect)
   scene.traverseVisible(mesh=>{
    const geo=mesh.geometry,design=designs.get(geo)
@@ -155,10 +163,19 @@ export function detailPass(){
    if(switched||g.free||quality==='performance'||now-state.since>=110)state.level=target
    if(!state.level){mesh.geometry=design.at(0);return}
    const offset=Math.hypot(centre.x,centre.y)
-   choices.push({mesh,state,z,focus:offset<sphere.radius,score:z*(state.active?.94:1)})
+   const choice={mesh,state,z,focus:offset<sphere.radius,score:z*(state.active?.94:1)}
+   choices.push(choice)
+   // A shifted crop moves the optical centre. Narrow candidates with the
+   // sphere first, then pick the closest actual surface in the viewfinder.
+   if(throughLens&&ray.ray.intersectsSphere(sphere)){
+    hits.length=0
+    ray.intersectObject(mesh,false,hits)
+    if(hits.length&&hits[0].distance<best){subject=choice;best=hits[0].distance}
+   }
   })
   choices.sort((a,b)=>a.score-b.score)
-  const focus=choices.find(o=>o.focus)
+  hits.length=0
+  const focus=throughLens?subject:choices.find(o=>o.focus)
   if(focus)choices.unshift(...choices.splice(choices.indexOf(focus),1))
   let fine=0
   for(const {mesh,state} of choices){
