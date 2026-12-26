@@ -53,6 +53,7 @@ function validate(file){
  requireValid(count(v.festivalCount,999999)&&count(v.mint,8640000000000000)&&number(v.income,90))
  requireValid(obj(o)&&['performance','balanced','high','ultra'].includes(o.quality)&&count(o.season,3)&&count(o.weather,2))
  requireValid(flags(o,'footprints','reflections','invert','shake')&&count(o.fov,76,45)&&count(o.sensitivity,240,20)&&count(o.volume,100)&&count(o.music,100))
+ if(o.soundtrack!==undefined)requireValid(count(o.soundtrack,3))
  return file
 }
 export function parseSave(text){

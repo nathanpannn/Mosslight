@@ -139,6 +139,11 @@ async function route(){
  }
  const [earlier,later]=await Promise.all([playSeason(2),playSeason(1)])
  check('Rapid season switches discard stale track requests',!earlier&&later?.loop)
+ const selectScore=soundtrack=>score.weather({rain:0,mode:0,options:{season:1,music:45,soundtrack}})
+ for(const [mode,seconds] of [[1,84],[2,60],[3,later?.buffer.duration],[0,84]]){
+  const track=await selectScore(mode)
+  check('Soundtrack '+mode+' loops the correct recording',track?.loop&&Math.abs(track.buffer.duration-seconds)<.2)
+ }
  const song=await mix.startRendering(),wave=song.getChannelData(0)
  check('Seasonal mix plays at a finite level',wave.every(Number.isFinite)&&wave.some(x=>Math.abs(x)>.002))
  key('Escape');opt('season1').click();key('Escape')

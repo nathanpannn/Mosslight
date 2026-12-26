@@ -9,9 +9,9 @@ export function audioSystem(makeContext=()=>new AudioContext()){
  }
  // Decode only the selected recording. A fast second change invalidates the
  // previous request before it can replace the current track.
- let request=0
+ let request=0,mode=-1,track=-1,next=Infinity
  async function switchTrack(index){
-  season=index
+  track=index;next=Infinity
   const current=++request
   try{
    const take=await buffer(index+3)
@@ -24,9 +24,14 @@ export function audioSystem(makeContext=()=>new AudioContext()){
    source.buffer=take;source.loop=true;mix.gain.value=0
    source.connect(mix).connect(master)
    score={source,mix};source.start()
+   if(mode===0)next=now+take.duration-1.25
    mix.gain.setTargetAtTime(levelWanted,now,.44)
    return source
-  }catch{if(current===request&&score)score.mix.gain.setTargetAtTime(0,ctx.currentTime,.2)}
+  }catch{
+   if(current!==request)return
+   if(index>=4)return switchTrack(season)
+   if(mode===0)next=ctx.currentTime+5
+  }
  }
  function start(){
   if(!window.AudioContext)return
@@ -56,13 +61,20 @@ export function audioSystem(makeContext=()=>new AudioContext()){
  function weather(g){
   if(!ctx)return
   const s=g.options.season,inside=!!(g.inside||g.valley?.zone),winter=s===2
-  const level=Math.round(g.rain*64)/64,stamp=[level,inside,s,g.mode,g.options.music].join('/')
-  if(prev===stamp)return
-  const time=ctx.currentTime
+  const time=ctx.currentTime,selection=g.options.soundtrack??3
+  const level=Math.round(g.rain*64)/64,stamp=[level,inside,s,g.mode,g.options.music,selection].join('/')
+  if(prev===stamp&&time<next)return
   levelWanted=g.options.music*.007*(inside?.72:1)*(1-level*.25)
-  let changed
-  if(season!==s)changed=switchTrack(s)
-  else if(score)score.mix.gain.setTargetAtTime(levelWanted,time,.22)
+  // Use audio time so suspension, frame rate and the valley clock cannot
+  // cause duplicate starts. Mix cycles piano → current season → waltz.
+  let index=track,changed
+  if(selection!==mode)index=[4,4,5,s][selection]
+  else if(selection===3||selection===0&&s!==season)index=s
+  else if(time>=next)index=track===4?s:track===5?4:5
+  const restart=mode!==selection||index!==track
+  mode=selection;season=s
+  if(score)score.mix.gain.setTargetAtTime(levelWanted,time,.22)
+  if(restart)changed=switchTrack(index)
   if(!ready)return changed
   prev=stamp
   const woods=[.44,.53,.27,.65][s]*(inside?.23:1)*(g.mode===2?.36:1)

@@ -14,7 +14,8 @@ const groups=[
   ['invert','Invert vertical look','Reverse up and down camera movement.'],
   ['shake','Camera shake','Camera movement when breaking objects.'],
   ['volume','Master volume','Music, ambience and sound effects.',[0,100,'%']],
-  ['music','Seasonal music','Set to zero to keep only the sounds of the valley.',[0,100,'%']],
+  ['soundtrack','Soundtrack','Choose your background music.',['mix','piano','waltz','seasons']],
+  ['music','Music volume','Set to zero to keep only the sounds of the valley.',[0,100,'%']],
   ['mute','Mute sound','Silence all game audio.']
  ]],
  ['Adventure',[
@@ -73,6 +74,7 @@ export function makeSettings(g,store,apply,hdr){
  }
  function sync(){
   const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.clock.auto?3:g.mode,weather:g.weather}
+  elem('#note-soundtrack').textContent=['Piano, seasonal music and waltz in turn.','Orchard at Dawn · piano and woodwinds.','Lantern Waltz · strings and piano.','A different theme for each season.'][options.soundtrack]
   elem('#note-mode').textContent=g.clock.auto?'Valley time '+clockLabel(g)+' · A day lasts 24 minutes of play.':'Fixed light. Choose Auto for sunrise and moonlight.'
   panel.querySelectorAll('input[name]').forEach(el=>{
    const v=current[el.name]

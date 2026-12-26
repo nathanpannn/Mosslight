@@ -166,7 +166,7 @@ Choose **Settings → Graphics → Season → Winter** to see the starlit fir an
 
 Watch for the goldfinch on the meadow path, butterflies on clear days and Totoro's little routines when you stand still. Rain, movement and flight change the poses. Close-up woodwork, bark, fern fronds, fur and paw pads add depth while distant trees keep their simpler geometry.
 
-Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. Adjust **Seasonal music** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
+Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. The default **Mix** alternates **Orchard at Dawn**, the current season’s theme and **Lantern Waltz**. Pick **Piano**, **Waltz** or **Seasons** to loop one selection. Find **Soundtrack** and **Music volume** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
 
 ## Settings
 
@@ -175,7 +175,7 @@ For detailed lighting, select **High** or **Ultra** with **Live reflections** on
 Press **Esc** or click **Settings**. Changes save automatically when your browser allows local storage. **Reset section** only restores the current group of preferences.
 
 - **Graphics** includes all four seasons, quality, live reflections and field of view. On phones, Ultra adjusts the resolution as you play. Performance uses simpler lighting and reflections.
-- **Controls & sound** adjusts mouse and arrow sensitivity, inverted vertical look, camera shake, master volume, seasonal music and mute.
+- **Controls & sound** adjusts mouse and arrow sensitivity, inverted vertical look, camera shake, master volume, soundtrack, music volume and mute.
 - **Adventure** controls the footprint trail, quest hints, weather and time of day. You can hide the hints and keep the trail.
 
 ## Updating without losing progress
