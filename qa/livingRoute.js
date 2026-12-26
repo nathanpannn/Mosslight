@@ -44,18 +44,38 @@ export async function livingRoute({g,click,snap,check}){
  for(let i=0;i<6;i++){
   open();field('journeys');field('journeys:start:'+i);await snap()
   check('Region '+i,v.zone==='expedition')
-  for(let j=0;j<3;j++){
-   const p=t.journeys.goal()
-   for(let n=0;n<1200&&t.s.journeys.steps[i]===j;n++){
-    const dx=p.x-v.pos.x,dz=p.z-v.pos.z
-    if(Math.hypot(dx,dz)<1.4&&i!==5)break
-    t.journeys.move(1/60,key=>({KeyA:dx<-.15,KeyD:dx>.15,KeyW:dz<-.15,KeyS:dz>.15}[key]||false))
-   }
-   if(i===0||i===1)for(let n=0;n<55;n++)t.journeys.move(1/60,()=>false)
-   if(i!==5){g.press('KeyE');field('journeys:'+(i===4?'rune:'+[2,0,1][j]:'take'))}
-   check('Expedition beacon '+i+' '+j,t.s.journeys.steps[i]===j+1)
+  const r=t.journeys,state=t.s.journeys
+  const step=p=>{
+   const dx=p.x-v.pos.x,dz=p.z-v.pos.z
+   r.move(1/60,key=>({KeyA:dx<-.15,KeyD:dx>.15,KeyW:dz<-.15,KeyS:dz>.15}[key]||false))
   }
-  g.press('KeyU');field('journeys:craft:'+i);field('journeys:leave')
+  for(let lap=0;lap<2;lap++){
+   if(lap){
+    g.press('KeyU');field('journeys:repeat')
+    check('Replay resets time '+i,state.steps[i]===0&&state.time[i]===0&&r.variant(i)===1)
+   }
+   for(let j=0;j<3;j++){
+    const p=r.goal()
+    if(lap&&j===1){
+     const jet=r.current()
+     check('Wind appears '+i,!!jet);await snap()
+     for(let n=0;n<240&&r.current();n++)step(jet)
+     for(let n=0;n<39;n++)r.move(1/60,()=>false)
+     check('Wind reaches stop '+i,!r.current()&&Math.hypot(p.x-v.pos.x,p.z-v.pos.z)<2.55)
+    }else{
+     for(let n=0;n<1200&&state.steps[i]===j;n++){
+      if(Math.hypot(p.x-v.pos.x,p.z-v.pos.z)<1.4&&i!==5)break
+      step(p)
+     }
+    }
+    for(let n=0;n<160&&(i===0&&!r.settled()||i===1&&!r.bite());n++)r.move(1/60,()=>false)
+    if(i!==5){g.press('KeyE');field('journeys:'+(i===4?'rune:'+(lap?[1,2,0]:[2,0,1])[j]:'take'))}
+    check('Expedition beacon '+i+' '+lap+' '+j,state.steps[i]===j+1)
+   }
+   if(!lap){g.press('KeyU');field('journeys:craft:'+i);hit('back')}
+  }
+  check('Replay recorded '+i,state.awards[i]===2&&state.best[i]>0&&state.best[i]<=state.time[i])
+  g.press('KeyU');field('journeys:leave')
   check('Region keepsake',t.s.journeys.decor===i&&!v.zone&&g.wardrobe.owned.includes('trail'+i))
   g.satchel.open('barber')
   for(const id of ['wardrobe','wear-trail'+i,'apply'])click('#satchel [data-run="'+id+'"]')

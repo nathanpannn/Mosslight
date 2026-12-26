@@ -148,6 +148,33 @@ test('Alternate trails retain records and bought finishes across saves',()=>{
  j.steps[4]=0;assert.notEqual(r.route(4)[0].x,first);assert.equal(r.rune(0),1)
 })
 
+test('Replay wind shortcuts stop at the next task, work on both routes and can be cancelled',()=>{
+ const {journeys:r,v,s,g}=start(),state=s.journeys
+ const rest=()=>false
+ for(let i=0;i<6;i++){
+  state.steps[i]=1;assert.ok(r.enter(i));assert.equal(r.current(),null)
+  for(const n of [1,2]){
+   state.awards[i]=n;state.steps[i]=1;assert.ok(r.enter(i))
+   const a=r.current(),b=r.goal()
+   assert.ok(a&&b)
+   v.pos.set(a.x,0,a.z)
+   r.move(.016,rest);assert.equal(r.current(),null)
+   r.move(.016,k=>k===(a.x<b.x?'KeyA':'KeyD'))
+   assert.equal(g.speed,0)
+   r.page({close(){}},'retry')
+   assert.deepEqual(r.current(),a)
+   v.pos.set(a.x,0,a.z)
+   for(let j=0;j<50;j++)r.move(.023,rest)
+   assert.equal(state.steps[i],i===5?2:1)
+   assert.ok(Math.hypot(b.x-v.pos.x,b.z-v.pos.z)<=2.55)
+   assert.equal(g.speed,0)
+   assert.equal(r.current(),null)
+   assert.ok(Number.isFinite(g.heading))
+  }
+  assert.ok(v.leave())
+ }
+})
+
 test('Only successful trades count toward the merchant hat and rain counts newly ripe beds',()=>{
  const {events:e,v,g,s,load}=start();g.wardrobe={owned:[]}
  for(let j=0;j<4;j++){

@@ -147,6 +147,14 @@ export function crossing(g,i,hero){
   const pillar=new T.Mesh(new T.CylinderGeometry(.046,.046,5,6),glow);pillar.position.y=3.3;node.add(pillar)
   return {node,gem,ring}
  })
+ const current=new T.Group()
+ const stripe=assembly(new T.MeshBasicMaterial({vertexColors:true}))
+ for(const k of [-1,0,1])for(const side of [-1,1]){
+  const tilt=side*.86
+  stripe.box(0x134a50,side*.4,0,.73*k,1.28,.13,.35,0,tilt,0)
+  stripe.box(k?0x5ffbc8:0xe7fff2,side*.4,.08,.73*k,1.17,.08,.21,0,tilt,0)
+ }
+ current.add(stripe.done());world.add(current)
  const boat=new T.Group()
  if(water||i===2||sky){
   const b=assembly(dry)
@@ -173,6 +181,12 @@ export function crossing(g,i,hero){
   const y=slope+(sky?.92+r.alt+.13*Math.sin(time*2):water?.34+.06*Math.sin(time*2):i===2?.33:.05)
   hero.root.position.y=y;shade.position.set(p.x,.07+slope,p.z)
   if(i===2){shade.rotation.x=-Math.PI/2-.129;boat.rotation.x=-.129}
+  const jet=r.current()
+  current.visible=!!jet
+  if(jet){
+   current.position.set(jet.x,(i===2?jet.z*.13:sky?.92:0)+.23+.05*Math.sin(time*6),jet.z)
+   current.rotation.set(i===2?-.129:0,Math.atan2(q.x-jet.x,q.z-jet.z),0)
+  }
   ripple?.(dt,p,g.speed>.3)
   sparks.forEach((dot,j)=>{
    const u=(j/24+time*(sky?.41:1.58))%1,ang=j*2.4+time*2
