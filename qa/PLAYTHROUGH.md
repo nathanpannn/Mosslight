@@ -1,5 +1,7 @@
 # Mosslight playthrough and polish log
 
+This review describes the build before the Guardian updates. See the [follow-up report](IMPROVEMENTS.md) for the changes, test results and remaining device checks.
+
 ## Verdict
 
 The best reason to return is the way the village, farm and nature guide all contribute to the flowering Heart Tree. The best single improvement would be **an optional trail through the world to the next Guardian objective**. The activities are already there. A player who closes the story book after the mountain festival can miss almost all of them.
