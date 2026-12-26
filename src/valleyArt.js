@@ -215,6 +215,10 @@ export function valleyArt(scene,g,hero,halo,party,grains){
  const feather=place(player,wings(),0,1.37,-.5)
  hatMesh.name='Straw hat';belt.name='Red sash';scarf.name='Ribbon scarf'
  lantern.name='Star lantern';feather.name='Flight feathers'
+ function flap(pair,t,amount){
+  for(const [j,wing] of pair.children.entries())
+   wing.rotation.z=(j?1:-1)*amount*Math.sin(t*4.65)
+ }
  function wear(){
   if(v.zone!=='village')hero.root.rotation.x=0
   const {coat,hat}=g.wardrobe.equipped
@@ -222,6 +226,7 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   flame.material.opacity=g.mode===2?1:.48
   if(s.outfit)scarf.material.color.set([0,0xcf3b52,0x2779bc,0xfab53d][s.outfit])
   feather.visible=v.done(5)&&g.glide
+  if(feather.visible)flap(feather,g.time,.167)
  }
  const structures=v.buildings.map(({x,z,base},i)=>place(scene,building(i),x,base-.2,z))
  const bridge=bridges[1],rails=assembly()
@@ -233,7 +238,8 @@ export function valleyArt(scene,g,hero,halo,party,grains){
  scene.add(rails.done())
  const castle=walker(grains);scene.add(castle.root)
  const ride=dragon();scene.add(ride.root)
- const howling=figure(5);place(howling,wings(),0,1.31,-.26);scene.add(howling)
+ const howling=figure(5,false,true),spread=place(howling,wings(),0,1.539,-.166)
+ scene.add(howling)
  const rings=Array.from({length:5},()=>place(scene,new T.Mesh(new T.TorusGeometry(5.45,.147,8,60),new T.MeshBasicMaterial({color:0xffce57}))))
  const lanterns=new T.InstancedMesh(new T.CylinderGeometry(.244,.211,.58,6),new T.MeshBasicMaterial({color:0xffba46}),1000)
  lanterns.frustumCulled=false;scene.add(lanterns)
@@ -284,11 +290,13 @@ export function valleyArt(scene,g,hero,halo,party,grains){
    if(i>=0){
     const outing=g.village.social
     const arrive=outing.away(i)?Math.min(1,Math.max(.01,(time-outing.current.start)*1.31)):outing.atHome(i)
-    root.position.set(x,y+.023*Math.sin(time*2+i)-1.33*(1-arrive),z)
+    root.position.set(x,y-1.33*(1-arrive),z)
     root.rotation.y=Math.atan2(g.p.x-x,g.p.z-z)
     if(i===3){
      sophie.visible=v.steps[3]>=5;q.elder.visible=!sophie.visible
     }
+    const actor=i===3?(sophie.visible?sophie:q.elder):root
+    if(root.visible)actor.userData.pose(time,false,distance(q,g.p)<4)
    }
   }
   for(const [i,o]of structures.entries())o.visible=!v.buildings[i].felled
@@ -296,7 +304,10 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   castle.root.rotation.y=.33*Math.cos(v.march);castle.walk(time*(v.done(4)?1:.6),g,distance(g.p,v.castle))
   const q=v.goal()
   mark.visible=!!q&&q===g.journal.destination()&&!v.flight&&!g.free&&g.journal.enabled&&!g.journal.override&&!g.farm.pin
-  if(q)mark.position.set(q.x,q.y+2.71+.23*Math.sin(time*2),q.z)
+  if(q){
+   mark.position.set(q.x,q.y+2.71+.23*Math.sin(time*2),q.z)
+   mark.material.opacity=v.peopleKeys.includes(q.key)?T.MathUtils.smoothstep(distance(g.p,q),3,6):1
+  }
   const flight=v.flight
   ride.root.visible=flight==='dragon'
   if(ride.root.visible){
@@ -311,13 +322,22 @@ export function valleyArt(scene,g,hero,halo,party,grains){
    howling.position.copy(v.rings[v.ring]);howling.position.y+=1.69+Math.sin(time)
   }else howling.position.set(76*Math.cos(time*.088),42+6*Math.sin(time*.49),50*Math.sin(time*.088))
   howling.rotation.y=flight==='storm'?0:-time*.088
-  howling.children[0].scale.y=.82+.51*Math.sin(time*4.65)
+  if(howling.visible){
+   howling.userData.pose(time)
+   flap(spread,time,.32)
+  }
   for(const [j,n]of rings.entries()){
    n.visible=flight==='storm'&&j>=v.ring
    if(n.visible){n.position.copy(v.rings[j]);n.material.color.set(j===v.ring?0xffcc33:0xffead4)}
   }
   const celebrating=s.festival&&g.mode===2
-  for(const n of guests){n.visible=celebrating;n.position.y=t.floor(n.position.x,n.position.z);n.rotation.y=Math.atan2(g.p.x-n.position.x,g.p.z-n.position.z)}
+  for(const n of guests){
+   n.visible=celebrating
+   if(!celebrating)continue
+   n.position.y=t.floor(n.position.x,n.position.z)
+   n.rotation.y=Math.atan2(g.p.x-n.position.x,g.p.z-n.position.z)
+   n.userData.pose(time)
+  }
   lanterns.visible=celebrating
   if(celebrating){
    if(festivalNo!==s.festivalCount){started=time;festivalNo=s.festivalCount}
@@ -360,13 +380,18 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   hero.root.rotation.y=g.heading;g.vy=0;hero.update(dt,g);wear()
   const q=v.goal()||v.near()
   marker.visible=!!q
-  if(q){marker.position.set(q.x,2.79+.19*Math.sin(3*time),q.z);marker.scale.setScalar(3.31)}
+  if(q){
+   marker.position.set(q.x,2.79+.19*Math.sin(3*time),q.z);marker.scale.setScalar(3.31)
+   marker.material.opacity=v.peopleKeys.includes(q.key)?T.MathUtils.smoothstep(distance(v.pos,q),2.65,5):1
+  }
   for(const p of Object.values(v.points)){
    if(p.area!==zone||!p.root)continue
    if(p.key==='howl'||p.key==='calcifer'){
-    p.root.position.set(p.x,.03*Math.sin(time*3),p.z)
-    p.root.rotation.y=Math.atan2(v.pos.x-p.x,v.pos.z-p.z)
-    if(p.key==='calcifer')p.root.scale.y=1+.09*Math.sin(time*9)
+    p.root.position.set(p.x,.035,p.z)
+    const turn=Math.atan2(v.pos.x-p.x,v.pos.z-p.z)
+    // The hearth stays planted. Keep the flame's face tilted toward the room.
+    p.root.rotation.y=p.key==='calcifer'?Math.sin(turn)*.49:turn
+    p.root.userData.pose(time,false,distance(p,v.pos)<4,true)
    }
    if(p.key==='patient')p.root.visible=v.steps[0]<7
   }

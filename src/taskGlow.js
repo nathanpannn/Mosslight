@@ -111,6 +111,7 @@ export function makeTaskGlow(renderer,g,party,magic,garden,hero){
   const px=Math.max(1.3,Math.min(w/1100,h/600))
   uniforms.stride.value.set(px/w,px/h)
   uniforms.strength.value=.89+.105*Math.sin(g.time*3.1)
+  if(g.valley?.peopleKeys?.includes(q.key))uniforms.strength.value*=.29+.71*T.MathUtils.smoothstep(distance(g.p,q),2,6)
   const clear=renderer.autoClear
   renderer.setRenderTarget(mask);renderer.render(stage,camera)
   renderer.setRenderTarget(null);renderer.autoClear=false

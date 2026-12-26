@@ -1,3 +1,4 @@
+import {castReview} from './cast.js'
 import {reviewAnime} from './animeReview.js'
 import {checkEyes} from './eyes.js'
 import {mapStats} from '../src/detail.js'
@@ -13,6 +14,7 @@ const log=console.error
 console.error=(...a)=>{errors.push(a.map(String).join(' ').slice(0,4000));log(...a)}
 const frame=()=>new Promise(r=>requestAnimationFrame(r))
 async function route(){
+ if(location.hash==='#cast')return castReview(send,errors)
  if(location.hash==='#eyes')return checkEyes(send)
  await loadLettering()
  const start=performance.now(),app=boot(true)
@@ -452,7 +454,11 @@ async function route(){
  key('T');key('T');await snap('lamplight')
  key('T');key('Y')
  check('All house rooms explored',g.home.visited.size===g.home.rooms.length)
- g.free=false;key('Z');key('E');await snap('countdown');hold(201)
+ // Start in the entry hall. From a far corner the random upstairs hiding
+ // spot can outrank the ground-floor one, which correctly hides its outline.
+ g.free=false
+ check('Walk to the entry hall to start hide-and-seek',walk.to(0,8.2,0))
+ key('Z');key('E');await snap('countdown');hold(201)
  const gg=g.home.game
  check('One hide per floor',gg.state==='seek'&&gg.targets[0].level!==gg.targets[1].level)
  draw();check('Hide-and-seek keeps targets secret until a clue',!app.glow.target)
@@ -467,6 +473,11 @@ async function route(){
   g.pitch=i?.965:.71;g.toastTime=0
   await snap(i?'tag-white':'tag-blue')
   key('E');hold(17)
+  if(i===0){
+   key('E');draw()
+   check('An upstairs clue does not outline a visitor through the ceiling',
+    gg.clue>0&&g.home.nearest()?.level===1&&g.home.level===0&&!app.glow.target)
+  }
  }
  await snap('won')
  check('Both found and bonus awarded',gg.state==='won'&&g.seeds===reward+12+bonus&&gg.best>0)

@@ -1,5 +1,11 @@
 # Mosslight review
 
+## Story character review
+
+Run `node build.mjs --qa` and use the capture server with `#cast` to render the six visitors, young Sophie, Haku’s dragon and winged Howl from four angles. Inspect faces from the side, clothing seams, the back of the hair and the wing roots. Compare with the same poses in the previous build.
+
+On the story route, approach Chihiro with her quest active. The glow should ease away from her face as you enter talking range. Visit Calcifer wearing a tall hat and check that his eyes remain visible at the hearth. Check the two flights, Sophie’s transformation, village walks and the evening festival. Test the Anime preset as well as standard lighting.
+
 ## Anime sky, framing and scenery
 
 Choose **Settings → Graphics → Anime**. From Sunbell Meadow, face the windmill and follow the lantern path. Walk up to a crate, step back across the flowers and watch its handle and the hanging leaf tag. Turn toward the ridges from the bridge. Try rain at dusk and a winter night at the house.

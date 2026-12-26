@@ -411,7 +411,7 @@ export function villageWorld(g,halo,grains){
   for(const [i,p]of s.plots.entries())if(p&&p.guest>=0){
    const id=p.guest
    if(!guests.has(id)){
-    const body=add(figure(id)),light=lamp.clone()
+    const body=add(figure(id,id===3&&g.valley.steps[3]>=5)),light=lamp.clone()
     light.position.set(id===4?.66:.47,.76,.06)
     light.name='parade';light.visible=false
     body.add(light);guests.set(id,body)
@@ -454,7 +454,8 @@ export function villageWorld(g,halo,grains){
    r.light.rotation.x=.14*sin(n*(trip.moving?6:2)+r.id)
    r.root.visible=fade>0
    r.root.scale.setScalar(Math.max(.01,fade))
-   r.position.set(trip.x,.037+(1-fade)*.55+(trip.moving?.076:.013)*Math.abs(sin(n*(trip.moving?7:2)+r.id)),trip.z)
+   r.position.set(trip.x,.037+(1-fade)*.55,trip.z)
+   if(r.root.visible)r.root.userData.pose(n,trip.moving,distance(r.position,v.pos)<3)
    const facing=trip.moving?trip.yaw:distance(r.position,v.pos)<3?Math.atan2(v.pos.x-trip.x,v.pos.z-trip.z):cos(n*.45+r.id)*.63
    const gap=facing-r.root.rotation.y
    r.root.rotation.y+=Math.atan2(sin(gap),cos(gap))*(1-Math.exp(-dt*9))

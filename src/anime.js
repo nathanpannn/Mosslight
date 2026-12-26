@@ -105,6 +105,7 @@ export function makePainter(actors){
  const skip=new Set(['id','uuid','_listeners','version','onBeforeCompile','customProgramCacheKey'])
  let frame=0
  function variant(source,actor){
+  if(source.userData.illustrated)return source
   if(!(source.isMeshStandardMaterial||source.isMeshLambertMaterial||source.isMeshPhongMaterial)
     ||source.transparent&&!source.alphaTest)return source
   let pair=cache.get(source)

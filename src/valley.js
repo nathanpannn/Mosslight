@@ -174,7 +174,8 @@ export function makeValley(g,store){
   if(!areas[area]||g.inside)return false
   reset();v.flight='';v.zone=area
   pos.set(q?.x||0,0,q?Math.min(8.6,q.z+1.95):area==='castle'?7.9:area==='bath'?4.45:area==='cottage'?3.78:5)
-  if(q?.key==='calcifer')pos.x+=1.2
+  // Stand alongside the hearth so a tall hat cannot cover Calcifer.
+  if(q?.key==='calcifer'){pos.x+=2.06;pos.z=q.z+1.15}
   if(blocked(pos.x,pos.z)){
    for(let i=1;i<=150;i++){
     const x=pos.x+.2*Math.sqrt(i)*Math.cos(2.4*i),z=pos.z+.2*Math.sqrt(i)*Math.sin(2.4*i)
