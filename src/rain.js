@@ -7,7 +7,7 @@ import {villageOrigin} from './villageMap.js'
 // are shared by the falling streak, short splash crown and reflected ripples.
 // Rotate the lattice so that its axes never follow the roads or terrain grid.
 const weather=`
- uniform float clockRain,storm,wetness;
+ uniform float clockRain,storm,wetness,illustration;
  uniform vec3 gleam;
  const float pitch=.74;
  const mat2 grid=mat2(.8,-.6,.6,.8);
@@ -91,10 +91,15 @@ const dropVertex=weather+`
    float d=distance(cameraPosition,p);
    float width=min(.017,.004+.00068*d);
    float lengthOfDrop=min(.027*d,.116+.16*(1.78-period)/.57);
+   // Slender tapered streaks with a few longer highlights on the gusts.
+   float gust=.5+.5*sin(dot(anchor.xz,vec2(.19,.11))-.92*clockRain);
+   lengthOfDrop*=1.+illustration*(.31+.31*gust);
+   width*=1.+illustration*(.46-.25*position.y);
    p+=trail*position.y*lengthOfDrop+side*position.x*width;
    mask*=smoothstep(.01,.22,h)*(1.-smoothstep(38.,44.,h));
    mask*=smoothstep(.96,3.35,d)*(1.-smoothstep(21.,39.,d));
    mask*=.24+.23*(1.78-period)/.57;
+   mask*=1.-illustration*.53*smoothstep(1.21,1.71,period);
    rainUV=vec3(position.xy,-1.);
   }
   mask*=1.-smoothstep(21.,28.,length(anchor.xz-cameraPosition.xz));
@@ -316,7 +321,7 @@ function runoff(root,terrain,gleam){
 export function makeRain(scene,terrain,noiseTex){
  const root=new T.Group()
  root.name='Passing shower';root.visible=false;scene.add(root)
- const u={clockRain:{value:0},storm:{value:0},wetness:{value:0},
+ const u={illustration:scene.userData.illustration||{value:0},clockRain:{value:0},storm:{value:0},wetness:{value:0},
   field:{value:noiseTex},elevation:{value:heightMap(terrain)},walker:{value:new T.Vector3()},
   bridgesXZ:{value:bridges.map(b=>new T.Vector2(b.x,b.z))},
   gleam:{value:new T.Color()},horizon:{value:new T.Color()},overhead:{value:new T.Color()},

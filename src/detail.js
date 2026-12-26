@@ -45,20 +45,29 @@ export function mapStats(scene){
 // Each design owns a shared set of geometries. Clones need only remember
 // which one they drew last. Fractured and restored props have separate sets.
 const designs=new WeakMap()
-export function models(width,build){
+export function models(width,build,illustrated=false){
  const base=build(0),variants=[base.geometry]
- const design={width,at(level){
-  if(!variants[level]){
-   variants[level]=build(level).geometry
-   designs.set(variants[level],design)
+ const design={width,illustrated,at(level,anime=false){
+  // Keep the distant model shared. Only opted-in designs own two extra
+  // drawings for medium and close views, built the first time they appear.
+  const paint=illustrated&&anime&&level>0
+  if(paint)level=Math.min(2,level)
+  const slot=paint?level+3:level
+  if(!variants[slot]){
+   variants[slot]=build(level,paint).geometry
+   designs.set(variants[slot],design)
   }
-  return variants[level]
+  return variants[slot]
  }}
  designs.set(base.geometry,design)
  base.geometry.addEventListener('dispose',()=>{for(const geo of variants.slice(1))geo?.dispose()})
  return base
 }
-export function modelLevel(quality,px,previous=0){
+export function modelLevel(quality,px,previous=0,illustrated=false){
+ if(illustrated&&quality==='anime'){
+  if(px>=(previous>=2?197:223))return 2
+  return px>=(previous?91:108)?1:0
+ }
  if(quality==='performance')return 0
  if(quality==='balanced')return px>=(previous?140:180)?1:0
  if(quality==='ultra'&&px>=(previous===3?250:320))return 3
@@ -79,7 +88,7 @@ export function detailPass(){
    if(!design)return
    let state=states.get(mesh)
    if(state?.design!==design){
-    state={design,level:0,pending:0}
+    state={design,quality,level:0,pending:0,since:now}
     states.set(mesh,state)
    }
    mesh.updateWorldMatrix(true,false)
@@ -87,9 +96,13 @@ export function detailPass(){
    sphere.copy(geo.boundingSphere).applyMatrix4(mesh.matrixWorld)
    centre.copy(sphere.center).applyMatrix4(camera.matrixWorldInverse)
    const z=Math.max(.1,-centre.z),px=design.width*mesh.matrixWorld.getMaxScaleOnAxis()*scale/z
-   const target=frustum.intersectsSphere(sphere)?modelLevel(quality,px,state.level):0
+   // Retain hysteresis during travel, never inherit thresholds or the
+   // pending time from an unrelated quality selection.
+   const switched=state.quality!==quality
+   state.quality=quality
+   const target=frustum.intersectsSphere(sphere)?modelLevel(quality,px,switched?0:state.level,design.illustrated):0
    if(state.pending!==target){state.pending=target;state.since=now}
-   if(g.free||quality==='performance'||now-state.since>=110)state.level=target
+   if(switched||g.free||quality==='performance'||now-state.since>=110)state.level=target
    if(!state.level){mesh.geometry=design.at(0);return}
    const offset=Math.hypot(centre.x,centre.y)
    choices.push({mesh,state,z,focus:offset<sphere.radius,score:z*(state.active?.94:1)})
@@ -102,7 +115,7 @@ export function detailPass(){
    const level=state.level
    state.active=level===3&&fine<limit
    if(state.active)fine++
-   mesh.geometry=state.design.at(level===3&&!state.active?2:level)
+   mesh.geometry=state.design.at(level===3&&!state.active?2:level,quality==='anime')
   }
   return {detailed:choices.length,fine}
  }

@@ -1,6 +1,38 @@
 # Mosslight review
 
-## Anime graphics
+## Anime sky, framing and scenery
+
+Choose **Settings → Graphics → Anime**. From Sunbell Meadow, face the windmill and follow the lantern path. Walk up to a crate, step back across the flowers and watch its handle and the hanging leaf tag. Turn toward the ridges from the bridge. Try rain at dusk and a winter night at the house.
+
+### Art direction
+
+- The [Hong Kong Heritage Museum layout exhibition](https://www.info.gov.hk/gia/general/201405/13/P201405130561.htm) describes how layout coordinates camera, characters and scenery. Keep the player centred horizontally and lower in the walking frame so the mountain, sky and next destination are visible together. Ease out the extra framing when aiming down, zooming in or using the garden.
+- The [Ghibli Museum colour study](https://www.ghibli-museum.jp/en/exhibitions/013128/) discusses how a small palette expresses material, weather and time. Use large, stable shapes of light on the coat, keep the belly markings crisp and cool the surrounding colours in showers. Let the ears lead the idle head turn.
+- [Kazuo Oga’s sunset lighting study](https://www.ghibli.jp/ged_01/10log/000387.html) describes a bright centre surrounded by warm colour. The sun disc, cloud highlights, light shafts, water and shadow direction share the outdoor key. The [director’s notes on painted skies and damp surfaces](https://www.ghibli.jp/ged_02/20director/000291.html) informed the soft cloud undersides, moist distance haze and subdued colours in the rain.
+- The [Ghibli Museum background exhibition](https://www.ghibli-museum.jp/en/exhibitions/013790/) discusses light and the interaction of water, paper and paint. Keep a few precise accents against broader strokes. The new cloud banks use a generated tile with opposing tones, two low layers and a separate high veil. Near objects retain normal and roughness detail, with gentler reflections in the distance.
+
+### Camera and resource checks
+
+Compared the Anime preset at 1280 × 720 on an Intel Core i7-13700HX and NVIDIA GeForce RTX 4070 Laptop GPU using headless Chrome 159, WebGL 2 and ANGLE D3D11. For this comparison both pages were loaded and only one was advanced at a time. The QA builds share the same harness and assets. The baseline uses the renderer and camera from commit `70d17c9`.
+
+At (0, 48) in the meadow and (25, 30) in the rain, lock the clock, advance 260 ticks, and replay the same camera transform for both versions. Orbit at radius 7.6 and height 1.45 above a target 1.82 above ground. Use yaw 0 and 1.39 radians respectively, plus `0.24 * sin(i * PI / 24)`. After one warmup sweep per version, alternate four sweeps per build in ABBA BAAB order. For each sweep, advance one 1/60 second simulation tick per frame from i = −18 to 48 and count the 48 delivered frame intervals after i = 0. This isolates rendering from changes to the follow camera. The regular `#anime` route below also exercises the live follow camera.
+
+| Scene | Build | Mean ms | Median ms | p95 ms | Geometry count | Texture count |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Meadow | Before | 12.41 | 12.5 | 16.5 | 276 | 43 |
+| Meadow | Updated | 11.95 | 12.5 | 16.4 | 277 | 44 |
+| Rain | Before | 16.26 | 16.2 | 22.1 | 301 | 47 |
+| Rain | Updated | 15.53 | 15.1 | 21.1 | 302 | 48 |
+
+Each row covers 192 intervals. Load and browser scheduling affected timings across runs. Treat the small differences as within run variation. The counts come from the last frame of each group.
+
+In the separate full Anime route, Chrome's post-collection JavaScript heap went from 37.25 to 37.36 MiB and backing storage from 232.08 to 235.43 MiB. The new 1536 × 224 RGBA cloud texture costs about 1.75 MiB with mipmaps and is created on first outdoor use. Twelve High/Anime round trips settled at 266 geometries, 44 textures and 120 programs with no growth. Before this change the same test settled at 264, 43 and 119. GPU driver allocation, physical phone thermals and native Windows WebView2 performance remain unmeasured.
+
+The updated Anime route passed 35 checks. With the simulation frozen, sampled horizon and overhead views at 15° intervals returned to their starting frames with mean absolute green-channel difference 0/255. The largest adjacent change in sampled mean green was 5.04/255 near the horizon and 1.88/255 overhead. These are continuity checks on this camera path. Visual review found no obvious seam, banding or exposure jump in the captured views. The first crate at offsets 2.7, 7 and 16 used 17,346, 7,014 and 5,982 vertices. Its relief, plank grain and bindings stayed aligned. The middle model retains the tag and grip, and the far model drops them. A small detail change can still be visible at the transition.
+
+The project build, 191 automated tests, 257 desktop gameplay checks, touch smoke test and 304-step phone journey passed. Revisiting High now resets the previous preset's detail choice immediately. Hitting a crystal still starts the chipped model at base detail before the 110 ms settling period. These behaviours have a dedicated regression test.
+
+## Original Anime graphics review (v0.5.24)
 
 Run `node build.mjs --qa`, then `node qa/server.mjs`. Open [the Anime review](http://127.0.0.1:47027/#anime) in an isolated browser profile. The route writes matched High and Anime frames and a JSON report in `qa/captures`. Leave the tab visible during timing.
 

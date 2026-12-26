@@ -82,7 +82,7 @@ export async function reviewAnime({app,frame,snap,stageAt,hold,check,report,c,op
    times.sort((a,b)=>a-b)
    const mean=times.reduce((total,v)=>total+v,0)/times.length
    measurements[quality]={n:times.length,mean,median:times[times.length/2],p95:times[Math.floor(times.length*.95)],fps:1000/mean,
-    calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+    calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...memory()}
   }
   mode('anime')
   check('Smooth camera state after '+location,app.camera.matrixWorld.elements.every(Number.isFinite)&&gl.getError()===gl.NO_ERROR)
@@ -97,6 +97,7 @@ export async function reviewAnime({app,frame,snap,stageAt,hold,check,report,c,op
  check('Jump remains responsive',!g.grounded)
  hold(110)
  check('Land at terrain height',g.grounded&&Math.abs(g.p.y-app.terrain.floor(g.p.x,g.p.z))<.04)
+ stageAt(0,48,0,.17);hold(60);await snap('explore-anime',0)
  stageAt(25,30,1.39,.08);g.free=true;hold(130)
  await pair('river')
  g.options.season=3
@@ -106,6 +107,50 @@ export async function reviewAnime({app,frame,snap,stageAt,hold,check,report,c,op
  const y=app.terrain.floor(25,30)+4.3
  app.camera.position.set(25,y,30);app.camera.lookAt(53,y+6,22)
  await pair('sky')
+ // Lock time for the sky sweep. Crossing a full turn must return to the
+ // same pixels even at the zenith, where longitude is ill-defined.
+ const {camera}=app
+ report.sky=[]
+ for(const [name,altitude] of [['horizon',.23],['zenith',1.52]]){
+  camera.position.set(25,y+42,30)
+  const levels=[]
+  let first,delta=0
+  for(let i=0;i<=24;i++){
+   camera.rotation.set(altitude,2*Math.PI*i/24,0,'YXZ')
+   camera.updateMatrixWorld()
+   const pixels=picture()
+   if(!i){first=pixels;await snap(name+'-anime',0)}
+   if(i===24){
+    for(let j=0;j<pixels.length;j+=4)delta+=Math.abs(first[j+1]-pixels[j+1])
+    delta/=w*h
+   }
+   let light=0,count=0
+   for(let j=0;j<pixels.length;j+=128){light+=pixels[j+1];count++}
+   levels.push(light/count)
+  }
+  const peak=Math.max(...levels.slice(1).map((v,i)=>Math.abs(v-levels[i])))
+  report.sky.push({name,delta,peak})
+  check(name+' 360 degree closure',delta<.1&&Number.isFinite(peak))
+ }
+ stageAt(0,48,0,.045,0);g.zoom=5.3;hold(100)
+ await snap('portrait-anime',0)
+ stageAt(0,48,0,.045,0);g.zoom=12;hold(90)
+ await snap('wide-anime',0)
+ stageAt(0,48,0,.045,0)
+ const crate=g.items.find(q=>q.kind==='wood'&&!q.felled)
+ check('Wooden crate available for detail inspection',!!crate)
+ if(crate){
+  const base=app.terrain.floor(crate.x,crate.z)
+  report.crate=[]
+  for(const offset of [2.7,7,16]){
+   camera.position.set(crate.x+offset*.49,base+offset*.27+1,crate.z+offset*.87)
+   camera.lookAt(crate.x,base+.66,crate.z);camera.updateMatrixWorld()
+   g.free=true;await snap('object-'+Math.round(offset),0)
+   report.crate.push(crate.root.geometry.attributes.position.count)
+  }
+  const [near,mid,far]=report.crate
+  check('Crate eases to reduced detail at medium distance and base geometry in the distance',near>mid&&mid>far&&crate.root.geometry===crate.original)
+ }
  g.options.season=0
  stageAt(-8,-95,3.14,.075);g.free=true;hold(130)
  await pair('hills')

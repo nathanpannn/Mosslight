@@ -460,9 +460,15 @@ export function follow(g,cam,dt,snap=false){
  const aim=detail?((detail.x-p.x)*Math.sin(g.aim)-(detail.z-p.z)*Math.cos(g.aim))/Math.max(.1,distance(p,detail)):0
  const lift=close*ease(.35,.92,aim)*Math.max(0,.64-g.pitch)
  g.gardenPitch=mix(g.gardenPitch||0,lift,snap?1:1-Math.exp(-4*dt))
- const pitch=g.farm?.placing?.67:clamp(g.pitch+(g.airPitch||0)+g.slopePitch+g.gardenPitch,-.56,1.24),boom=g.aim+g.shoulder
+ // A little more headroom for the skyline at walking height. Ease away
+ // when looking at the ground or framing a close-up. Use the same arm for
+ // the collision probe and final camera and keep the horizontal aim intact.
+ const framing=g.options?.quality==='anime'&&!g.free&&!g.farm?.placing&&!g.groupPhoto&&!g.swim&&!g.glide?
+  ease(4.8,8.1,g.zoom)*ease(.6,.23,g.pitch)*ease(-.34,-.03,g.pitch)*(1-approach)*(1-close):0
+ focus.y+=.33*framing
+ const pitch=g.farm?.placing?.67:clamp(g.pitch+(g.airPitch||0)+g.slopePitch+g.gardenPitch-.113*framing,-.56,1.24),boom=g.aim+g.shoulder
  const arm=new V(-Math.sin(boom)*Math.cos(pitch),Math.sin(pitch),Math.cos(boom)*Math.cos(pitch))
- let len=g.zoom+(g.glide?1.7:0)+approach*2.84,safe=len
+ let len=g.zoom+.45*framing+(g.glide?1.7:0)+approach*2.84,safe=len
  const horiz=arm.x**2+arm.z**2
  for(const a of g.obstacles){
   if(a.felled||Math.abs(a.x-focus.x)>len+a.r||Math.abs(a.z-focus.z)>len+a.r)continue

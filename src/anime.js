@@ -25,7 +25,15 @@ const wash=`
 `
 const leaves=`
   float chlorophyll=smoothstep(.0,.085,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
-  outgoingLight*=mix(vec3(1.),mix(vec3(.64,.98,1.28),vec3(1.18,1.065,.79),light),chlorophyll);
+  float fresh=smoothstep(.22,.58,light+.19*leafTransmission);
+  outgoingLight*=mix(vec3(1.),mix(vec3(.55,.865,1.48),vec3(1.12,.95,.78),fresh),chlorophyll);
+  float ink=smoothstep(.042,.27,value);
+  // Treat a sunlit spray as a group of brush marks. Keep distant crowns
+  // quiet enough that the gaps in their silhouette still read.
+  float flake=smoothstep(.43,.66,leafTransmission)*smoothstep(.13,.45,light);
+  outgoingLight*=mix(vec3(1.),vec3(1.15,1.08,.91),flake*(1.-smoothstep(8.,32.,vViewPosition.z)));
+  outgoingLight+=chlorophyll*(1.-ink)*vec3(.003,.012,.019);
+  outgoingLight*=mix(vec3(.96,.94,.98),vec3(1.),ink);
   outgoingLight*=1.-.13*smoothstep(.75,2.1,value);
 `
 const landscape=`
@@ -39,27 +47,48 @@ const landscape=`
 // direct contribution alone is almost zero. The existing painted markings,
 // dye choice and the unlit eye details are left in their own material layers.
 const coat=`
-  vec3 skyNormal=vec3(vec4(normal,0.)*viewMatrix);
-  float plane=skyNormal.y*.81+skyNormal.x*.41+skyNormal.z*.17;
-  float softnessCoat=min(.09,.5*fwidth(plane));
-  float top=smoothstep(.23-softnessCoat,.36+softnessCoat,plane);
-  float fold=smoothstep(-.36-softnessCoat,-.21+softnessCoat,plane);
-  vec3 fill=mix(vec3(.73,.77,.86),vec3(1.08,1.02,.95),fold);
-  fill=mix(fill,vec3(1.38,1.23,1.04),top);
-  vec3 fibre=max(vec3(0.),outgoingLight-pigment);
-  outgoingLight=max(vec3(0.),outgoingLight-.64*fibre)*fill;
+  // Keep the painted belly, ear insets and costume dye. Suppress narrow
+  // strand highlights so one wash travels over each moving body part.
+  float bib=smoothstep(.406,.68,sampledDiffuseColor.r);
+  vec3 ground=mix(vec3(.219,.202,.162)*furDye,vec3(.978,.876,.544),bib);
+  vec3 cloth=mix(ground,diffuseColor.rgb,.18);
+  vec3 coatNormal=normalize(vNormal);
+  vec3 up=viewMatrix[1].xyz;
+  vec3 keySide=up;
+  vec3 daylight=vec3(0.);
+  #if NUM_DIR_LIGHTS > 0
+   keySide=directionalLights[0].direction;
+   daylight=directionalLights[0].color;
+  #endif
+  // A wrapped key supplies a readable lit plane even in a backlit close-up.
+  vec3 brushDir=normalize(.57*keySide+.68*up-.43*viewMatrix[0].xyz);
+  float form=dot(brushDir,coatNormal);
+  float feather=min(.12,.69*fwidth(form))+.026;
+  float chest=smoothstep(-.265-feather,-.265+feather,form);
+  float curl=smoothstep(.64-feather,.64+feather,form);
+  vec3 tint=mix(vec3(.65,.7,.82),vec3(1.04,1.,.94),chest);
+  tint=mix(tint,vec3(1.25,1.15,.96),curl);
+  vec3 skyFill=ambient/max(diffuseColor.rgb,vec3(.007));
+  vec3 fill=skyFill*1.22+daylight*(.047+.043*chest)+vec3(.026,.028,.034);
+  vec3 cel=cloth*fill*tint;
+  float facingSun=smoothstep(.05,.35,dot(coatNormal,keySide));
+  cel+=cloth*daylight*light*(.065+.073*facingSun);
+  float seam=bib*(1.-bib);
+  outgoingLight=mix(cel,outgoingLight,.125)*(1.-1.95*seam);
 `
 const contour=`
   // Fine, coloured grazing edges on solid forms. Never trace every leaf,
   // cutout, hair or blade of grass. Pixel derivatives soften moving edges.
-  float facing=abs(dot(normal,normalize(vViewPosition)));
+  float facing =abs(dot(normal,normalize(vViewPosition)));
   float softness=min(.18,fwidth(facing)*.67);
-  float edge=1.-smoothstep(.085-softness,.305+softness,facing);
+  float edge=1.-smoothstep(.116-softness*.6,.234+softness*.6,facing);
   edge*=1.-smoothstep(8.,29.,length(vViewPosition));
   vec3 ink=vec3(.009,.014,.026)+outgoingLight*vec3(.13,.12,.14);
   outgoingLight=mix(outgoingLight,ink,edge*INK_STRENGTH);
 `
 function shade(shader,actor,solid){
+ if(shader.vertexShader)shader.vertexShader='#define MOSS_ANIME\n'+shader.vertexShader
+ shader.fragmentShader='#define MOSS_ANIME\n'+shader.fragmentShader
  const foliage=shader.fragmentShader.includes('varying float leafTransmission')
  const extra=foliage?leaves:shader.uniforms.landSeason?landscape:
   solid?(actor&&shader.uniforms.furDye?coat:'')+contour.replace('INK_STRENGTH',actor?'1.':'.49'):''
@@ -102,7 +131,7 @@ export function makePainter(actors){
   if(record.frame!==frame){
    record.frame=frame
    for(const key of keys)mat[key]=source[key]
-   if(mat.bumpMap)mat.bumpScale*=actor?.095:.38
+   if(mat.bumpMap)mat.bumpScale*=actor?.04:.38
    if(source.version!==record.version){
     record.version=source.version
     mat.needsUpdate=true

@@ -131,8 +131,28 @@ function finish(scene,type){
    #include <uv_vertex>
    // Move the entire relief together, keyed by the object's ground anchor.
    vec2 shift=fract(modelMatrix[3].xz*vec2(.123,.383));
+   #ifdef MOSS_ANIME
+    // Keep the relief registered. Timber grain follows world scale, but
+    // lichen caps must stay on the top of a rock as its size changes.
+    float size=clamp(length(modelMatrix[0].xyz),.54,1.6);
+    ${timber?'shift+=(size-1.)*(uv-.5);':`
+      shift.y=.065*(shift.y-.5)+(.5-uv.y)*.13;
+      shift.x+=.028*position.y+.024*position.x;
+    `}
+   #endif
    vMapUv+=shift;vNormalMapUv+=shift;vRoughnessMapUv+=shift;vAoMapUv+=shift;
    ${timber?'patchId=trim;if(trim>.5)vMapUv=uv;':''}
+  `)
+  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`
+   #ifdef MOSS_ANIME
+    vec3 faceTone=normal;
+   #endif
+   #include <normal_fragment_maps>
+   #ifdef MOSS_ANIME
+    float closeView=1.-smoothstep(4.,21.,length(vViewPosition));
+    normal=normalize(mix(faceTone,normal,.17+.67*closeView));
+    roughnessFactor=mix(roughnessFactor,roughness,.61*(1.-closeView));
+   #endif
   `)
   if(!timber)return
   s.uniforms.trimSheet=scene.userData.trimSheet||{value:null}
@@ -273,7 +293,33 @@ function binding(){
 }
 
 function trimmed(geo,slot){geo.userData.trim=slot;return geo}
-function crate(a,level){
+// A woven grip and a little stamped leaf tag make the supply boxes legible
+// among flowers. Use the same silhouette at both illustrated distances.
+function parcel(add,close){
+ const curve=new T.CatmullRomCurve3([[-.21,1.216],[-.15,1.343],[.014,1.37],[.166,1.337],[.21,1.216]].map(([x,y])=>new V(x,y,0)))
+ add(trimmed(new T.TubeGeometry(curve,close?12:6,.024,close?7:4),3),0xe0ac65,0,0,0,1,1,1)
+ for(const k of [-1,1])
+  add(trimmed(new T.CylinderGeometry(.05,.069,.033,8),2),0xaa6835,k*.21,1.226,0,1,1,1)
+ const angle=.19
+ function label(geo,color,x,y,z,tilt=0,kind=4){
+  add(trimmed(geo,kind),color,-.385+x*Math.cos(angle)-y*Math.sin(angle),
+   1.147+x*Math.sin(angle)+y*Math.cos(angle),z,1,1,1,0,0,angle+tilt)
+ }
+ label(new T.BoxGeometry(.164,.244,.014),0xffdf96,0,-.092,.744)
+ label(new T.BoxGeometry(.144,.222,.006),0x31624f,0,-.092,.754)
+ label(new T.CylinderGeometry(.019,.022,.019,8).rotateX(PI/2),0xd7983a,0,0,.761,0,2)
+ const leaf=()=>new T.OctahedronGeometry().scale(.019,.044,.008)
+ label(leaf(),0xffedac,-.017,-.103,.76,.65)
+ label(leaf(),0xffedac,.023,-.091,.76,-.64)
+ if(close){
+  label(new T.BoxGeometry(.007,.072,.006),0xffedac,0,-.143,.761,-.09)
+  label(new T.TorusGeometry(.021,.004,4,10),0xffd572,0,0,.771,0,2)
+  for(let i=-3;i<=3;i++)add(trimmed(new T.TorusGeometry(.025,.004,4,8),3),
+   0xf7d694,i*.029,1.37-i*i*.001,0,1,1,1,.14,PI*.5)
+ }
+}
+
+function crate(a,level,painted){
  const {add,box}=a
  // A shadowed interior shows between the thin slats. The corner posts and
  // rails carry the lid above it, with two continuous hemp lashings.
@@ -311,16 +357,22 @@ function crate(a,level){
   }
  }
  for(let side of [-1,1]){
-  if(level===3)for(let i=0;i<6;i++)add(trimmed(new T.TorusGeometry(.024,.005,4,9),3),0xf7dd98,side*.385,1.053+i*.026,.705,1,1,1,PI/2,0,.32)
+  if(level===3||painted&&level===2)for(let i=0;i<6;i++)add(trimmed(new T.TorusGeometry(.024,.005,4,9),3),0xf7dd98,side*.385,1.053+i*.026,.705,1,1,1,PI/2,0,.32)
   add(trimmed(binding(),3),0xeac47d,side*.385,0,0,1,1,1)
   add(trimmed(new T.IcosahedronGeometry(),3),0xc89253,side*.385,1.19,.701,.05,.037,.039)
  }
+ if(painted)parcel(add,level===2)
 }
 
-function fence({add},level){
+function fence({add},level,painted){
  for(const s of [-1,1]){
   add(new T.CylinderGeometry(.95,1,1,9),0x95502a,s*.97,.47,0,.137,1.31,.14)
   if(level)add(trimmed(new T.CylinderGeometry(1,1,1,11),1),0xe9aa5d,s*.97,1.135,0,.12,.021,.12,0,0,level===3?s*.045:0)
+  if(painted){
+   add(trimmed(new T.TorusGeometry(.143,.018,5,10),3),0xf1c580,s*.97,1.131,0,1,1,1,PI/2,0,s*.057)
+   if(level===2)for(const y of [.33,.47,.83,.964])
+    add(trimmed(new T.TorusGeometry(.161,.018,5,11),3),0xb8834a,s*.97,y,.021,1,1,1,PI/2,0,s*.033)
+  }
   add(new T.CylinderGeometry(.85,1,1,9),0x774322,s*.97,1.035,0,.16,.16,.166)
   for(const y of [.246,1.063])
    add(new T.CylinderGeometry(1,1,1,9,1,true),0xe0b06a,s*.97,y,0,.161,.045,.166)
@@ -330,7 +382,7 @@ function fence({add},level){
  }
 }
 
-function shape(kind,material,chipped,level){
+function shape(kind,material,chipped,level,painted){
  const a=assembly(material)
  const {add,done}=a
  if(kind==='rock'){
@@ -342,6 +394,16 @@ function shape(kind,material,chipped,level){
     const p=stone.attributes.position
     let peak=0
     for(let i=1;i<p.count;i++)if(p.getY(i)>p.getY(peak))peak=i
+    if(painted){
+     const x=p.getX(peak),y=p.getY(peak),z=p.getZ(peak)
+     for(let j=0;j<3;j++){
+      const side=j-1,h=j===1?.23:.16
+      add(new T.ConeGeometry(.023,h,5),0x769347,x+side*.042,y+h*.37,z,.61,1,.62,0,0,-.55*side)
+      add(new T.IcosahedronGeometry(),j===1?0xffbf45:0xf2e3ae,x+side*.083,y+h*.8,z,.037,.043,.034)
+      if(level===2)for(const k of [-1,1])add(new T.OctahedronGeometry(),0xb6cc52,
+       x+side*.051+k*.024,y+h*.49,z,.021,.054,.018,.26,0,-k*.73)
+     }
+    }
     for(let i=0;i<4;i++){
      const u=i*2.4
      add(new T.OctahedronGeometry(),i%2?0x8daa42:0xabc950,p.getX(peak)+Math.sin(u)*.038,
@@ -363,8 +425,8 @@ function shape(kind,material,chipped,level){
    let a=i*2.38,s=i===0?0:.53,h=i===0?1.56:.84+i*.072,r=i===0?.34:.23,x=Math.cos(a)*s,z=Math.sin(a)*s,b=i%2
    add(quartz(h,r,b?0x469fd5:0x4fd1cd,b?0x98e8f7:0xaffffa,a,level),0xffffff,x,h*.5+.27,z,1,1,1,.18*z,.51,-.41*x)
   }
- }else if(kind==='wood')crate(a,level)
- else fence(a,level)
+ }else if(kind==='wood')crate(a,level,painted)
+ else fence(a,level,painted)
  return done()
 }
 
@@ -412,7 +474,7 @@ export function scenery(scene,t,trees,solids){
  const wood=finish(scene,'wood'),rock=finish(scene,'rock')
  function design(kind,chipped=false){
   const mat=kind==='rock'?rock:kind==='crystal'?mineral:wood
-  return models(kind==='wood'?1.4:2,level=>shape(kind,mat,chipped,level))
+  return models(kind==='wood'?1.4:2,(level,painted)=>shape(kind,mat,chipped,level,painted),kind!=='crystal')
  }
  function place(x,z,kind,sz,rot=0){
   const h=t.height(x,z),r=sz*({crystal:.86,rock:1.01,wood:.79,fence:1.04})[kind]

@@ -193,7 +193,7 @@ export function boot(qa=false){
   life.update(dt,g);holiday.update(g);understory(g)
   damp(g);rain.update(dt,g,camera)
   sky.update(t,g.p,camera,g.mode,g.cloud,g.sunPath)
-  water.update(t,g.p,g.mode,sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
+  water.update(t,g.p,g.mode,g.options.quality==='anime'?sky.keyRay:sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
   places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p,g.options.quality)
   garden.update();lootArt.update();pointer.update()
   for(const update of fieldArt)update(dt,camera)
@@ -212,7 +212,10 @@ export function boot(qa=false){
   const activeScene=valley.zone&&valley.zone!=='village'&&guests.current|| (g.inside?indoors:scene)
   g.detailStats=details(activeScene,camera,g)
   illustration.value=Number(g.options.quality==='anime')
-  if(illustration.value)paint(activeScene,drawWorld)
+  if(illustration.value){
+   if(activeScene===scene)sky.paint(g.lightPhase)
+   paint(activeScene,drawWorld)
+  }
   else drawWorld()
  }
  function drawWorld(){

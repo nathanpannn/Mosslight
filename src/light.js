@@ -85,7 +85,7 @@ export function makeLens(renderer,camera,sky,noise){
    float width=.04+.29*dot(c,c);
    float axis=smoothstep(-.1,.1,(vx-vy)/width);
    float weight=1.-smoothstep(.09,1.4,min(vx,vy)/width);
-   c=mix(c,mix(a+b,e+f,axis)*.5,.58*weight);
+   c=mix(c,mix(a+b,e+f,axis)*.5,.71*weight);
   }
   if(z<69.){
     vec2 scale=vec2(pixel.x/pixel.y,1.)*.5/max(.01,unproject[1][1])/max(1.7,z);
@@ -201,6 +201,7 @@ export function makeLens(renderer,camera,sky,noise){
   // Looking down from the high pass, wisps settle in the ravines and
   // thin out between sunlit ridges. Trace only the distant part of the ray.
   if(z>72.&&worldFromView[3].y>14.&&cloud<.99){
+    // Keep the far veil light enough to preserve the mountain silhouette.
     vec3 ray=mat3(worldFromView)*(unproject*vec4(uv0*2.-1.,1.,1.)).xyz;
     vec3 eye=worldFromView[3].xyz;
     float interval=(min(z,295.)-64.)/14.;
@@ -215,7 +216,7 @@ export function makeLens(renderer,camera,sky,noise){
      veil+=(1.-smoothstep(4.,25.,a))*bank*smoothstep(97.,156.,length(p.xz));
     }
     float f=(1.-exp(-interval*.032*veil))*smoothstep(14.,46.,eye.y);
-    c=mix(c,lightTint*vec3(.82,.95,1.25)*(.42+.74*mist),f*(.87-.18*illustration));
+    c=mix(c,lightTint*vec3(.82,.95,1.25)*(.42+.74*mist),f*(.87-.36*illustration));
   }
   vec2 d=uv0-.5;
   c*=1.018-.65*dot(d,d);
@@ -241,7 +242,7 @@ export function makeLens(renderer,camera,sky,noise){
   if(illustration>.5){
    // Mute the vignette and preserve a touch of blue in the darkest washes.
    vec3 paper=gl_FragColor.rgb;
-   paper=mix(vec3(lum),paper,1.023);
+   paper=mix(vec3(lum),paper,mix(.984,.91,cloud*outside));
    // A continuous shoulder around each wash, with no hard colour steps.
    float tone=.32*smoothstep(.085,.27,lum)+.34*smoothstep(.31,.58,lum)
              +.34*smoothstep(.65,.96,lum);
@@ -260,10 +261,16 @@ export function makeLens(renderer,camera,sky,noise){
    gl_FragColor.rgb=clamp(paper,0.,1.);
   }
   #include <colorspace_fragment>
+  if(illustration>.5){
+   // Static sub-code-value dither removes contours in slow sky gradients.
+   float fleck=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
+   gl_FragColor.rgb+=vec3((fleck-.5)/255.);
+  }
  }`)
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),collect);quad.frustumCulled=false;scene.add(quad)
  return function render(world,w,h,g,lighting=sky){
-  const {sun:key,solar}=lighting
+  const key=lighting.sun
+  const solar=g.options.quality==='anime'&&lighting.keyRay||lighting.solar
   u.solarDir.value=solar;u.lightTint.value=key.color;u.fromSun.value=key.shadow.matrix
   u.cloud.value=g.inside?1:g.cloud
   const profile=renderProfile(g)

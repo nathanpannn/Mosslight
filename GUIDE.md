@@ -178,7 +178,7 @@ For detailed lighting, select **High** or **Ultra** with **Live reflections** on
 
 Press **Esc** or click **Settings**. Changes save automatically when your browser allows local storage. **Reset section** only restores the current group of preferences.
 
-- **Graphics** includes all four seasons, quality, live reflections and field of view. Choose **Anime** for painted skies, soft bands of sunlight, coloured shadows and fine outlines. Both Anime and Ultra adjust the world resolution as you play on phones. Performance uses simpler lighting and reflections.
+- **Graphics** includes all four seasons, quality, live reflections and field of view. Choose **Anime** for cel shading on Totoro, layered clouds and fine outlines. The walking camera shows a little more sky. Look down or zoom in to inspect objects. Try the bridge at sunset, then watch how the colours change in the rain. Both Anime and Ultra adjust the world resolution as you play on phones. Performance uses simpler lighting and reflections.
 - **Controls & sound** adjusts mouse and arrow sensitivity, inverted vertical look, camera shake, master volume, soundtrack, music volume and mute.
 - **Adventure** controls the footprint trail, quest hints, weather and time of day. You can hide the hints and keep the trail.
 
