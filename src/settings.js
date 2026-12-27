@@ -15,6 +15,8 @@ const groups=[
   ['invert','Invert vertical look','Reverse up and down camera movement.'],
   ['shake','Camera shake','Camera movement when breaking objects.'],
   ['volume','Master volume','Music, ambience and sound effects.',[0,100,'%']],
+  ['ambience','Ambience','Rain, wind and wildlife.',[0,100,'%']],
+  ['effects','Effects','Footsteps and action sounds.',[0,100,'%']],
   ['soundtrack','Soundtrack','Choose your background music.',['mix','piano','waltz','seasons']],
   ['music','Music volume','Set to zero to keep only the sounds of the valley.',[0,100,'%']],
   ['mute','Mute sound','Silence all game audio.']

@@ -388,3 +388,36 @@ test('Both gift menus share a receipt, cap and birthday year on an established v
  const next=boot(raw);assert.equal(next.village.neighbours.level(0),6)
  assert.ok(!next.village.neighbours.help(0,'celebrate'))
 })
+
+test('A walk reserves just one resident, pauses for Lantern Run, resumes after reload and leaves a cottage memory',()=>{
+ const raw=storage(),g=boot(raw),t=g.village,v=g.valley
+ initCalendar(g);v.steps[0]=stories[0].length;g.farm.wood=10
+ assert.ok(t.build(0,'home')&&t.change(0,'invite',0))
+ g.rain=.8;t.tick(1);g.rain=0;t.tick(1)
+ assert.equal(t.s.walks.offer,0);assert.ok(t.walks.accept())
+ assert.ok(t.social.away(0));assert.equal(t.social.current.walk,true)
+ assert.ok(v.go(t.walks.target()));assert.ok(t.walks.share())
+ assert.equal(t.s.walks.stage,2)
+ const before=JSON.stringify(t.s.walks)
+ g.panel='lantern';t.walks.tick(300);assert.equal(JSON.stringify(t.s.walks),before)
+ const copy=boot(raw),next=copy.village
+ assert.equal(next.s.walks.stage,2)
+ assert.ok(copy.valley.go(next.walks.target()));assert.ok(next.walks.share())
+ assert.equal(next.s.walks.visits,1);assert.ok(!next.walks.share())
+ assert.match(boot(raw).village.walks.memory(0),/brook/)
+ assert.ok(!next.walks.offer(2))
+ next.walks.tick(91);assert.ok(next.walks.offer(2))
+ next.walks.release();assert.equal(next.s.walks.friend,-1)
+})
+test('The calendar saves a chosen event and replays give seal credit without rewards',()=>{
+ const raw=storage(),g=boot(raw),t=g.village
+ initCalendar(g);t.events.tick()
+ const n=t.s.events.deck.next
+ const re=boot(raw).village
+ re.s.wildlife.time=151;re.events.tick();assert.equal(re.s.events.index,n)
+ const state=re.s.events
+ state.replay=0;state.replayStage=0
+ for(let j=0;j<3;j++){assert.ok(re.v.go(re.events.target()));assert.ok(re.events.finish())}
+ assert.equal(state.replay,undefined);assert.equal(state.seen,1)
+ assert.equal(re.v.bag.coin,0);assert.equal(state.index,n)
+})

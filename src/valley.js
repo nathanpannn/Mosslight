@@ -191,6 +191,7 @@ export function makeValley(g,store){
   if(!land(target?.u.x??q.x,target?.u.z??q.z))return false
   g.aim=target?.aim||0;g.heading=Math.atan2(q.x-g.p.x,q.z-g.p.z)
   g.zoom=7.3;g.pitch=.236;g.toastTime=0
+  if(q.key==='field:walks:meet'){g.aim=Math.atan2(q.x-g.p.x,g.p.z-q.z);g.pitch=.18;g.zoom=8.8}
   if(q.key==='peak'){g.aim=0;g.pitch=-.13;g.zoom=10}
   if(castle){g.pitch=-.105;g.zoom=10.8}
   v.arrived=q;v.arriveUntil=g.time+2

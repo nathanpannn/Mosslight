@@ -1,6 +1,6 @@
 import {bestScores,chainTarget,tier} from './lanternScore.js'
 import {lanternScene} from './lanternArt.js'
-import {modes,newRun,stroke,recordRun,recordKey,until,powerNames,recover,labels,seedFor,dayKey,dailySeed,practiceLast,replayGhost,validGhost,revision} from './lanternRun.js'
+import {finishStats,modes,newRun,stroke,recordRun,recordKey,until,powerNames,recover,labels,seedFor,dayKey,dailySeed,practiceLast,replayGhost,validGhost,revision} from './lanternRun.js'
 
 const actions={KeyW:'up',ArrowUp:'up',Space:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'}
 const rules=[
@@ -43,7 +43,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
  function save(force=false){
   if(!run||run.unranked||g.loadingSave)return
   if(run.mode!=='infinite'&&!run.finished&&!failed)return
-  const changed=run.score>(run.day?dailyBest(run.day):records[recordKey(run.mode)]??0)||(!run.day&&run.bestChain>=20&&!(records.badges&(run.bestChain>=500?8:run.bestChain>=200?4:run.bestChain>=100?2:1)))||run.mode==='festival'&&run.finished&&!records.lantern
+  const changed=finishStats(records,run)||run.score>(run.day?dailyBest(run.day):records[recordKey(run.mode)]??0)||(!run.day&&run.bestChain>=20&&!(records.badges&(run.bestChain>=500?8:run.bestChain>=200?4:run.bestChain>=100?2:1)))||run.mode==='festival'&&run.finished&&!records.lantern
   if(!changed&&!failed)return
   if(!force&&run.time<checkpoint)return
   checkpoint=run.time+5
@@ -67,7 +67,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
    (validGhost(records.ghost)&&records.ghost.revision===revision?btn('race','Race best'): '')+'</footer>'+
    '<p>Swipe or use arrows. Jump logs and gaps, slide under arches and steer toward the exit arrow. Down in midair lands you early. Diamonds are optional.</p>'+
    (records.badges?'<small>'+treasures(records.badges)+'</small>':'')+
-   '<footer>'+motionButton()+btn('exit',returnLabel())+'</footer></section>','menu')
+   '<footer>'+btn('stats','Records')+motionButton()+btn('exit',returnLabel())+'</footer></section>','menu')
  }
  function open(f){
   if(phase)return
@@ -100,7 +100,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
    '<footer>'+btn('train','Start drill',true)+btn('menu','Change mode')+'</footer></section>','drills')
  }
  function launch(next,options={}){
-  reward=false;run=next;checkpoint=run.time+5;warned=-1
+  reward=false;run=next;run.runId=Date.now()+'-'+performance.now();checkpoint=run.time+5;warned=-1
   // Drills and section replays start partway through the course. Count
   // their own play time. Pause and resume never restart this window.
   hintUntil=run.unranked||g.options.hintsRun===1?Infinity:g.options.hintsRun===2?0:60
@@ -320,6 +320,10 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   else if(id==='resume')ready()
   else if(id==='finish')finish()
   else if(id==='menu')menu()
+  else if(id==='stats'){
+   const log=records.career
+   show('<section><small>Lantern Run</small><h1>Records</h1>'+(log?'<p>Since '+new Date(log.since).toLocaleDateString()+' · '+pretty(log.metres)+' m<br>Longest chain · '+pretty(log.chain)+'<br>Daily attempts · '+log.daily+'</p><p>Best accuracy<br>'+modes.map((m,i)=>m+' · '+log.accuracy[i]+'%').join('<br>')+'</p>':'<p>Finish a run to start recording distance, chain and accuracy.</p>')+'<footer>'+btn('menu','Back')+'</footer></section>','stats')
+  }
   else if(id==='daily'){const day=dayKey();start('infinite',dailySeed(day),{day})}
   else if(id==='race')start('infinite',records.ghost.seed,{retry:records.ghost.retry,race:records.ghost})
   else if(id==='hide'){hidden=!hidden;e.target.textContent=hidden?'Show ghost':'Hide ghost'}

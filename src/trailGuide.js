@@ -80,7 +80,7 @@ export function trailGuide(g){
    if(inside)return Math.abs(y-leader.y)<1.32&&g.home.canStand(x,z,g.home.level,rad)
    return Math.hypot(x,z)<154&&!g.touching({x,y,z},rad)
   }
-  if(reset)Object.assign(a,{speed:0,lag:0,settled:false,route:[],retry:0,stuck:0,spawn:true})
+  if(reset)Object.assign(a,{watch:null,next:clock+5+4*i,speed:0,lag:0,settled:false,route:[],retry:0,stuck:0,spawn:true})
   const s=travel-(i?2.7:2)
   let k=1
   while(k<path.length-1&&path[k].s<s)k++
@@ -91,6 +91,17 @@ export function trailGuide(g){
   let goal={x:base.x+dz*side,z:base.z-dx*side}
   const bridge=!zone&&!inside&&g.terrain.deck?.(base.x,base.z)>-1
   if(bridge||inside||zone||!safe(goal.x,goal.z)||!safe(base.x-dz*side,base.z+dx*side))goal=base
+  // Keep sampling the leader while Blue investigates or White waits by a flower.
+  const wander=!inside&&!zone&&!bridge&&!g.greeting&&!g.valley?.flight&&pace<1.45&&length(pos,leader)<5
+  if(!wander||clock>=a.until)a.watch=null
+  if(wander&&!a.spawn&&!a.watch&&clock>=a.next){
+   a.next=clock+48
+   const clue=g.village?.walks?.target?.()
+   const points=i?g.farm?.beds||[]:[clue,...(g.acorns||[])].filter(Boolean)
+   const p=points.find(q=>length(q,leader)<3&&length(q,leader)>1&&safe(q.x,q.z)&&clear(pos,q,safe))
+   if(p){a.watch={x:p.x,z:p.z};a.until=clock+(i?4:2.8);a.route=[]}
+  }
+  if(a.watch&&safe(a.watch.x,a.watch.z))goal=a.watch
   if(!safe(goal.x,goal.z)||a.spawn){
    let found=false
    for(const p of [goal,base,...path.slice(k),leader]){

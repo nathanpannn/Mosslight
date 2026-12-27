@@ -30,6 +30,7 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
  const at=villageDay(t)
  const info=i=>{
   if(t.social?.away(i))return 'On an outing · Living world → Friends'
+  if(t.walks?.memory(i))return t.walks.memory(i)
   const route=at(i)
   return route?route.label+' · '+(route.moving?'On the village lanes':people[i].routine[(g.mode+day())%3]):'Away from the village'
  }

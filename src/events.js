@@ -1,3 +1,4 @@
+import {forecast,draw,validDeck} from './forecast.js'
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {growTime} from './farm.js'
@@ -15,13 +16,19 @@ const cycle=[
  ['Northern lights',-55,-50,0x75ffcb,'Greet the pale stag','tea']
 ]
 const fresh=()=>({round:0,index:0,stage:0,seen:0,count:0,shift:0,trades:0,held:null})
-const valid=s=>!!s&&whole(s.round,1e9)&&whole(s.index,7)&&whole(s.stage,3)&&whole(s.count)&&whole(s.seen,255)&&whole(s.shift,1e9)&&(s.trades===undefined||whole(s.trades))&&
+const valid=s=>!!s&&(s.deck===undefined||validDeck(s.deck))&&(s.replay===undefined||whole(s.replay,7)&&whole(s.replayStage,2))&&whole(s.round,1e9)&&whole(s.index,7)&&whole(s.stage,3)&&whole(s.count)&&whole(s.seen,255)&&whole(s.shift,1e9)&&(s.trades===undefined||whole(s.trades))&&
  (s.paid===undefined||whole(s.paid,s.round))&&(s.held==null||s.held===s.round)
 export const events={key:'events',fresh,valid,create(t,s){
  const {g,v}=t
  s.trades??=0
  let changed=-10,ripened=[],prize=''
  const paths=cycle.map(([title,x,z],i)=>[0,1,2].map(j=>spot(t,x+6*j,z-6*j,(i===7?'events:lights':'events:touch'),title)))
+ const routes=[paths,...[1,-1].map(sign=>cycle.map(([title,x,z],i)=>[0,1,2].map(j=>spot(t,x+sign*[0,7,11][j],z+[0,4,-3][j],i===7?'events:lights':'events:touch',title))))]
+ const index=()=>s.replay??s.index
+ const stage=()=>s.replay===undefined?s.stage:s.replayStage
+ const path=()=>routes[s.deck?.variant||0][index()]
+ const prefer=()=>[g.rain>.2?5:g.mode===2?3:g.mode===1?0:g.options.season===2?7:2,g.p.x>30?1:g.p.x< -30?4:6]
+ const seed=()=>Math.floor(Math.random()*4294967296)
  // One extension belongs to one round, independently of the map pin.
  const clock=()=>t.s.wildlife.time
  const deadline=()=>150*(s.round-s.shift+1)
@@ -39,18 +46,27 @@ export const events={key:'events',fresh,valid,create(t,s){
   if(s.stage<3&&s.round===scheduled())s.held=s.round
  }
  const round=()=>grace()?s.round:Math.max(s.round,scheduled())
- const target=()=>paths[s.index][s.stage]
+ const target=()=>path()[stage()]
  const outside=()=>target()&&closest(g,[target()],3.9)
  const aurora=()=>s.index===7&&g.options.season===2
- const offer=(next=0)=>['cloth','star','fish','tea'][(Math.floor(s.round/8)+next)%4]
+ const offer=(next=0)=>['cloth','star','fish','tea'][((s.deck?s.trades:Math.floor(s.round/8))+next)%4]
  function tick(){
-  if(round()===s.round)return
-  s.round=round();s.held=null;s.index=s.round%8;s.stage=0;changed=-10;ripened=[]
+  if(!s.deck&&g.clock?.date!==undefined){forecast(s,prefer(),seed());v.save()}
+  if(round()===s.round||s.replay!==undefined)return
+  s.round=round();s.held=null;if(s.deck)draw(s,prefer());else s.index=s.round%8;s.stage=0;changed=-10;ripened=[]
   if(!v.zone&&!g.inside)g.message(cycle[s.index][0]+' · Living world → Events',4)
   v.save()
  }
  function finish(){
-  if(!outside()||v.zone||g.inside||s.round!==round()||s.paid===s.round)return false
+  if(!outside()||v.zone||g.inside)return false
+  if(s.replay!==undefined){
+   if([1,5,7].includes(s.replay)||++s.replayStage===3){
+    s.seen|=1<<s.replay;delete s.replay;delete s.replayStage
+    t.notice='Recorded for Keeper of the valley. The regular calendar resumes.'
+   }
+   t.save();return true
+  }
+  if(s.round!==round()||s.paid===s.round)return false
   const i=s.index
   if(i===1&&v.count('coin')<2){t.notice='Bring two spirit coins.';return false}
   const next=[1,5,7].includes(i)?3:s.stage+1
@@ -82,17 +98,29 @@ export const events={key:'events',fresh,valid,create(t,s){
   }else t.notice='Follow the lights to the next stop.'
   t.save();return true
  }
- function page({btn,row,card,visit,primary,button},op){
+ function page({btn,row,card,visit,primary,button},op,arg){
   tick()
+  if(op==='return'){delete s.replay;delete s.replayStage;tick();t.save()}
+  if(op==='reserve'&&s.deck&&whole(+arg,7)&&!(s.seen&(1<<arg))&&+arg!==s.index){
+   const i=+arg
+   if(s.deck.pool.includes(i)&&!s.deck.recent.includes(i)){s.deck.next=i;t.notice='Reserved for the next event.'}
+   else {s.replay=i;s.replayStage=0}
+   t.save()
+  }
+  if(s.replay!==undefined){
+   if(op==='go'&&visit(target()))return
+   if(op==='act')finish()
+   if(s.replay!==undefined)return card('Replay · '+cycle[s.replay][0],'For seal credit only. No extra items or coins.',row(outside()?primary('act',cycle[s.replay][4]):primary('go','Visit replay'),btn('return','Return to calendar')))
+  }
   if(op==='next'&&s.stage===3){s.shift++;tick();t.save()}
   if(op==='go'&&target()&&visit(target()))return
   if(op==='act')finish()
   const [name,,, ,action,loot]=cycle[s.index],done=s.stage===3
   const hint=s.index===6?'Light three lanterns on the trail. Village residents carry lanterns and gather by the Heart Tree on their next walk.':s.index===1?'Two '+offer()+' for two coins. Next visit · '+offer(1)+'.':s.index===7?'The stag visits in every season. In winter the aurora calls pale wildlife across the valley.':s.index===5?'The rain will ripen all your planted berries.':'Follow the lights. Each stop gives you one '+loot+'.'
-  return card(name,done?'Complete. You can call the next event early.':hint+' Next · '+cycle[(s.index+1)%8][0]+' in '+(t.guardian.grace('event')||Math.ceil(150-t.s.wildlife.time%150))+'s.',
+  return card(name,done?'Complete. You can call the next event early.':hint+' Next · '+cycle[s.deck?.next??(s.index+1)%8][0]+' in '+(t.guardian.grace('event')||Math.ceil(150-t.s.wildlife.time%150))+'s.',
    row(done?primary('next','Next event'):outside()&&!v.zone?primary('act',action):button('guardian:pin:event','Walk')+primary('go','Find event')))+
    (s.index===1?card('Merchant stamp card',s.trades+' trades · '+(g.wardrobe?.owned.includes('topper')?'Tiny tycoon hat owned.':'Three trades earn the Tiny tycoon hat.')+' Next offer · two '+offer(1)+'.'):'')+
-   card('Valley calendar · '+s.count+' complete',cycle.map(([n],i)=>((s.seen>>i)&1?'✓ ':'○ ')+n).join('  ·  ')+'. Every event returns. No progress is lost for missing one.')
+   card('Valley calendar · '+s.count+' complete',cycle.map(([n],i)=>((s.seen>>i)&1?'✓ ':'○ ')+n).join('  ·  ')+'. Every event returns.',row(...cycle.map(([n],i)=>s.deck&&s.index!==i&&!(s.seen&(1<<i))?btn('reserve:'+i,(s.deck.pool.includes(i)&&!s.deck.recent.includes(i)?'Reserve · ':'Replay · ')+n):'')))
  }
  function art(scene){
   const root=new T.Group();scene.add(root)
@@ -150,12 +178,12 @@ export const events={key:'events',fresh,valid,create(t,s){
   const trail=Array.from({length:12},()=>{const b=new T.Mesh(new T.SphereGeometry(.091,5,4),shine.clone());scene.add(b);return b})
   let prev=-1
   return ()=>{
-   const u=g.time,i=s.index,elapsed=u-changed,done=s.stage===3
-   const q=target()||(done&&[2,5,6].includes(i)&&elapsed<8?paths[i][i===5?0:2]:null)
-   const prevPoint=paths[i][s.stage-1],progress=Math.min(1,Math.max(0,elapsed/3.4))
+   const u=g.time,i=index(),elapsed=u-changed,done=stage()===3
+   const q=target()||(done&&[2,5,6].includes(i)&&elapsed<8?path()[i===5?0:2]:null)
+   const prevPoint=path()[stage()-1],progress=Math.min(1,Math.max(0,elapsed/3.4))
    root.visible=!!q&&distance(g.p,q)<([4,7,5].includes(i)?200:85)
    trail.forEach((p,j)=>{
-    p.visible=root.visible&&!!s.stage&&!done
+    p.visible=root.visible&&!!stage()&&!done
     if(!p.visible)return
     const f=(j+.5+.25*Math.sin(u*2+j))/12,x=prevPoint.x+(q.x-prevPoint.x)*f,z=prevPoint.z+(q.z-prevPoint.z)*f
     p.material.transparent=true;p.material.color.setHex(cycle[i][3])

@@ -3,7 +3,7 @@ import {gate} from './villageMap.js'
 import {selectTime} from './clock.js'
 const choices=['estate','wildlife','town:friends','estate','town:nature','town:fair','events']
 const stops=['Home gate','Animal sign','Village guests','Farm lots','Nature guide','Festival table','Event trail']
-const ids=['','event','friends','home',...choices.map((_,i)=>'goal'+i),...choices.map((_,i)=>'wild'+i)]
+const ids=['','walk','event','friends','home',...choices.map((_,i)=>'goal'+i),...choices.map((_,i)=>'wild'+i)]
 export const validTrail=s=>(s.until===undefined||Number.isFinite(s.until)&&s.until>=0)&&(s.trail===undefined||ids.includes(s.trail))&&['tour','fixed'].every(k=>s[k]===undefined||typeof s[k]==='boolean')
 export function valleyGuide(t,s,goals){
  const {g,v}=t
@@ -35,6 +35,7 @@ export function valleyGuide(t,s,goals){
    tip=stops[i]
   }else if(k.startsWith('wild'))target=t.wildlife.sites[i]
   else if(k==='home')target=t.estate.gate
+  else if(k==='walk')target=t.walks.target()
   else if(k==='friends')target=t.social.current?.at
   else target=t.events.target()
   return {target,tracked:true,title:title||target?.name||'Trail complete',tip:target?(tip||'Follow the paw prints')+' · '+Math.round(Math.hypot(g.p.x-target.x,g.p.z-target.z))+' m':'Open Living world for the next stop'}

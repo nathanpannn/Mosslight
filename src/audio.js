@@ -135,6 +135,7 @@ export function audioSystem(makeContext=()=>new AudioContext()){
   const gain=on?level/100:0
   if(ctx&&audible!==gain){audible=gain;master.gain.setTargetAtTime(gain,ctx.currentTime,.08)}
  }
+ let effects=1
  function trigger(type,e){
   if(type==='warning'&&ride){
    fade(ride.duck,.63,.012);duckUntil=ctx.currentTime+.25
@@ -143,7 +144,7 @@ export function audioSystem(makeContext=()=>new AudioContext()){
   const events={warning:[5.98,.26,.105,1.25],dream:[5.98,1.66,.76,.61],find:[5.98,.67,.44,1.65],step:[0,.38,.16,.96],land:[0,.62,.43,.84],jump:[0,.31,.26,1.33],thud:[1.97,.67,.6,.86],chip:[e?.kind==='rock'?3.97:1.97,.58,.63,e?.tree?.78:1.05],smash:[3.97,.8,.73,.67],wave:[5.98,.88,.22,1.42],awaken:[5.98,1.54,.65,.83],restore:[5.98,.65,.08,1.14],splash:[7.98,1.45,.43,1],lift:[5.98,.99,.43,1.11],warp:[5.98,.94,.5,1]}
   if(!events[type])return
   let [start,len,amp,rate]=events[type],source=ctx.createBufferSource(),gain=ctx.createGain()
-  gain.gain.value=amp;source.buffer=fx;source.playbackRate.value=rate*(.96+Math.random()*.08);source.connect(gain).connect(master);source.start(0,start,len)
+  gain.gain.value=amp*effects;rate*=({mud:.73,snow:1.21,wood:.88,water:1.03}[e?.surface]||1);source.buffer=fx;source.playbackRate.value=rate*(.96+Math.random()*.08);source.connect(gain).connect(master);source.start(0,start,len)
  }
  let prev=''
  function weather(g){
@@ -151,7 +152,10 @@ export function audioSystem(makeContext=()=>new AudioContext()){
   score?.keys?.tick(undefined,g)
   const s=g.options.season,inside=!!(g.inside||g.valley?.zone),winter=s===2
   const time=ctx.currentTime,selection=g.options.soundtrack??3
-  const level=Math.round(g.rain*64)/64,stamp=[level,inside,s,g.mode,g.options.music,selection].join('/')
+  effects=(g.options.effects??100)*.01
+  const ambience=(g.options.ambience??100)*.01
+  const region=inside?'room':g.p?.y>20?'peak':g.p?.z>92?'village':g.wet>.3?'brook':'field'
+  const level=Math.round(g.rain*64)/64,stamp=[level,ambience,region,inside,s,g.mode,g.options.music,selection].join('/')
   if(prev===stamp&&time<next)return
   levelWanted=g.options.music*.007*(inside?.72:1)*(1-level*.25)
   // Use audio time so suspension, frame rate and the valley clock cannot
@@ -171,10 +175,10 @@ export function audioSystem(makeContext=()=>new AudioContext()){
   if(!ready)return changed
   prev=stamp
   const woods=[.44,.53,.27,.65][s]*(inside?.23:1)*(g.mode===2?.36:1)
-  field.gain.setTargetAtTime((1-.77*level)*woods,time,.27)
+  field.gain.setTargetAtTime(ambience*(region==='village'?.68:region==='peak'?.53:1)*(1-.77*level)*woods,time,.27)
   bg.playbackRate.setTargetAtTime([.95,1,.83,1.055][s],time,.4)
   woodland.frequency.setTargetAtTime(inside?1600:[7100,14300,1860,19000][s],time,.37)
-  rain.gain.setTargetAtTime(level*(inside?.39:.76)*(winter?.32:1),time,.22)
+  rain.gain.setTargetAtTime(ambience*level*(inside?.39:.76)*(winter?.32:1),time,.22)
   filter.frequency.setTargetAtTime(winter?680:inside?2450:20000,time,.18)
   return changed
  }

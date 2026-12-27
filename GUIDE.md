@@ -247,3 +247,10 @@ You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, pur
 - **Your controls.** Change menu text size or Lantern Run hints under Adventure. Keyboard swaps are under Controls. Drills keep guidance, and road markings always stay visible.
 
 Use the same browser profile and address to keep local progress. Before replacing an offline file, keep a backup. This version stores valleys locally.
+
+## 0.8.7 · A world in motion
+
+- **Shared walks.** Invite a resident from the first four stories. Find two lanterns, share a moment and visit their cottage afterwards. A walk can wait across a save or minigame. End it at any time.
+- **A changing calendar.** Events favour local conditions while keeping all eight Guardian events in rotation. Reserve a missing event or replay it for seal credit without claiming extra loot.
+- **Underfoot.** Watch for tracks, ripples and brief companion detours. Adjust ambience and effects separately in Controls.
+- **Lantern Run records.** See completed distance, your highest chain, best accuracy by mode and Daily attempts from your first completed run on this version. Drills and section replays stay unranked. Existing personal bests and ghosts carry over.

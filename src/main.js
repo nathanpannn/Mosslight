@@ -1,3 +1,4 @@
+import {contacts} from './contacts.js'
 import {lanternGame} from './lanternUI.js'
 import {scenePostcard} from './scenePostcard.js'
 import {openSlots} from './valleySlots.js'
@@ -80,7 +81,9 @@ export function boot(qa=false){
  if(!qa){try{store=window.localStorage}catch{}}
  const slots=!qa&&store?openSlots(store):null
  if(!qa)store=protect(slots?.raw||store)
- const g=makePlay(terrain,items,solids,store,(name,data)=>{magicFx.notify(name,data);sound.trigger(name,data)})
+ let contact
+ const g=makePlay(terrain,items,solids,store,(name,data)=>{magicFx.notify(name,data);if(contact&&['step','land','splash'].includes(name))contact.add(name,data);else sound.trigger(name,data)})
+ contact=contacts(scene,g,sound)
  g.slots=slots
  const understory=groundLife(scene,terrain,foliage.trees,items.concat(solids))
  const damp=wetSurfaces(scene)
@@ -141,6 +144,14 @@ export function boot(qa=false){
  const satchel=makeSatchel(g,hero,presence)
  const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
  const ui=makeHud(hud,g),lens=makeLens(renderer,camera,sky,tex)
+ g.walkPhoto=()=>{
+  draw()
+  const c=document.createElement('canvas'),w=stage.width,h=stage.height
+  c.width=192;c.height=112
+  const scale=Math.max(c.width/w,c.height/h)
+  c.getContext('2d').drawImage(stage,(192-w*scale)/2,(112-h*scale)/2,w*scale,h*scale)
+  return c.toDataURL('image/jpeg',.78)
+ }
  g.treePhoto=()=>{
   simulate(0);draw()
   const link=document.createElement('a');link.download='Mosslight - Heart Tree.jpg'
@@ -222,6 +233,7 @@ export function boot(qa=false){
   water.update(t,g.p,g.mode,g.options.quality==='anime'?sky.keyRay:sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
   places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p,g.options.quality)
   garden.update();lootArt.update();pointer.update()
+  contact.update()
   for(const update of fieldArt)update(dt,camera)
   hollow.update(dt,t);party.update(dt,camera);guests.update(dt,camera)
   const [a,b]=party.friends.map(f=>f.root.position)

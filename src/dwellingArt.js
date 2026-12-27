@@ -130,6 +130,18 @@ export function dwellingArt(g,grains,halo){
  })
  const glow=new T.Sprite(new T.SpriteMaterial({map:halo,color:0xff9030,opacity:.58,blending:T.AdditiveBlending,depthWrite:false}))
  glow.position.set(0,1.17,-3.92);glow.scale.set(4.96,4.63,1);world.add(glow)
+ // A small mounted landscape preserves the memory even after a print is deleted.
+ const keepsake=assembly()
+ keepsake.box(0x633525,0,0,0,1.86,1.22,.1)
+ keepsake.box(0xffebbf,0,0,.064,1.7,1.08,.03)
+ keepsake.box(0x89cad7,0,0,.09,1.49,.89,.025)
+ keepsake.ball(0xffdf84,.35,.18,.117,.16,.16,.025)
+ for(const side of [-1,1])keepsake.ball(side<0?0x427364:0x61956c,side*.31,-.22,.14,.46,.24,.024)
+ keepsake.box(0x498eb1,0,-.34,.17,1.5,.19,.025)
+ const picture=keepsake.done();picture.position.set(-2.42,1.44,-4.57);picture.rotation.y=.2;world.add(picture)
+ const photo=new T.Mesh(new T.PlaneGeometry(1.54,.91),new T.MeshBasicMaterial())
+ photo.position.z=.206;picture.add(photo);photo.visible=false
+ let source
  const furnishings=furnishingArt(world,g,mat,halo)
  let current='',mesh
  function update(dt,camera){
@@ -141,6 +153,16 @@ export function dwellingArt(g,grains,halo){
    world.add(mesh);current=key
   }
   mat.userData.update({options:{season:1},mode:g.mode,twilight:g.twilight,rain:0,wet:0})
+  picture.visible=h.plot()?.guest>=0&&!!g.village.walks?.memory(h.plot().guest)
+  const src=g.village.s.walks?.prints?.[h.plot()?.guest]
+  if(src!==source){
+   source=src;photo.visible=false
+   photo.material.map?.dispose();photo.material.map=null
+   if(src)new T.TextureLoader().load(src,map=>{
+    if(src!==source){map.dispose();return}
+    map.colorSpace=T.SRGBColorSpace;photo.material.map=map;photo.material.needsUpdate=true;photo.visible=true
+   })
+  }
   furnishings()
   const dusk=mat.userData.dusk.value
   sun.intensity=2.04-1.08*dusk

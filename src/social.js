@@ -19,7 +19,7 @@ export const social={key:'social',fresh,valid,create(t,s){
  const {g,v}=t
  s.memory??=Array(17).fill(0);s.hearth??=0
  const departed=new Map()
- const away=j=>!!current?.ids.includes(j)&&!(s.shared===current.round&&(v.zone==='village'||v.zone==='dwelling'))
+ const away=j=>!!current?.ids.includes(j)&&(current.walk||!(s.shared===current.round&&(v.zone==='village'||v.zone==='dwelling')))
  const atHome=j=>away(j)?0:Math.min(1,Math.max(0,(g.time-(departed.get(j)??-5))*1.31))
  const fireside=()=>g.mode===2&&v.done(4)&&v.done(5)
  const level=k=>k===16?s.hearth:s.bonds[k]
@@ -30,9 +30,10 @@ export const social={key:'social',fresh,valid,create(t,s){
  function tick(){
   const now=round(),i=fireside()?6:g.rain>.22?5:g.mode===2?4:now%4
   const available=i===6?[4,5]:[0,1,2,3].filter(j=>v.done(j))
-  const code=now*100+i*10+available.length
+  const reserved=t.walks?.reserved??-1,walk=reserved>=0?t.walks.target():null
+  const code=walk?-10-reserved*4-t.s.walks.stage:now*100+i*10+available.length
   if(last!==code){
-   if(current&&distance(g.p,current.at)<6&&!v.zone&&now===current.round)return
+   if(!walk&&!current?.walk&&current&&distance(g.p,current.at)<6&&!v.zone&&now===current.round)return
    last=code
    if(current)for(const j of current.ids){
     const q=v.points[v.peopleKeys[j]]
@@ -40,12 +41,15 @@ export const social={key:'social',fresh,valid,create(t,s){
     Object.assign(q,{x:q.home.x,y:q.home.y,z:q.home.z,outing:false})
    }
    current=null
+   if(walk)current={round:now,start:g.time,ids:[reserved],pair:reserved*5,i:0,at:walk,names:people[reserved].name,walk:true}
+   else {
    if(!available.length)return
    const j=now%available.length,k=(j+1+Math.floor(now/available.length)%Math.max(1,available.length-1))%available.length
    const ids=[...new Set([available[j],available[k]])].sort((a,b)=>a-b)
    const pair=i===6?16:ids[0]*4+ids.at(-1)
    current={round:now,start:g.time,ids,pair,i,at:sites[i],names:ids.map(n=>people[n].name).join(' & ')}
    if(!g.inside&&!v.zone)g.message(current.names+' invited you · Living world → Friends',4)
+   }
   }
   if(!current)return
   const {ids,at}=current
@@ -58,12 +62,13 @@ export const social={key:'social',fresh,valid,create(t,s){
    }else{q.x=x;q.z=z;q.y=g.terrain.floor(x,z)}
   })
  }
- const outside=()=>current&&current.i!==6&&closest(g,[current.at],3.8)
+ const outside=()=>current&&!current.walk&&current.i!==6&&closest(g,[current.at],3.8)
  const hearth=()=>current?.i===6&&v.zone==='castle'&&distance(v.pos,v.points.calcifer)<3.84
  const together=()=>current?.i===6?hearth():!v.zone&&outside()
  function join(){
-  if(g.inside||!together()||s.shared===round()||current.round!==round())return false
+  if(current?.walk||g.inside||!together()||s.shared===round()||current.round!==round())return false
   const {pair,i,names}=current
+  if(!v.roomFor(null,{[meetings[i][4]]:1,coin:Math.min(5,level(pair)+1)===5?3:1}))return false
   s.shared=round()
   const lastMeeting=s.memory[pair]
   if(pair===16)s.hearth=Math.min(5,s.hearth+1)
@@ -76,6 +81,7 @@ export const social={key:'social',fresh,valid,create(t,s){
  }
  function page({row,card,primary,btn,visit,button},op){
   tick()
+  if(current?.walk)return card('A walk with '+current.names,'Your walk will wait while you play.',row(button('walks','Resume walk')))
   if(!current)return card('Meet the neighbours','Finish a story for Chihiro, No-Face, Haku or Sophie. Finish both castle stories for evening suppers. They will invite you out to fish, shop or share a meal.')
   if(op==='go'&&visit(current.i===6?v.points.calcifer:current.at))return
   if(op==='join')join()
@@ -110,7 +116,7 @@ export const social={key:'social',fresh,valid,create(t,s){
    a.ball(0xffffff,0,0,0,.33,.092,.25);a.box(0xffffff,.14,-.22,.17,.16,.47,.095)
    const o=a.done();root.add(o);return o})
   return ()=>{
-   root.visible=!!current&&current.i!==6&&distance(g.p,current.at)<55
+   root.visible=!!current&&!current.walk&&current.i!==6&&distance(g.p,current.at)<55
    if(!root.visible)return
    const {at,i,ids}=current
    root.position.copy(at);props.forEach((p,j)=>p.visible=j===i)

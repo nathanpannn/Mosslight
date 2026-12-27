@@ -1,3 +1,4 @@
+import {stories} from '../src/stories.js'
 import {rushReview,playtest} from './rush.js'
 import {checkFits} from './postcardFit.js'
 import {profile} from './profile.js'
@@ -43,6 +44,32 @@ async function route(){
   hold(15)
  }
  resize(1920,1080);c.width=1920;c.height=1080
+ if(location.hash==='#living'){
+  const t=g.village,v=g.valley
+  g.options.quality='performance';resize(360,740);stageAt(0,48)
+  v.steps[0]=stories[0].length;g.farm.wood=16
+  check('Resident at home',t.build(0,'home')&&t.change(0,'invite',0))
+  v.setCompany('hidden')
+  g.rain=.6;t.tick(.1);g.rain=0;t.tick(.1)
+  check('Shower opens walk',t.s.walks.offer===0&&t.walks.accept())
+  hold(2);check('Only one resident reserved',t.social.current.walk&&t.social.current.ids.length===1)
+  check('Brook arrival',v.go(t.walks.target()))
+  hold(6);draw()
+  check('Second stop',t.walks.share()&&t.s.walks.stage===2)
+  const before=JSON.stringify(t.s.walks)
+  g.lantern.open();g.lantern.frame(.1);document.querySelector('#lantern [data-lr=exit]').click()
+  check('Minigame preserved meeting',before===JSON.stringify(t.s.walks))
+  check('Reach photo stop',v.go(t.walks.target()))
+  hold(8);simulate(.02,true);draw();await send('brook.jpg',await new Promise(resolve=>stage.toBlob(resolve,'image/jpeg',.85)))
+  check('Keep picture',t.walks.share()&&t.s.walks.prints?.[0]?.startsWith('data:image/jpeg'))
+  check('Returned home',t.enter()&&t.dwelling.enter(0))
+  hold(6);draw();await frame();draw()
+  await send('cottage.jpg',await new Promise(resolve=>stage.toBlob(resolve,'image/jpeg',.85)))
+  v.open('room')
+  check('Friend remembers the walk',v.dialog.innerText.includes('brook'))
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#residency'){
   const v=g.valley,t=g.village
   g.options.quality='anime';resize(1280,720);stageAt(0,48);draw()

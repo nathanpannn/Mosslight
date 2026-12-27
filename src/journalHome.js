@@ -5,7 +5,7 @@ import {destinations} from './land.js'
 
 export function journalHome(g,{action,render,heading,close}){
  const t=g.village,v=g.valley,s=t.s,j=g.journal
- const pages={stories:'Stories',plan:'Village',map:'Map',friends:'Friends',garden:'Garden',wildlife:'Activities',collection:'Collection',pack:'Wardrobe',skills:'Skills',photos:'Photo',calendar:'Calendar',catalog:'Search',kitchen:'Kitchen',fair:'Festivals',journeys:'Regions',estate:'Homestead',events:'Events',minigames:'Minigames'}
+ const pages={stories:'Stories',plan:'Village',map:'Map',friends:'Friends',garden:'Garden',walks:'Walks',wildlife:'Activities',collection:'Collection',pack:'Wardrobe',skills:'Skills',photos:'Photo',calendar:'Calendar',catalog:'Search',kitchen:'Kitchen',fair:'Festivals',journeys:'Regions',estate:'Homestead',events:'Events',minigames:'Minigames'}
  const ids=Object.keys(pages)
  const saved=s.desk=Object.fromEntries(['recent','favourites','watch'].map(k=>[k,Array.isArray(s.desk?.[k])?[...new Set(s.desk[k])].filter(id=>k==='watch'?Number.isInteger(id)&&people[id]&&!v.done(id):ids.includes(id)).slice(0,3):[]]))
  const tile=(id,star=false)=>action('desk/'+id,(star?'★ ':'')+pages[id])
@@ -18,8 +18,9 @@ export function journalHome(g,{action,render,heading,close}){
   const line=active?(j.override?'Follow your paw prints to the marked destination.':q.tip):'Choose a story or wander without directions.'
   const status=dateLabel(g)+' · '+clockLabel(g)+' · '+(g.rain>.1?(g.options.season===2?'Snow':'Rain'):'Fair')
   const watched=saved.watch.filter(i=>!v.done(i)).map(i=>action('track/'+i,people[i].name+' · '+v.step(i)[1])).join('')
-  let html='<div class="desk-top"><article class="focus"><small>'+(pinned&&active?'Pinned trail':'Your walk')+'</small><h3>'+name+'</h3><p>'+line+'</p>'+row(action('back',active?'Follow trail':'Resume','main')+action('paths','Choose a path')+action('field/guardian','Open plan'))+'</article><div class="desk-grid">'+ids.slice(0,12).map(id=>tile(id)).join('')+'</div></div>'
+  let html='<div class="desk-top"><article class="focus"><small>'+(pinned&&active?'Pinned trail':'Your walk')+'</small><h3>'+name+'</h3><p>'+line+'</p>'+row(action('back',active?'Follow trail':'Resume','main')+action('paths','Choose a path')+action('field/guardian','Open plan'))+'</article><div class="desk-grid">'+ids.slice(0,13).map(id=>tile(id)).join('')+'</div></div>'
   html+=row(action('minigames','Minigames','main')+action('companions','Little Totoros')+action('field/estate','Homestead')+action('field/wildlife','Living world')+(document.fullscreenEnabled?action('screen','Full screen'):''))
+  if(s.walks.offer>=0)html+=row(action('field/walks',people[s.walks.friend].name+(s.walks.stage?' · Resume walk':' · Invitation'),'main'))
   if(watched)html+='<h3>Watching</h3>'+row(watched)
   if(saved.favourites.length)html+='<h3>Favourites</h3>'+row(saved.favourites.map(i=>tile(i,true)).join(''))
   if(saved.recent.length)html+='<h3>Recent</h3>'+row(saved.recent.map(i=>tile(i)).join(''))

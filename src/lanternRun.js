@@ -29,7 +29,22 @@ export function validRecords(r){
   (r.flight===undefined||score(r.flight))&&(r.v083===undefined||score(r.v083))&&
   (r.v084===undefined||score(r.v084))&&(r.badges===undefined||score(r.badges)&&r.badges<=15)&&
   (r.daily===undefined||r.daily&&/^\d{4}-\d{2}-\d{2}$/.test(r.daily.day)&&score(r.daily.best))&&
+  (r.career===undefined||r.career&&['since','metres','daily','chain'].every(k=>score(r.career[k]))&&
+   typeof r.career.receipt==='string'&&r.career.receipt.length<=100&&Array.isArray(r.career.accuracy)&&r.career.accuracy.length===3&&r.career.accuracy.every(n=>score(n)&&n<=100))&&
   (r.ghost===undefined||validGhost(r.ghost))
+}
+export function finishStats(records,run,now=Date.now()){
+ if(!run.finished||run.unranked||run.counted||run.time<=0)return false
+ const log=records.career??={since:now,metres:0,chain:0,daily:0,accuracy:[0,0,0]}
+ if(run.runId&&log.receipt===run.runId)return false
+ run.counted=true
+ log.receipt=run.runId||String(now)
+ log.metres+=Math.floor(Math.max(0,run.metres-run.initial))
+ log.chain=Math.max(log.chain,run.bestChain)
+ log.daily+=Number(!!run.day)
+ const k=modes.findIndex(m=>m.toLowerCase()===run.mode),beats=run.lanterns+run.stats.misses
+ if(k>=0&&beats)log.accuracy[k]=Math.max(log.accuracy[k],Math.round(100*run.lanterns/beats))
+ return true
 }
 export function recordRun(r,run){
  if(run.unranked)return false

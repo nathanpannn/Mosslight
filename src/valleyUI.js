@@ -137,6 +137,7 @@ export function makeValleyUI(g){
   const pic=face>=0?artAt(face):''
   const title=act?.[1]||q.name
   let h=heading(who?who.name+' · '+'Level '+level(who.i):areas[q.area]||'The Living Valley',title)+'<section><div class="scene">'+pic+'<div>'
+  if(i>=0&&v.done(i)&&!act)h+='<p>'+g.village.walks.greeting(i)+'</p>'
   if(i>=0)h+=hearts(i)+'<p class="line">'+people[i].routine[g.mode]+'</p>'
   if(act){
    const [,,line,mode,cost,yieldItems]=act
