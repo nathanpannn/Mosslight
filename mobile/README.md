@@ -28,7 +28,9 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 
 In **Infinite**, stripes mark where a cart stops. A long arrow shows which way a crate crosses the road. Jump low crates and rolling logs, slide under hanging crates and dodge tall stacks. Swipe twice on the ground for a two-lane move. Check **Next** before choosing a route. You can still steer while your runner recovers from a hit.
 
-Jump for the star to double base lantern points, the magnet to pull in nearby lanterns or the leaf to protect one heart. Classic and v0.8.0 records stay separate from your new Infinite best.
+Jump across both striped edges of a gap. Wait until you clear the far edge before swiping down. For a paired turn, enter the middle lane, swipe up to jump or down to slide, then swipe sideways towards the exit arrow. You can use the large buttons for both moves.
+
+Jump for the star to double base lantern points, the magnet to pull in nearby lanterns or the leaf to protect one heart. Your Classic, v0.8.0 and v0.8.1 records stay separate from your new Infinite best.
 
 ## Updating in the same browser
 

@@ -69,7 +69,7 @@ export function hazardX(row,i,t){
 export const hazardY=(row,i,t)=>row.hazards?.[i]?.motion==='banner'?1.85*(1-ease((t+1.5)/.85)):0
 export function ahead(row,i,delta,t){
  const h=row.hazards?.[i]
- return delta+(row.combo&&row.lanes[i]==='cart'&&h?.motion!=='box'?1.3:0)-(h?.motion==='roll'?h.speed*t:0)
+ return delta+(h?.offset??(row.combo&&row.lanes[i]==='cart'&&h?.motion!=='box'?1.3:0))-(h?.motion==='roll'?h.speed*t:0)
 }
 export const until=(row,s)=>row.due===undefined?(row.at-s.local)/s.speed:row.due-s.time
 
@@ -77,13 +77,18 @@ export const until=(row,s)=>row.due===undefined?(row.at-s.local)/s.speed:row.due
 // several lanes on the route map but has a single swept body and ID.
 export function contactLane(row,p,prevX,low,duck,before,after,t=0){
  let first=2,lane=-1
- for(let i=0;i<3;i++){
-  const key=row.lanes[i],h=row.hazards?.[i]
+ for(let i=0;i<(row.hazards?.length??3);i++){
+  const h=row.hazards?.[i],key=h?.key||row.lanes[i]
   if(!key||row.hazards&&!h)continue
-  const z=h?.shape==='t'?.61:depth[key],a=ahead(row,i,before,t),b=ahead(row,i,after,t+step)
+  // A pit is an unsupported interval, including its trailing lip.
+  // Its bounds are local to row.at and survive a road rebase.
+  const pit=key==='pit'
+  const z=pit?(h.far-h.near)*.5:h?.shape==='t'?.61:depth[key]
+  const a=ahead(row,i,before,t),b=ahead(row,i,after,t+step)
   if(a< -z||b>z)continue
   const x=prevX-hazardX(row,i,t),y=p.x-hazardX(row,i,t+step),w=h?.width??1.16
   if(Math.min(x,y)>w||Math.max(x,y)<-w)continue
+  if(pit&&Math.min(low,lift(p))>=.10)continue
   if(key==='log'&&Math.min(low,lift(p))>=.48)continue
   if(key==='arch'&&Math.min(duck,crouch(p))+hazardY(row,i,t+step)>=.92)continue
   const enter=Math.max(0,a>z?(a-z)/(a-b):0,Math.abs(x)>w?(Math.abs(x)-w)/Math.abs(y-x):0)
@@ -93,7 +98,8 @@ export function contactLane(row,p,prevX,low,duck,before,after,t=0){
  return lane
 }
 export function collision(row,p,prevX,low,duck,before,after,t){
- return row.lanes[contactLane(row,p,prevX,low,duck,before,after,t)]||''
+ const i=contactLane(row,p,prevX,low,duck,before,after,t)
+ return row.hazards?.[i]?.key||row.lanes[i]||''
 }
 
 // Visual recoil is measured in metres and never feeds back into physics.

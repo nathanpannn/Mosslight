@@ -274,6 +274,38 @@ function obstacle(kind,mat,tier){
   }
  }else if(kind==='target'){
   for(let j=-3;j<=3;j++)a.box(j%2?0xffc347:ink,j*.243,.034,0,.23,.02,1.34,0,.21)
+ }else if(kind.startsWith('pit')){
+  // A depth-writing mask replaces the paving, lane stripes and reflected
+  // light. Its four model metres are stretched to the exact lip positions.
+  const span=Number(kind.at(-1)),w=span*laneWidth
+  a.box(0x100f24,0,.036,0,w,.04,4)
+  for(const d of [-1,1]){
+   a.box(0x47314b,d*(w/2-.055),.063,0,.11,.02,4)
+   a.box(0x241c36,d*(w/2-.14),.066,0,.073,.02,3.84)
+   a.box(0x1e162b,0,.068,d*1.91,w,.04,.18)
+   for(let j=0;j<span*8;j++){
+    const x=(j+.5)*w/(span*8)-w/2
+    const chip=.11+.066*sin(35*j+4*d)
+    a.box(j%2?0x352135:d<0?0xffda71:0xff9743,x,.098,d*1.91,.274,.037,.17)
+    a.box(j%3?0x895949:0x654345,x,.035,d*(2+chip*.5),.27,.066,chip,0,.08*sin(j))
+   }
+  }
+  for(let k=0;k<4;k++)a.box([0x654050,0x432a42,0x2d2137,0x1d172e][k],0,.068,-1.74+.158*k,w-.2,.018,.165)
+  a.box(0xffeb94,0,.109,-1.997,w,.042,.046)
+  for(let j=0;j<span;j++)for(const d of [-1,1]){
+   const x=(j-(span-1)/2)*laneWidth
+   a.box(0xffce67,x+d*.172,.09,1.51,.43,.02,.076,0,-d*.57)
+  }
+ }else if(kind==='roof'){
+  for(const d of [-1,1]){
+   a.box(ink,d*3.28,1.34,0,.13,2.68,.26)
+   a.box(gold,d*3.28,1.12,0,.17,.14,.29)
+  }
+  a.box(ink,0,2.47,0,6.83,.22,.57)
+  a.box(0x115566,0,1.75,0,6.53,1.36,.18)
+  a.box(0x49c3b0,0,1.16,.09,6.55,.16,.21)
+  for(const x of [-laneWidth,0,laneWidth])for(const d of [-1,1])
+   a.box(0xffefb4,x+d*.26,1.78,.153,.68,.13,.06,0,0,d*.7)
  }else if(kind==='arrowL'||kind==='arrowR'){
   const side=kind==='arrowR'?1:-1
   a.box(ink,0,.036,0,6.54,.025,.27)
@@ -330,6 +362,7 @@ function obstacle(kind,mat,tier){
    else a.box(0xffef93,d*.14,.29,.254,.366,.09,.048,0,0,-d*.66)
    a.ball(0x77a84a,d*(.616+extra),.468,0,.372,.082,.18)
   }
+  if(kind!=='log')a.box(0xc8743c,0,.25,.244,1.27+2*extra,.125,.027)
   if(tier>=2)for(let j=0;j<6;j++)a.box(0x502530,0,.25+.247*sin(j),.247*cos(j),1.31+extra*2,.017,.017)
  }else if(kind==='arch'||kind==='banner'||kind==='S'){
   for(const d of [-1,1]){
@@ -383,14 +416,14 @@ export function lanternScene(renderer,hero,quality,halo){
   const m=batches[name]=new T.InstancedMesh(model.geometry,model.material,count)
   m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m)
  }
- for(const key of ['cart','log','arch','light','roll1','roll2','roll3','arrowL','arrowR','rail','j','s','t','P','H','S','banner','target','gold','guard','magnet'])batch(key,obstacle(key,mat,tier),32)
+ for(const key of ['cart','log','arch','light','roll1','roll2','roll3','roof','pit1','pit2','pit3','arrowL','arrowR','rail','j','s','t','P','H','S','banner','target','gold','guard','magnet'])batch(key,obstacle(key,mat,tier),32)
  const haloMat=new T.MeshBasicMaterial({map:halo,color:0xff922e,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
  batch('glow',new T.Mesh(new T.PlaneGeometry(1,1),haloMat),64)
- function place(key,x,y,z,size=1,tilt=0){
+ function place(key,x,y,z,size=1,tilt=0,length=size){
   const b=batches[key]
   if(b.count===b.instanceMatrix.count)throw Error('Lantern Run pool overflow '+key)
   dummy.rotation.x=tilt
-  dummy.position.set(x,y,z);dummy.scale.setScalar(size);dummy.updateMatrix()
+  dummy.position.set(x,y,z);dummy.scale.set(size,size,length);dummy.updateMatrix()
   b.setMatrixAt(b.count++,dummy.matrix)
  }
  const stars=new T.BufferGeometry(),rand=rng(393)
@@ -413,7 +446,7 @@ export function lanternScene(renderer,hero,quality,halo){
 
  // One slot per physical ID in the eight-row queue. A farther warning
  // cannot steal a live sign from a nearer object of the same kind.
- const icons=['roll','banner','left','right','jL','jR','sL','sR','tL','tR'].map(kind=>{
+ const icons=['roll','banner','left','right','jL','jR','sL','sR','tL','tR','wide2','wide3'].map(kind=>{
   const map=paintTexture(96,96,c=>{
    c.translate(48,48)
    c.fillStyle='#172039';c.strokeStyle='#fff6ce';c.lineWidth=6
@@ -438,6 +471,12 @@ export function lanternScene(renderer,hero,quality,halo){
     c.scale(kind==='left'?-1:1,1)
     c.beginPath();c.moveTo(-24,0);c.lineTo(22,0);c.moveTo(3,-19);c.lineTo(22,0);c.lineTo(3,19);c.stroke()
    }else{
+    if(kind.startsWith('wide')){
+     c.fillStyle='#ffe8a1'
+     const count=Number(kind.at(-1))
+     for(let j=0;j<count;j++)c.fillRect((j-(count-1)/2)*18-7,21,14,10)
+     c.translate(0,-8)
+    }
     if(kind==='banner')c.rotate(PI)
     for(const y of [-2,18]){
      c.beginPath();c.moveTo(-21,y);c.lineTo(0,y-17);c.lineTo(21,y);c.stroke()
@@ -446,7 +485,7 @@ export function lanternScene(renderer,hero,quality,halo){
   })
   return map
  })
- const signs=Array.from({length:32},()=>{
+ const signs=Array.from({length:66},()=>{
   const o=new T.Sprite(new T.SpriteMaterial({map:icons[0],fog:false,depthWrite:false,depthTest:false,toneMapped:false}))
   o.renderOrder=8;scene.add(o)
   return o
@@ -489,13 +528,15 @@ export function lanternScene(renderer,hero,quality,halo){
   const lag=reduced?0:recoilAt((elapsed-.033)*impactTime/(impactTime-.033))*scale/.22
   const catchFoot=h||reduced?0:Math.max(s.stepBack/.14,flinch*Math.min(1,elapsed/.2))
   const compression=s.recoil?Math.max(0,1-Math.abs(elapsed-.055)/.055)*scale:0
-  const turn=hit&&'jst'.includes(hit.shape)?hit.direction*flinch*.21:0
-  body.position.set(p.x,h,.02+rock)
+  const twist=hit&&'jst'.includes(hit.shape)?hit.direction*flinch*.21:0
+  const overPit=hit?.pitEnd-t-(s.finished?elapsed:0)
+  const pitFall=overPit>0&&s.recoil&&!reduced?.24*sin(PI*Math.min(1,overPit/.32)):0
+  body.position.set(p.x,h-pitFall,.02+rock)
   body.rotation.set(0,PI-bank,bank*2.3)
   const lead=reduced?0:(p.lane*laneWidth-p.x)*.047
   body.scale.set(.57,.57-.162*duck,.57+.04*duck)
   balance.position.set(-lead,1.13-.34*duck-.087*compression-(hit?.kind==='arch'?.14*flinch:0)+.09*Math.abs(step)*(1-duck),.14*duck)
-  balance.rotation.set(.12+.77*duck+(hit?.kind==='log'?.33:.09)*compression-.157*flinch,.068*step+turn,.05*step)
+  balance.rotation.set(.12+.77*duck+(hit?.kind==='log'?.33:.09)*compression-.157*flinch,.068*step+twist,.05*step)
   tail.rotation.x=.1+.22*step+.44*duck
   for(const {d,foot,ear,arm} of limbs){
    foot.position.set(.369*d,.2*Math.max(0,d*step)*(1-duck)+.15*h,.1-.26*d*catchFoot-.42*d*cos(phase)*(1-duck)+.92*duck)
@@ -506,6 +547,8 @@ export function lanternScene(renderer,hero,quality,halo){
    arm.rotation.set(-.3-.38*lag+.55*d*cos(phase),0,d*(.12+.42*h+.9*duck))
   }
   const land=Math.max(0,1-(t-s.landed)*5)
+  const unsupported=s.rows.some(q=>q.pit&&!q.bypass&&s.local>=q.at+q.pit.near&&s.local<=q.at+q.pit.far&&Math.abs(p.x-q.pit.lane*laneWidth)<=q.pit.width)
+  shadow.visible=!unsupported
   shadow.scale.setScalar(1+(reduced?0:land*.18))
   shadow.position.set(p.x,.022,.11);shadow.material.opacity=1-h*.44
   road.offset.y=m/13.2
@@ -522,7 +565,7 @@ export function lanternScene(renderer,hero,quality,halo){
   }
   for(let i=0;i<3;i++)motes[i].position.set(.18*sin(t),.22*cos(t*.96),offset-24*i)
   for(const b of all)b.count=0
-  if(land&&!reduced){
+  if(land&&!reduced&&!unsupported){
    place('contact',p.x,.029,.25,land*.73)
    place('dust',p.x,.041,.39,1.24-.75*land)
    batches.dust.material.opacity=.44*land
@@ -533,26 +576,50 @@ export function lanternScene(renderer,hero,quality,halo){
   }
   for(const sign of signs)sign.visible=false
   let nearest=-1
+  const turn=s.rows.find(q=>q.exit&&!q.hit&&!q.bypass&&until(q,s)<=2.1&&until(q,s)>=-.32)
+  if(turn){
+   const left=until(turn,s)
+   // Hold the exit over its open lane. Keep later signs quiet through
+   // both gates, even once the runner has crossed the centre beat.
+   const depth=Math.min(32,turn.at-s.local+turn.hazards.at(-1).offset)
+   const size=(back+depth)*2*Math.tan(camera.fov*PI/360)*Math.max(.044,23/scene.userData.height)
+   const arrow=signs[64],action=signs[65]
+   arrow.visible=left>-.24&&!(left<.2&&p.lane===turn.exit)
+   arrow.material.map=icons[turn.exit<0?2:3]
+   arrow.position.set(turn.exit*Math.max(laneWidth,1.1*size),2.97,-depth)
+   arrow.scale.setScalar(size)
+   action.visible=left>.19
+   action.material.map=icons[turn.pit?0:1]
+   action.position.set(0,3.32,-depth)
+   action.scale.setScalar(size)
+  }
   if(tier)for(let j=-4;j<3;j++)for(const d of [-1,1])place('glow',d*3.57,2.96,offset+j*12-18.2,tier===1?1.34:1.82)
   for(const row of s.rows){
    if(row.bypass)continue
    const z=s.local-row.at,eta=until(row,s)
-   for(let i=0;i<3;i++){
-    const key=row.lanes[i],o=row.hazards?.[i]
-    if(!key||row.hazards&&!o||z>=3||z< -50)continue
-    const moving=o?.motion
+   for(let i=0;i<(row.hazards?.length??3);i++){
+    const o=row.hazards?.[i],key=o?.key||row.lanes[i]
+    if(!key||row.hazards&&!o||z>=(row.exit||row.pit?8:3)||z< -50)continue
+    const moving=key==='pit'?'pit':o?.motion
     let depth=-ahead(row,i,-z,-eta),size=1,tilt=0
     const x=hazardX(row,i,-eta),y=hazardY(row,i,-eta)
-    if(moving&&!row.hit&&eta<=2.4&&eta>.18){
+    if(moving&&(!turn||row.index<turn.index)&&!row.hit&&eta<=2.4&&eta>.18){
      if(nearest<0)nearest=row.index
      const near=row.index===nearest
-     const sign=signs[o.id%32],side=o.direction<0?0:1
-     const symbol=moving==='box'?4+'jst'.indexOf(o.shape)*2+side:moving==='stop'?2+side:moving==='banner'?1:0
+     const sign=signs[o.id%64],side=o.direction<0?0:1
+     const symbol=moving==='box'?4+'jst'.indexOf(o.shape)*2+side:moving==='stop'?2+side:moving==='banner'?1:o.span>1?8+o.span:0
      sign.material.map=icons[symbol];sign.visible=true
      sign.renderOrder=near?9:8
-     sign.position.set(o.lane*laneWidth,(moving==='banner'?4:2.88)+(near?0:1.32),depth)
-     sign.scale.setScalar((back-depth)*2*Math.tan(camera.fov*PI/360)*Math.max(.041,22/scene.userData.height)*(near?1:.81))
+     // At maximum speed the log is 46.4 m away with 1.6 s left.
+     // Keep the width marker in front of the far plane, clear of fog.
+     const signZ=Math.max(-32,depth)
+     sign.position.set(o.lane*laneWidth,(moving==='banner'?4:2.88)+(near?0:1.32),signZ)
+     sign.scale.setScalar((back-signZ)*2*Math.tan(camera.fov*PI/360)*Math.max(.041,22/scene.userData.height)*(near?1:.81))
      sign.material.opacity=Math.min(near?1:.7,(eta-.18)*6)
+    }
+    if(key==='pit'){
+     place('pit'+o.span,x,0,depth,1,0,(o.far-o.near)/4)
+     continue
     }
     if(moving==='stop')place('target',0,.03,z)
     if(moving==='box'){
@@ -572,7 +639,7 @@ export function lanternScene(renderer,hero,quality,halo){
      place('roll'+o.span,x,.25*(1-cos(angle)),depth-.25*sin(angle),size,angle)
      for(let k=0;k<o.span;k++)place('contact',(i+k-1)*laneWidth,.011,depth,size*.76)
     }else{
-     const model=moving==='box'||o&&'PHS'.includes(o.shape)?o.shape:moving==='banner'?'banner':key
+     const model=o?.shape==='roof'?'roof':moving==='box'||o&&'PHS'.includes(o.shape)?o.shape:moving==='banner'?'banner':key
      place(model,x,y,depth,size,tilt)
      place('contact',x,.011,depth,size*(key==='log'?.76:1))
     }
@@ -580,7 +647,9 @@ export function lanternScene(renderer,hero,quality,halo){
    for(const q of row.pickups){
     if(row.hit||q.taken||z-q.offset>2.1||z-q.offset< -49)continue
     const height=row.lanes[q.lane+1]
-    const x=q.lane*laneWidth,y=(q.offset===0?height==='log'?1.74:height==='arch'?.55:.87:.87)+(reduced?0:.041*sin(t*3+q.offset))
+    const arc=height==='pit'?.6+1.43*Math.max(0,1-(q.offset/(row.speed*.35))**2):0
+    const y=(arc||(row.exit?.54:q.offset===0?height==='log'?1.74:height==='arch'?.55:.87:.87))+(reduced?0:.041*sin(t*3+q.offset))
+    const x=q.lane*laneWidth
     place(q.power||'light',x,y,z-q.offset)
     place('glow',x,y,z-q.offset+.24,q.power?1.42:1.03)
    }

@@ -1,3 +1,4 @@
+import {pilot} from './lanternPilot.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newRun,runner,step,move,advance,stroke,course,diagnostics,reachable,speedAt,distanceAt,collision,lift,crouch,maxSpeed,dropTime,rates,layout,recoilAt,gapTicks,hazardX,ahead,recordRun,records} from '../src/lanternRun.js'
@@ -120,28 +121,18 @@ test('Unassisted Infinite replays survive the full acceleration and sustained ca
  // as well as crossing two lanes on the ground from the opposite side.
  for(const fps of [30,60,120])for(const seed of [3,404,9103]){
   const r=newRun('infinite',seed)
-  let crossed=0,combos=0,atCap=0,vertical=-1,shiftAt=0
-
+  const driver=pilot(fps,{delay:q=>[.08,.18,.30][q.index%3]})
+  let atCap=0
   for(let n=0;n<fps*600;n++){
    const next=r.rows.find(row=>row.due>r.time)
-   const left=next.due-r.time
-   if(next.index!==crossed){crossed=next.index;if(r.speed===maxSpeed)atCap++}
-   if(next.type){
-    const delta=next.lane-r.p.lane,combo=next.combo&&Math.abs(delta)===1
-    if(next.type!=='cart'&&vertical!==next.index&&left<=(combo?.54:.39)){
-     r.input(next.type==='log'?'up':'down')
-     vertical=next.index
-     if(combo){shiftAt=r.time+[.08,.18,.30][next.index%3];combos++}
-    }
-    if(delta&&!r.p.changing&&(combo?vertical===next.index&&r.time>=shiftAt:left<=.68)){
-     r.input(delta<0?'left':'right')
-    }
-   }
+   driver.play(r)
+   const before=r.stats.crossed
    r.tick(1/fps)
+   if(before!==r.stats.crossed&&r.speed===maxSpeed)atCap++
    if(r.hits)assert.fail(JSON.stringify({fps,seed,time:r.time,next,impact:r.impact}))
   }
   assert.equal(r.hearts,3)
-  assert.ok(crossed>170&&combos>45&&atCap>=40)
+  assert.ok(r.stats.crossed>170&&driver.combos>45&&atCap>=40)
  }
 })
 
@@ -182,22 +173,22 @@ test('At least 10,000 validated joins per band from every lane, without relying 
    for(let i=0;i<130;i++){
     const row=road.next(prev,0)
     if(row.band!==band)break
-    assert.ok(row.type&&row.due-prev.due>=1-1e-8)
+    assert.ok(row.type&&row.due-prev.due>=.90-1e-8)
     assert.ok(reachable(row,prev,[-1,0,1].map(runner)))
     assert.ok(row.exits.every(p=>!p.changing&&!p.queued&&!p.drop&&Number.isFinite(p.age)))
     if(row.alternate!==undefined)assert.ok(row.exits.some(p=>p.lane===row.alternate))
     assert.equal(row.objects,row.hazards.filter(Boolean).length)
     for(const h of row.hazards)if(h?.motion==='roll'){
-     assert.equal(h.speed,[0,4,5,6,7,8][band])
-     assert.ok(h.span<=band)
+     assert.equal(h.speed,[5,6,7,9,10,12][band])
+     assert.ok(h.span<=Math.max(1,band))
     }
-    for(const q of row.pickups)assert.ok(q.lane===row.lane||q.lane===row.alternate)
+    for(const q of row.pickups)assert.ok(q.lane===row.lane||q.lane===row.alternate||row.exit&&q.lane===row.exit)
     types.add(row.motion||row.type);joins++
     road.recycle(prev);prev=row
    }
   }
   assert.equal(stats.rejected,0)
-  for(const kind of (band===0?['log','arch','cart']:band===1?['log','arch','cart','roll']:['log','arch','cart','roll','banner','box','stop']))
+  for(const kind of (band===0?['log','arch','cart','roll']:band===1?['log','arch','cart','roll']:['log','arch','cart','roll','banner','box','stop']))
    assert.ok(types.has(kind))
  }
 })
@@ -230,7 +221,7 @@ test('Both market routes at six speeds, mirrored, three entries, frame rates and
     }
    }
    assert.equal(p.lane,target)
-   due+=Math.round(gaps[j]*45/rates[band])*step
+   due+=Math.round(gaps[j]*45/[28.5,33,37.5,40.5,43.5,45][band])*step
   }
   assert.equal(count,wide?19:20)
   cases++
@@ -258,11 +249,11 @@ test('Time-integrated speed, varied cap rhythms and the lower-cap comparison bui
   if(t)assert.ok(Math.abs((distanceAt(t+.001)-distanceAt(t-.001))/.002-speedAt(t))<.0001)
  }
  for(const rate of [24,30])for(const cap of [12.5,15.5,17])for(let movement=0;movement<=3;movement++){
-  const stats=diagnostics(),road=course(581,stats,{startAt:480,cap,rate,movement,rewards:0})
+  const stats=diagnostics(),road=course(581,stats,{startAt:480,cap,rate,movement,rewards:0,challenges:false})
   let prev=road.next(null,0),total=0
   const gaps=new Set(),motions=new Set()
   // Cover twenty complete cycles, including the rarer stopping cart.
-  const rows=20*15
+  const rows=20*20
   for(let i=0;i<rows;i++){
    const row=road.next(prev,0)
    assert.ok(Math.abs(row.at-prev.at-prev.gap*cap)<1e-6)
@@ -279,23 +270,17 @@ test('Time-integrated speed, varied cap rhythms and the lower-cap comparison bui
 
 function runCourse(seed,fps,chase,options={},duration=720){
  const s=newRun('infinite',seed,options)
- let shifted=0,acted=-1,offers=0,last='',prior=0
+ const driver=pilot(fps,{chase})
+ let offers=0,last='',prior=0
  const counts=[0,0,0,0,0,0]
  for(let n=0;n<fps*duration;n++){
-  const row=s.rows.find(o=>o.due>s.time)
-  const left=row.due-s.time,detour=!chase&&row.alternate!==undefined
-  const target=detour?row.alternate:row.lane,hazard=row.lanes[target+1]
-  const delta=target-s.p.lane,bend=hazard&&row.combo&&Math.abs(delta)===1
-  if(hazard&&acted!==row.index&&left<=(bend?.54:.39)){
-   assert.ok(s.input(hazard==='log'?'up':'down'))
-   acted=row.index;shifted=n+Math.ceil(.30*fps)
-  }
-  if(delta&&!s.p.changing&&(bend?acted===row.index&&n>=shifted:left<=.68))assert.ok(s.input(delta<0?'left':'right'))
+  const row=s.rows.find(o=>!o.crossed)
+  driver.play(s)
   s.tick(1/fps)
   if(s.hits)assert.fail(JSON.stringify({seed,fps,row,impact:s.impact,time:s.time}))
-  if(s.time>=row.due){
-   counts[row.band]++
-   if(row.offer){
+  if(row.crossed){
+   counts[row.band]+=row.slots
+   if(row.offer&&row.due+3/s.speed<duration){
     assert.notEqual(last,row.offer)
     const gap=row.due-prior
     assert.ok(offers?gap>=25&&gap<40:gap>=35&&gap<=50)
@@ -305,7 +290,8 @@ function runCourse(seed,fps,chase,options={},duration=720){
  }
  assert.equal(s.stats.rejected,0)
  assert.ok(Math.abs(s.metres-distanceAt(s.time,options.cap))<1e-6)
- assert.ok(s.stats.lastMinute.actions>25)
+ assert.ok(s.stats.lastMinute.actions>50)
+ assert.equal(s.stats.missed,0)
  assert.equal(s.stats.collected,chase?offers:0)
  // Each rate samples the controller on its own frame boundaries. This
  // can change which optional lanterns are collected near a lane edge.
@@ -319,7 +305,7 @@ test('Twelve-minute pickup and survival routes at every speed with a 300 ms seco
   assert.deepEqual(runCourse(seed,120,chase),expected)
   for(const [i,count] of expected.counts.entries()){
    const rate=count*60/[30,60,90,120,180,240][i]
-   assert.ok(Math.abs(rate-rates[i])<=1.51)
+   assert.equal(rate,rates[i])
   }
  }
 })
@@ -344,7 +330,7 @@ test('Gold only doubles the base, effects expire in simulation time and never st
  assert.ok(gift(s))
  assert.equal(s.score,24)
  assert.equal(s.stats.extra,10)
- for(const q of s.rows[1].pickups)q.taken=true
+ for(const row of s.rows.slice(1))for(const q of row.pickups)q.taken=true
  const expires=s.expires
  s.tick(0);assert.equal(s.expires,expires)
  s.tick(5)
@@ -382,7 +368,7 @@ test('Guard blocks one heart loss, resets streak and clears any committed follow
  assert.equal(s.score,Math.floor(s.metres))
  const late=newRun('infinite')
  late.effect='guard';late.expires=8
- late.tick(8)
+ late.tick(5)
  assert.equal(late.stats.prevented,1);assert.equal(late.hearts,1)
  const expire=newRun('infinite')
  assert.ok(gift(expire,'guard'))
@@ -414,7 +400,7 @@ test('Skipping controls repeatedly is costly even with original hearts at each s
   const s=newRun('infinite',seed,{startAt})
   s.tick(32)
   assert.equal(s.finished,true);assert.equal(s.hearts,0)
-  assert.equal(s.hits,3);assert.ok(s.stats.firstHit>startAt+3)
+  assert.equal(s.hits,3);assert.ok(s.stats.firstHit>startAt+1.7)
  }
 })
 
@@ -427,6 +413,7 @@ test('Ground-first route for every generated shape and lane from 7 to 17 m/s in 
   let prev
   for(let k=0;k<360;k++){
    const row=road.next(prev,0)
+   if(row.exit||row.pit){prev=row;continue}
    for(const target of new Set([row.lane,row.alternate??row.lane])){
     const id=[...row.lanes,target,row.combo,...row.hazards.map(h=>h&&[h.shape,h.speed,h.motion==='box'?h.direction:0])].join('/')
     shapes.set(id,{row,target})
@@ -452,13 +439,13 @@ test('Ground-first route for every generated shape and lane from 7 to 17 m/s in 
  }
 })
 
-test('A spanning log remains one rotating contact across seams and a 25 m/s approach',()=>{
+test('A spanning log remains one rotating contact across seams and a 29 m/s approach',()=>{
  for(const [plan,span] of [['-R-',1],['rr-',2],['WWW',3]]){
   const row=layout({band:5,index:40},plan,0)
   const i=row.hazards.findIndex(Boolean)
   assert.equal(row.objects,1)
   assert.equal(row.hazards[i].span,span)
-  assert.equal(ahead(row,i,17*1.6,-1.6),40)
+  assert.ok(Math.abs(ahead(row,i,17*1.6,-1.6)-46.4)<1e-8)
   for(let j=0;j<span;j++){
    const p=runner(i+j-1)
    assert.equal(collision(row,p,p.x,0,0,.12,-.03,0),'log')

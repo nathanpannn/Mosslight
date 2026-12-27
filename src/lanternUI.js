@@ -5,7 +5,7 @@ const actions={KeyW:'up',ArrowUp:'up',Space:'up',KeyS:'down',ArrowDown:'down',Ke
 const rules=[
  'Run for 60 seconds. Finish once to earn a paper lantern.',
  'Miss a move and the game rewinds so you can try again.',
- 'Three hearts. Watch for rolling logs and crossing crates.'
+ 'Three hearts. Jump gaps and turn in midair.'
 ]
 const btn=(id,title,main=false)=>'<button type="button" data-lr="'+id+'" class="'+(main?'primary':'')+'">'+title+'</button>'
 const pad=[['left','Left','M15 4l-8 8 8 8'],['right','Right','M9 4l8 8-8 8'],['down','Slide','M4 8l8 8 8-8'],['up','Jump','M4 16l8-8 8 8']]
@@ -46,16 +46,17 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   if($('.lr-error'))$('.lr-error').hidden=!failed
  }
  const motionButton=()=>btn('motion','Camera motion · '+(reduced?'Reduced':'Normal'))
- const history=()=>records.infinite||records.rush?'<p class="lr-classic">'+[
+ const history=()=>records.infinite||records.rush||records.surge?'<p class="lr-classic">'+[
   records.infinite?'Classic Infinite best · '+pretty(records.infinite):'',
-  records.rush?'v0.8.0 best · '+pretty(records.rush):''
+  records.rush?'v0.8.0 best · '+pretty(records.rush):'',
+  records.surge?'v0.8.1 best · '+pretty(records.surge):''
  ].filter(Boolean).join(' &nbsp; / &nbsp; ')+'</p>':''
  function menu(){
   sound.volume(false)
   show('<section><small>'+(fromFestival?'Woodland festival':'Minigames')+'</small><h1>Lantern Run</h1>'+
    '<div class="lr-modes">'+modes.map((m,i)=>btn(m.toLowerCase(),'<b>'+m+'</b><em>Best '+pretty(records[recordKey(m.toLowerCase())])+'</em><span>'+rules[i]+'</span>')).join('')+
    '</div>'+history()+
-   '<p>Swipe or use arrows. Jump logs, slide under arches and dodge carts. Jump low crates, duck hanging ones and avoid stacks. Down in midair lands you early.</p>'+
+   '<p>Swipe or use arrows. Jump logs, slide under arches and dodge carts. Jump past both edges of a gap. Follow the exit arrow while jumping or sliding. Down in midair lands you early.</p>'+
    '<footer>'+motionButton()+btn('exit',returnLabel())+'</footer></section>','menu')
  }
  function open(f){
@@ -126,7 +127,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   put('down',s.p.action==='up'?'Drop':'Slide')
   put('goal',s.mode==='infinite'?'♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts):s.mode==='festival'?Math.ceil(60-s.time)+' s':Math.floor(s.metres)+' m')
   put('lights',s.impact&&s.recoil>0?s.impact.guarded?'Guard broke':'−1 ♥':'◆ '+s.lanterns+'  ·  '+s.streak+' streak')
-  const next=s.rows.find(o=>!o.bypass&&!o.hit&&until(o,s)>=0)
+  const next=s.rows.find(o=>!o.bypass&&!o.hit&&until(o,s)>=(o.exit?-.32:0))
   const left=next?until(next,s):Infinity
   const effect=s.effect
   put('effect',effect?powerNames[effect]+' · '+Math.ceil(s.expires-s.time)+' s':
@@ -141,13 +142,27 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   let preview=''
   if(s.noticeTime>0)cue=s.notice
   else if(count>0)cue='Follow the gold lanterns'
+  else if(next?.exit&&left<2.4){
+   const right=next.exit>0,turn=right?'Right →':'← Left'
+   const acted=s.p.action===(next.pit?'up':'down')&&left+s.p.age<.54&&!s.p.drop
+   if(acted||left<=0){
+    cue=s.p.lane===next.exit?'':turn
+    go=!!cue
+   }else{
+    const prepare=left>.46&&s.p.lane!==0
+    cue=prepare?'Enter centre':(next.pit?'↑ Jump':'↓ Slide')+' then '+(right?'right →':'left ←')
+    preview=prepare?(next.pit?'Jump':'Slide')+' then '+turn:'Exit · '+turn
+    go=left<=(prepare?.92:.35)
+   }
+  }
   else if(next?.type&&left<2.4){
    const here=s.p.lane,alternate=here===next.alternate
    const lane=alternate?here:next.lane,type=next.lanes[lane+1]
    const dir=lane<here?'← Left':lane>here?'Right →':'',across=Math.abs(lane-here)===2
-   const action=type==='log'?'↑ Jump':type==='arch'?'↓ Slide':''
-   const covered=action&&s.p.action===(type==='log'?'up':'down')&&left+s.p.age<(type==='log'?.59:.69)&&!s.p.drop
-   if(across&&(next.combo||!action))cue=dir+' twice'
+   const action=type==='pit'?'↑ Jump gap':type==='log'?'↑ Jump':type==='arch'?'↓ Slide':''
+   const covered=action&&s.p.action===(type==='arch'?'down':'up')&&left+s.p.age<(type==='pit'?.51:type==='log'?.59:.69)&&!s.p.drop
+   if(next.pit&&dir)cue=dir+(across?' twice':'')+' then jump'
+   else if(across&&(next.combo||!action))cue=dir+' twice'
    else if(covered)cue=next.combo?dir:''
    else if(alternate&&!action)cue='Stay · jump optional'
    else cue=action+(next.combo&&dir?' then ':'')+(next.combo||!action?dir:'')
@@ -156,13 +171,16 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
     const name=moving.motion==='box'?('Crate '+(moving.direction>0?'→':'←')):moving.motion==='stop'?'Cart':moving.motion==='roll'?'Roll':'Banner'
     cue=name+' · '+cue
    }
-   go=left<(across||!action?.69:next.combo&&dir?.55:.44)
+   go=left<(next.pit?(dir?.7:.35):across||!action?.65:next.combo&&dir?.54:.4)
    const after=s.rows.find(o=>o.index>next.index&&!o.bypass)
    if(s.mode==='infinite'&&after&&(left<1.4||next.alternate!==undefined)){
     const direction=['Left','Centre','Right'][after.lane+1]
-    preview='Next · '+direction+(after.type==='log'?' ↑':after.type==='arch'?' ↓':'')
+    if(after.exit)preview='Next · '+(after.pit?'Jump':'Slide')+' then '+(after.exit>0?'right →':'left ←')
+    else preview='Next · '+direction+(after.type==='pit'?' ↑ Gap':after.type==='log'?' ↑':after.type==='arch'?' ↓':'')
    }
   }
+  const turn=s.rows.find(o=>o.exit&&!o.hit&&!o.bypass&&until(o,s)>0&&until(o,s)<=1.65)
+  if(turn&&next!==turn)preview='Next · '+(turn.pit?'Jump':'Slide')+' then '+(turn.exit>0?'right →':'left ←')
   put('preview',preview)
   ui.cue.classList.toggle('go',go)
   put('cue',cue)

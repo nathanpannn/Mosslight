@@ -4,12 +4,13 @@ import {course,diagnostics,recoverable,speedAt,maxSpeed,distanceAt} from './lant
 export * from './lanternMotion.js'
 export * from './lanternCourse.js'
 export const modes=['Festival','Practice','Infinite']
-export const recordKey=mode=>mode==='infinite'?'surge':mode
-export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,lantern:false})
+export const recordKey=mode=>mode==='infinite'?'flight':mode
+export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,flight:0,lantern:false})
 export function validRecords(r){
  const score=v=>Number.isSafeInteger(v)&&v>=0
  return r!==null&&typeof r==='object'&&typeof r.lantern==='boolean'&&
-  modes.every(k=>score(r[k.toLowerCase()]))&&(r.rush===undefined||score(r.rush))&&(r.surge===undefined||score(r.surge))
+  modes.every(k=>score(r[k.toLowerCase()]))&&(r.rush===undefined||score(r.rush))&&(r.surge===undefined||score(r.surge))&&
+  (r.flight===undefined||score(r.flight))
 }
 export function recordRun(r,run){
  const key=recordKey(run.mode)
@@ -99,16 +100,31 @@ export function newRun(mode,seed=1,options={}){
  const recent=[]
  function countRow(row){
   const costs=row.lanes.map(type=>type==='cart'?Infinity:type?1:0)
-  recent.push({time:state.time,costs})
+  recent.push({time:state.time,costs,exit:row.exit,slots:row.slots})
+  stats.slots+=row.slots
+  if(row.exit)stats.linked++
+  else if(row.rapid){if(row.rapid===1)stats.rapid++}
+  else stats.ordinary++
+  stats.contacts+=row.exit?3:1
+  const prev=stats.lastOrdinary
+  stats.lastOrdinary=row.exit||row.rapid?null:{index:row.index,due:row.due,band:row.band,
+   gap:prev&&prev.band===row.band&&prev.index+1===row.index?row.due-prev.due:0}
   measure()
  }
  function measure(){
   while(recent.length&&recent[0].time<=state.time-60)recent.shift()
   let moves=[0,0,0]
-  for(const {costs} of recent){
+  let slots=0
+  for(const {costs,exit,slots:count} of recent){
+   slots+=count
+   if(exit){
+    const cost=Math.min(moves[0]+1,moves[1],moves[2]+1)+2
+    moves=[Infinity,Infinity,Infinity];moves[exit+1]=cost
+    continue
+   }
    moves=costs.map((cost,i)=>cost+Math.min(moves[0]+i,moves[1]+Math.abs(i-1),moves[2]+2-i))
   }
-  stats.lastMinute.rows=recent.length
+  stats.lastMinute.rows=slots
   stats.lastMinute.actions=Math.min(...moves)
  }
  let broken=-1,fraction=0,bonus=0,index=0,ticks=0
@@ -136,7 +152,7 @@ export function newRun(mode,seed=1,options={}){
   q.taken=true;s.pickupTime=s.time;s.pickupX=x
  }
  function impact(s,row,i,after){
-  const hit=row.lanes[i],phase=s.time-row.due
+  const hit=row.hazards?.[i]?.key||row.lanes[i],phase=s.time-row.due
   s.hits++;s.streak=0;s.flash=.32
   stats.firstHit??=s.time
   if(mode==='practice'){
@@ -154,9 +170,9 @@ export function newRun(mode,seed=1,options={}){
    return
   }
   const guarded=s.effect==='guard'
-  s.recoil=s.flash=impactTime;s.shield=.68;broken=row.group
+  s.recoil=s.flash=impactTime;s.shield=.68;broken=row.cleanGroup
   const hazard=row.hazards[i]
-  s.impact={id:hazard.id,shape:hazard.shape,direction:hazard.direction,kind:hit,row:row.index,lane:i,guarded,z:-ahead(row,i,after,phase),
+  s.impact={pitEnd:hit==='pit'?row.due+.16:0,id:hazard.id,shape:hazard.shape,direction:hazard.direction,kind:hit,row:row.index,lane:i,guarded,z:-ahead(row,i,after,phase),
    x:(s.p.x+hazardX(row,i,phase))/2,y:hit==='log'?.45:hit==='arch'?1.16:.94}
   if(guarded){stats.prevented++;s.effect='';s.expires=0}
   else if(!--s.hearts)s.finished=true
@@ -164,7 +180,7 @@ export function newRun(mode,seed=1,options={}){
   // pose, including a pending input, has no recoverable route.
   const next=s.rows.find(q=>q.index>row.index)
   if(!s.finished&&next&&!recoverable(next,s)){
-   next.bypass=true;stats.bypassed++;broken=next.group
+   next.bypass=true;stats.bypassed++;broken=next.cleanGroup
   }
  }
  function simulate(){
@@ -192,7 +208,7 @@ export function newRun(mode,seed=1,options={}){
     stats.crossed++;if(infinite){stats.objects+=row.objects;countRow(row)}
     if(row.lanes.every(Boolean))stats.required++
    }
-   if(after>7)break
+   if(after>(row.exit?8:7))break
    if(!row.checkpoint&&mode==='practice')row.checkpoint={bonus,count:s.lanterns,lane:p.lane}
    if(!s.shield&&!row.hit){
     const i=contactLane(row,p,x,h,duck,before,after,-eta-step)
@@ -210,7 +226,7 @@ export function newRun(mode,seed=1,options={}){
   if(mode==='festival'&&ticks>=7200)s.finished=true
   if(s.rows[0].at<s.local-9){
    const oldRow=s.rows.shift()
-   if(oldRow.groupEnd&&oldRow.group>broken)stats.clean++
+   if(oldRow.cleanEnd&&oldRow.cleanEnd>broken)stats.clean++
    road?.recycle(oldRow)
   }
   if(s.local>=256){s.local-=256;s.origin+=256;for(const row of s.rows)row.at-=256}

@@ -2,7 +2,7 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.1](release/0.8.1.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.2](release/0.8.2.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
@@ -30,7 +30,7 @@ Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Pr
 
 Swipe, tap the on-screen arrows or use your keyboard. Change lanes during a jump or slide with a second swipe to the left or right. To land early, swipe down in midair or press **↓**. Press down again once you’re on the ground to slide.
 
-**New in v0.8.1** · Infinite packs more obstacles into the same run. Jump rolling logs that span up to three lanes, duck under hanging crates and watch the next turn before you pick a route. Your runner stumbles on a hit, but you can steer straight away. Your Classic and v0.8.0 scores stay on the menu.
+**New in v0.8.2** · Infinite starts sooner. Jump gaps in the road, follow the exit arrow in midair and slide through pairs of low beams. After three minutes, watch for four quick moves in a row. Your earlier Infinite records stay on the menu.
 
 ## Homestead postcards
 

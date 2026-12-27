@@ -1,3 +1,4 @@
+import {pilot} from './lanternPilot.js'
 // Identical cap replay on each display. Render the congested part of the
 // course in real frames and advance the long lead-in at simulation speed.
 export async function rushReview(app,report,check,send,frame){
@@ -17,19 +18,12 @@ export async function rushReview(app,report,check,send,frame){
    game.pause()
    if(document.querySelector('[data-lr=motion]').textContent.includes('Reduced')!==reduced)click('motion')
    click('resume');game.frame(3)
-   let action=-1,shift=0,last,missed=0,paused=false
+   const driver=pilot(60)
+   let last,paused=false
    const frames=[]
    let maxCalls=0,maxTriangles=0
    for(let n=0;n<65*60&&!s.finished;n++){
-    const row=s.rows.find(q=>q.due>s.time)
-    const eta=row.due-s.time,d=row.lane-s.p.lane,combo=row.combo&&Math.abs(d)===1
-    if(row.type!=='cart'&&action!==row.index&&eta<=(combo?.54:.39)){
-     if(!s.input(row.type==='log'?'up':'down'))missed++
-     action=row.index;shift=n+18
-    }
-    if(d&&!s.p.changing&&(combo?action===row.index&&n>=shift:eta<=.68)){
-     if(!s.input(d<0?'left':'right'))missed++
-    }
+    driver.play(s)
     s.tick(1/60)
     if(!paused&&s.p.action==='down'&&s.p.age>.24){
      const {time,score}=s,age=s.p.age
@@ -37,20 +31,27 @@ export async function rushReview(app,report,check,send,frame){
      check(tag+' suspended slide',s.time===time&&s.score===score&&s.p.age===age)
      paused=true
     }
-    // Include a crossing cart, the following reward fork and its lanterns.
-    if(n>=2290&&n<2361){
+    if(n===469||n===1187){
+     game.frame(0)
+     const turn=s.rows.find(q=>q.exit&&q.due>s.time)
+     const hint=document.querySelector('.lr-preview').textContent
+     check(tag+' exit preview '+n,turn&&turn.due-s.time>=1.6&&hint.includes(turn.exit>0?'right':'left')&&hint.includes(turn.pit?'Jump':'Slide'))
+    }
+    // Time a linked passage at the cap in the live renderer.
+    if(n>=534&&n<605){
      const now=await frame()
-     if(n>=2301)frames.push(now-last)
+     if(n>=545)frames.push(now-last)
      last=now
      game.frame(0)
      maxCalls=Math.max(maxCalls,renderer.info.render.calls)
      maxTriangles=Math.max(maxTriangles,renderer.info.render.triangles)
     }
-    if(!reduced&&[322,398,770,1720,2410,3210,3638].includes(n)){
+    if(!reduced&&[17,322,440,469,525,559,568,581,1276,1290,1990,2050,2410].includes(n)){
      game.frame(0)
-     if(quality==='ultra'||w===390&&n===322)await send(tag+'-'+n+'.jpg',await canvas())
+     if(quality==='ultra'||n===17||n===525||n===559||n===1276)await send(tag+'-'+n+'.jpg',await canvas())
     }
    }
+   const missed=s.stats.missed
    const outcome=[s.score,s.lanterns,s.hearts,s.stats.collected,s.stats.crossed,s.stats.lastMinute.actions].join('/')
    baseline??=outcome
    check(tag+' replay',outcome===baseline&&s.hits===0&&s.stats.collected>0&&!missed&&frames.length===60)

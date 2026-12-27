@@ -1,27 +1,30 @@
 # Mosslight review
 
-## Lantern Run difficulty checks for v0.8.1
+## Lantern Run checks for v0.8.2
 
-Run `npm test` and `node qa/lanternPacing.mjs`. The latter plays seeds 1–100 with a fixed 120 Hz simulation. It counts occupied rows and physical objects at crossing time. A three-lane trunk counts once and two carts count twice. Pickups, decorations, bypassed rows and the three-second countdown are excluded.
+Run `npm test`, then run `node qa/lanternPacing.mjs 100 60` with the last argument set to 30, 60 and 120. Each rate uses the same 100 seeds, the 120 Hz controller, a guided route and a route that takes no boosts. Each trial lasts twelve minutes from the end of the countdown.
 
-| Elapsed time | Speed at end | Rows/min | Objects/min | Target objects/min |
+| Elapsed time | Speed at end | Slots/min | Median ordinary gap | Objects/min |
 | --- | ---: | ---: | ---: | ---: |
-| 0–30 s | 9 m/s | 28.50 | 73.00 | 72.00 |
-| 30–90 s | 11.5 m/s | 33.00 | 81.05 | 81.36 |
-| 90–180 s | 13.5 m/s | 37.50 | 85.25 | 84.46 |
-| 3–5 min | 15.5 m/s | 40.50 | 101.21 | 101.62 |
-| 5–8 min | 17 m/s | 43.50 | 107.47 | 107.62 |
-| 8–12 min | 17 m/s | 45.00 | 112.00 | 112.07 |
+| 0–30 s | 9 m/s | 40 | 1.44 s | 101.78 |
+| 30–90 s | 11.5 m/s | 45 | 1.33 s | 111.25 |
+| 90–180 s | 13.5 m/s | 50 | 1.20 s | 113.29 |
+| 3–5 min | 15.5 m/s | 54 | 1.11 s | 134.51 |
+| 5–8 min | 17 m/s | 57 | 1.05 s | 141.06 |
+| 8–12 min | 17 m/s | 60 | 0.98 s | 149.33 |
 
-All six bands came within 2% of both targets. The guided and boost-free routes each crossed 49,500 rows and 121,825 objects in 100 twelve-minute runs. The guided route collected 2,252 boosts. Both had zero hits, rejected layouts, bypasses, missed inputs or duplicate impacts. At the speed cap, 30.5% of rows offered both jump and slide lanes and 46.6% had a moving obstacle. The rolling logs split 46%, 36% and 18% by increasing width.
+The first obstacle arrives at 1.90 seconds. Each linked turn uses two scheduled slots and each rapid sequence uses four. A wide pit or log counts once. The two roof beams count as separate bodies with one collision ID. Pickups, scenery and bypassed rows do not count.
 
-The final minute averaged an estimated minimum of 59.88 actions, up from 41.19 for v0.8.0. This estimate counts each lane change separately and ignores optional rewards. Skipping inputs on every ninth row ended all 100 runs, with a median survival of about 51 seconds. That trial delivered 2,761 rows and 6,920 objects with no bypasses or duplicate hits.
+All 600 runs finished without hits, rejected layouts, substitutions, bypasses or missed inputs. Each set of 100 runs delivered 55,778 ordinary rows, 2,539 linked turns and 1,261 four-move sequences. That covers 65,900 slots, 68,439 contact times and 162,161 physical objects. Skipping inputs every ninth row ended all 100 comparison runs at each frame rate, with median survival around 36 seconds.
+
+The estimated minimum actions in minutes 1, 3, 4 and 12 averaged 48.31, 59.40, 71.53 and 81.33. The estimate counts lane changes, jumps and slides. Scripted inputs have exact timing information. These results demonstrate playable paths in the tested courses and cannot establish human reaction times.
 
 ### Route checks
 
-- Check the previous exits and all three starting lanes before showing each warning. Carry active actions, positions, queued moves, drops and turns through joins. Sweep both axes at each tick. After a hit, check the actual runner again before suppressing a follow-up and its rewards.
-- `qa/lanternRun.test.mjs` covers 10,000 joins per speed band and an independent approach at 201 speeds. The 12,960 market trials combine two mirrored layouts, six speeds, three entries, three frame rates, three swipe delays, five timing offsets and four frame phases.
-- Check both ends and the seam of a wide log, each crossing height and direction, and a second obstacle during recovery. A guard absorbs one hit. Transfers keep `infinite` (Classic), `rush` (v0.8.0) and `surge` (v0.8.1) separate.
+- Validate the approach, all children and the following row before showing a linked challenge. Keep the active action, lateral position, queued move and Drop state between rows. Each advertised exit must work without boosts.
+- Test at least 10,000 joins per band, ordinary shapes at 201 speeds, 12,960 market replays, 648 pit cases, 6,480 linked turns and 972 rapid sequences. Include both mirrors, early and late inputs, an omitted turn and an early Drop.
+- Check a guard and an unprotected fall at a road rebase. Confirm the same gate cannot charge twice. Test active boosts on entry and unchanged Practice and Festival clocks.
+- Keep `infinite`, `rush`, `surge` and `flight` separate when saving, restarting, transferring and loading older profiles.
 
 ### Playtest and display checks
 
@@ -30,19 +33,19 @@ Build the local QA page with `node build.mjs --qa` and run `node qa/server.mjs`.
 - Use `seed` and `quality` to repeat a course. Compare `rate=24` and `rate=30` with `cap=12.5`, then compare `cap=15.5` and `cap=17` at the same cadence. `motion=0` disables moving hazards. Values 1–3 add logs, carts and crossing crates, then banners. `rewards=0` removes boosts.
 - `#rush` runs the cap replay across five presets, two layouts and both camera settings. It suspends a slide and counts rejected commands, contacts, score, pickups and 60 warm frame intervals per configuration. `#lantern` covers menu entry, Drop, hearts, the Festival reward and returning to the same world position.
 - `#surfaces` captures the meadow with and without the HUD, the waterfall from above and at water level, the wet Orchard House path, the reading desk and the hearth in Ultra and Anime.
-- On a physical phone, repeat the cap run with sound off and the camera reduced. Check the cart destination, banner edge and second swipe while collecting a boost. Ask new and returning players to identify lane centres and flag any warning they could not read in time. Record device, preset, seed and run time for each issue.
+- On a physical phone, compare the first four minutes on the same seeds, then repeat the cap run with sound off and the camera reduced. Verify the rolling log width, both pit edges and the exit lane before take-off. Record the first hit, missed cues, failed inputs and reason for retrying. Ask new and returning players to identify lane centres and flag any warning they could not read in time. Record device, preset, seed and run time for each issue.
 
-### Local verification for v0.8.1
+### Local verification for v0.8.2
 
-All 245 automated tests passed. Headless Edge passed 102 touch control checks, 40 cap replay checks and 50 Lantern Run checks. Each of the 20 cap configurations finished the same 65-second excerpt with 3,025 points, 125 lanterns, three hearts and no missed scripted inputs. Desktop and emulated touch checks also covered jumping, dropping, impact feedback, saving and reopening the menu.
+All 253 automated tests passed. Headless Edge passed 102 touch control checks, 80 cap checks and 50 Lantern Run checks. Each cap configuration finished the same 65-second excerpt with 3,775 points, 179 lanterns, three hearts and no missed scripted inputs. Checks included the jump and slide exit previews at least 1.6 seconds before contact. Desktop and emulated touch checks covered jumping, dropping, impact feedback, saving and reopening the menu.
 
 | Sample | Intervals | Median | 95th percentile | Over 50 ms |
 | --- | ---: | ---: | ---: | ---: |
-| Cap replay, five presets, two layouts, normal and reduced | 60 each | 16.7 ms | 16.7–16.9 ms | 0 |
-| Desktop file, 1280 × 720 opening | 60 | 16.7 ms | 16.8 ms | 0 |
-| Mobile file, 390 × 844 emulated touch opening | 60 | 16.7 ms | 16.8 ms | 0 |
+| Cap replay, five presets, two layouts, normal and reduced | 60 each | 8.3–8.4 ms | 8.5–8.7 ms | 0 |
+| Desktop file, 1280 × 720 opening | 60 | 8.3 ms | 8.5 ms | 0 |
+| Mobile file, 390 × 844 emulated touch opening | 60 | 8.3 ms | 8.5 ms | 0 |
 
-On this laptop the v0.8.0 and v0.8.1 cap replays both measured 16.7 ms median and 16.8 ms at the 95th percentile in portrait Performance and Anime with normal camera motion. These are display intervals from a short sample. Physical phone testing and human difficulty feedback are still outstanding.
+In portrait Performance and Anime with normal camera motion, both builds had a median interval of 8.3 ms on this laptop. The 95th percentile was 8.5 ms for v0.8.1 and 8.6 ms for v0.8.2. These are short browser samples. Physical phone testing and human difficulty feedback remain outstanding.
 
 The benchmark tables below describe the original v0.7.0 builds.
 
