@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {rng} from './land.js'
-import {lift,crouch,laneWidth,obstacleOffset,impactTime} from './lanternRun.js'
+import {lift,crouch,laneWidth,impactTime,hazardX,hazardY,ahead,until} from './lanternRun.js'
 
 const {sin,cos,PI}=Math
 function paintTexture(w,h,paint){
@@ -15,7 +15,7 @@ function paintTexture(w,h,paint){
 
 // Painted distance layers stay behind the true 3D course. The moon is
 // circular at any aspect and stays clear of the score strip.
-function skyline(aspect,horizon,anime){
+function skyline(aspect,horizon,anime,screenHeight){
  const width=Math.round(1024*Math.min(2.5,aspect))
  return paintTexture(width,1024,(c,w,h)=>{
   const rand=rng(4392),y=horizon*h
@@ -26,7 +26,8 @@ function skyline(aspect,horizon,anime){
    c.fillStyle='rgba(255,249,204,'+rand()+')'
    c.fillRect(w*rand(),y*.79*rand(),rand()*2+1,1.8)
   }
-  const mx=w*.51,my=y*.57,r=Math.min(53,y*.207)
+  const r=Math.min(53,y*.207),my=y*.57
+  const mx=w*.51+(aspect>=1&&(my-r)*screenHeight/h<80?Math.min(w*.14,41*h/screenHeight):0)
   const aura=c.createRadialGradient(mx,my,0,mx,my,r*3.8)
   aura.addColorStop(0,'#ffe695de');aura.addColorStop(.38,'#ffe5984c');aura.addColorStop(1,'#ffb58400')
   c.fillStyle=aura;c.fillRect(0,0,w,h)
@@ -84,7 +85,7 @@ function paving(tier,anime){
   const g=c.createLinearGradient(0,0,768,0)
   ;['#1a2139d9','#582f4911','#ffe4a32b','#582f4911','#1a2139d9'].forEach((col,i)=>g.addColorStop(i/4,col))
   c.fillStyle=g;c.fillRect(0,0,768,1536)
-  for(const x of [128,640]){
+  for(const x of [257,511]){
    c.fillStyle='#ffdc9da4'
    for(let i=0;i<8;i++){
     const y=i*192
@@ -103,18 +104,63 @@ function paving(tier,anime){
  return map
 }
 
-function grove(tier,anime,mat){
- const a=assembly(mat),rand=rng(947),scatter=rng(1428)
+function grove(tier,anime,mat,stretch){
+ const a=assembly(mat,undefined,true),rand=rng(947+stretch),scatter=rng(1428+stretch)
  const stone=(col,x,y,z,w,h,d)=>a.add(new T.DodecahedronGeometry(1,0),col,x,y,z,w,h,d,rand()*.25,rand(),rand()*.12)
  const ink=0x34253c,gold=0xffba52
  const leaf=(col,x,y,z,w,h,angle)=>a.add(new T.OctahedronGeometry(),col,x,y,z,w,h,w*.4,.18,0,angle)
  for(const side of [-1,1]){
   const X=x=>side*x
-  a.box(0x203545,X(10),-.27,0,13,.51,24)
+  const river=stretch===2&&side>0
+  a.box(river?0x24628a:0x203545,X(10),-.27,0,13,.51,24)
+  if(river){
+   for(let k=0;k<6+tier*3;k++){
+    const x=5.8+scatter()*8,z=scatter()*22-11
+    for(let n=0;n<=tier;n++)a.box(n?0x4793ad:0xffaa66,x,.006,z+.17*n,.57+scatter(),.009,.056)
+    if(k%2===0){
+     a.box(ink,x,.065,z,.48,.12,.42)
+     a.box(0xff9953,x,.32,z,.33,.42,.33)
+     a.box(0xffdc8c,x,.32,z+.17,.27,.31,.02)
+    }
+   }
+   for(let k=0;k<3;k++){
+    const w=2.7-.48*k,h=1.33+k*1.87
+    a.box(0x403252,13,h,-8,w*1.6,2.8,w*1.6)
+    for(let i=-2;i<=2;i++)a.box(0xffac69,13+i*.45,h,-8+w*.81,.19,.51,.07)
+    a.add(new T.CylinderGeometry(.19,1,1.2,4),0x302d53,13,h+1.04,-8,w*1.55,1,w*1.55,0,.64)
+   }
+  }
+  if(!stretch){
+   // A stall sits behind the near posts, clear of the playable width.
+   const z=side*6,x=X(6.2)
+   a.box(ink,x,.55,z,2.05,1.1,2.96)
+   for(const d of [-1,1]){
+    a.box(0x8f4236,x-side*.92,1.62,z+d*1.28,.1,2.29,.1)
+    a.box(gold,x-side,1.08,z+d*.68,.12,.11,1.34)
+   }
+   for(let i=-3;i<=3;i++){
+    a.box(i%2?0x9e3440:0xeabd83,x,2.6,z+i*.46,2.85,.17,.46,0,0,side*.23)
+    a.box(i%2?0x9e3440:0xeabd83,x-side*1.36,2.15,z+i*.46,.09,.34,.44)
+    if(tier)a.ball(i%2?0xeb762e:0xffc95e,x-side*.83,1.26,z+i*.39,.16,.16,.16)
+   }
+  }
+  if(stretch===1){
+   a.box(0x5b3635,X(3.57),.127,0,.46,.12,24)
+   for(let j=0;j<12;j++){
+    const z=-11+2*j
+    a.box(0xc17948,X(3.59),.2,z,.51,.054,1.91)
+    a.cylinder(0x24233d,X(6+scatter()),4.8,z,.39,11,.43)
+   }
+
+  }
   for(let j=0;j<24;j++){
    const z=j-11.5
    a.box(j%3?0x514257:0x645366,X(3.48),.049,z,.32,.22,.98)
    a.box(0xffc074,X(3.34),.164,z,.038,.018,.93)
+   if(river){
+    if(j%3===0)a.box(ink,X(3.68),.42,z,.16,.91,.16)
+    continue
+   }
    if(j%2===0)stone(0x293947,X(4.37),.13,z,.75,.48+rand()*.6,1.04)
    if(j%3===0){
     const x=X(5+rand()*1.5)
@@ -156,16 +202,16 @@ function grove(tier,anime,mat){
    }
   }
   // The crest and panels sit outside all three hazard lanes.
-  for(const z of [-10,2]){
+  if(stretch===0)for(const z of [-10,2]){
    const x=X(4.52)
    a.box(ink,x,1.825,z,.086,3.67,.084)
    a.box(gold,x,3.613,z,.17,.171,.17,0,0,.78)
    a.box(ink,x+.48*side,3.46,z,1.4,.062,.091)
    a.box(anime?0xbf3e62:0xb63439,x+.53*side,2.46,z,.86,1.97,.045)
    for(const y of [1.59,3.33])a.box(gold,x+.53*side,y,z+.03,.86,.041,.019)
-   a.box(0xffce69,x+.53*side,2.61,z+.04,.443,.443,.02,0,0,.785)
-   a.box(0xab2733,x+.53*side,2.61,z+.063,.31,.31,.017,0,0,.785)
-   if(tier>0){
+   if((z===2)===(side===1)){
+    a.cylinder(0xffd78f,x+.53*side,2.61,z+.04,.303,.02,.303,PI/2)
+    a.cylinder(0xab2733,x+.53*side,2.61,z+.063,.253,.017,.253,PI/2)
     for(let j=0;j<5;j++){
      const u=PI*2*j/5
      leaf(0xffe6a2,x+.53*side+.098*sin(u),2.61+.098*cos(u),z+.091,.043,.081,-u)
@@ -184,7 +230,7 @@ function grove(tier,anime,mat){
    const u=X(3.57)
    a.cylinder(ink,u,3.52,z,.023,.46,.023)
    a.ball(0xff7036,u,2.95,z,.306,.446,.306)
-   a.ball(0xffc052,u,2.95,z,.31,.33,.31)
+   a.ball(0xed9546,u,2.95,z,.31,.33,.31)
    for(const y of [2.55,3.35])a.cylinder(ink,u,y,z,.2,.073,.2)
    if(tier>1)for(const d of [-1,1]){
     a.box(ink,x+side*.32,3.55,z,.07,.61,.077,0,0,d*.91)
@@ -195,8 +241,8 @@ function grove(tier,anime,mat){
   }
  }
  // High festoon, well above the silhouette of the low teal slide gates.
- for(let i=-9;i<=9;i++){
-  const x=i*.42,y=4.8+.044*x*x
+ if(!stretch)for(let i=-9;i<=9;i++){
+  const x=i*.42,y=6.18+.044*x*x
   a.box(ink,x,y,-6,.46,.032,.044,0,0,.088*x)
   if(i%2===0){
    a.cylinder(ink,x,y-.12,-6,.014,.24,.014)
@@ -207,9 +253,28 @@ function grove(tier,anime,mat){
  return a.done()
 }
 
-function obstacle(kind,mat){
- const a=assembly(mat),ink=0x351f34,gold=0xffc655
- if(kind==='cart'){
+function obstacle(kind,mat,tier){
+ const a=assembly(mat,undefined,true),ink=0x351f34,gold=0xffc655
+ if(kind==='gold'){
+  a.ball(0xa74816,0,0,0,.33,.33,.14)
+  for(let i=0;i<5;i++){
+   const r=2*PI*i/5
+   a.add(new T.ConeGeometry(.198,.39,4),0xffea59,.247*sin(r),.247*cos(r),.12,1,1,1,0,0,-r)
+  }
+  a.ball(0xfffdbe,0,0,.17,.178,.178,.081)
+ }else if(kind==='guard'){
+  a.add(new T.OctahedronGeometry(),0x49f0a2,0,0,0,.31,.51,.19,0,0,-.47)
+  a.box(0xfffed6,0,0,.2,.043,.77,.038,0,0,-.47)
+  for(const d of [-1,1])a.box(0xfffed6,d*.09,.03,.2,.035,.25,.032,0,0,-.47-d*.94)
+ }else if(kind==='magnet'){
+  a.box(0xe66188,0,-.23,0,.51,.22,.22)
+  for(const d of [-1,1]){
+   a.box(0xe66188,d*.24,0,0,.194,.56,.22)
+   a.box(0xe4fffe,d*.24,.286,0,.21,.18,.23)
+  }
+ }else if(kind==='target'){
+  for(let j=-3;j<=3;j++)a.box(j%2?0xffc347:ink,j*.243,.034,0,.23,.02,1.34,0,.21)
+ }else if(kind==='cart'){
   a.box(ink,0,.8,0,1.75,.96,1.18)
   for(let j=0;j<4;j++)a.box(j%2?0xba3f2e:0xd95131,0,.48+.22*j,0,1.81,.19,1.22)
   for(const d of [-1,1]){
@@ -222,15 +287,18 @@ function obstacle(kind,mat){
   }
   a.box(ink,0,1.33,0,1.98,.11,1.37)
   for(let i=-2;i<=2;i++)a.ball(i%2?0xde592b:0xef8f26,i*.33,1.38,.24,.204,.23,.24)
- }else if(kind==='log'){
+  if(tier>=2)for(let j=-2;j<=2;j++)a.box(0xffbb72,.36*j,1.38,.691,.23,.019,.017)
+ }else if(kind==='log'||kind==='roll'){
   a.cylinder(0x6b372c,0,.25,0,.25,1.94,.25,0,0,PI/2)
   for(const d of [-1,1]){
    a.cylinder(0xe69348,d*.976,.25,0,.221,.04,.221,0,0,PI/2)
    a.cylinder(0xe0974b,d*.704,.25,0,.259,.092,.259,0,0,PI/2)
-   a.box(0xffef93,d*.14,.29,.254,.366,.09,.048,0,0,-d*.66)
+   if(kind==='roll')a.box(ink,d*1.003,.25,0,.021,.37,.075)
+   else a.box(0xffef93,d*.14,.29,.254,.366,.09,.048,0,0,-d*.66)
    a.ball(0x77a84a,d*.616,.468,0,.372,.082,.18)
   }
- }else if(kind==='arch'){
+  if(tier>=2)for(let j=0;j<6;j++)a.box(0x502530,0,.25+.247*sin(j),.247*cos(j),1.31,.017,.017)
+ }else if(kind==='arch'||kind==='banner'){
   for(const d of [-1,1]){
    a.box(0x123441,d*.966,1.31,0,.111,2.62,.21)
    a.box(gold,d*.966,1.06,0,.134,.13,.23)
@@ -239,16 +307,18 @@ function obstacle(kind,mat){
   a.box(0x159494,0,1.739,0,1.92,1.32,.168)
   a.box(0x0f485b,0,1.75,.09,1.52,1.26,.025)
   a.box(gold,0,1.096,0,1.98,.061,.196)
+  if(kind==='banner')for(let j=-4;j<=4;j++)a.box(ink,.2*j,1.097,.109,.076,.114,.029,0,0,.4)
   for(const d of [-1,1])for(let i=0;i<2;i++)a.box(0xffed9c,d*.184,1.52+i*.41,.136,.507,.107,.057,0,0,d*.69)
  }else{
   a.ball(0xff9819,0,0,0,.262,.338,.262)
-  a.ball(0xffee78,0,0,0,.268,.267,.268)
+  a.ball(0xffc33c,0,0,0,.268,.267,.268)
   for(const d of [-1,1]){
    a.cylinder(0xb03b19,0,d*.31,0,.164,.073,.164)
    a.cylinder(0xffad27,0,d*.14,0,.244,.021,.244)
   }
   a.box(0xff6634,0,-.43,0,.056,.175,.056)
-  a.box(0xfffcca,0,.008,.268,.16,.16,.025,0,0,.785)
+  a.box(ink,0,.008,.268,.285,.285,.025,0,0,.785)
+  a.box(0xffffde,0,.008,.29,.21,.21,.025,0,0,.785)
  }
  return a.done()
 }
@@ -261,19 +331,30 @@ export function lanternScene(renderer,hero,quality,halo){
  const road=paving(tier,anime)
  const lane=new T.Mesh(new T.PlaneGeometry(6.65,79.2),new T.MeshBasicMaterial({map:road,toneMapped:false}))
  lane.rotation.x=-PI/2;lane.position.set(0,0,-28);scene.add(lane)
- const groveModel=grove(tier,anime,mat)
- const woods=Array.from({length:4},()=>groveModel.clone())
+ const groves=[0,1,2].map(id=>grove(tier,anime,mat,id))
+ const moonlight=paintTexture(128,64,(c,w,h)=>{
+  const g=c.createLinearGradient(0,0,0,h)
+  for(const [p,a] of [[0,0],[.27,.13],[.5,.4],[.59,.32],[1,0]])g.addColorStop(p,'rgba(161,199,255,'+a+')')
+  c.fillStyle=g;c.fillRect(0,0,w,h)
+ })
+ const strip=new T.PlaneGeometry(6.6,5).rotateX(-PI/2)
+ const uv=strip.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*1.36-.36*uv.getX(i))
+ const light=new T.Mesh(strip,new T.MeshBasicMaterial({map:moonlight,transparent:true,depthWrite:false,toneMapped:false}))
+ light.position.set(0,.006,3.6);groves[0].add(light)
+ const woods=Array.from({length:4},()=>groves[0].clone())
  scene.add(...woods)
  const batches={},dummy=new T.Object3D()
  function batch(name,model,count){
   const m=batches[name]=new T.InstancedMesh(model.geometry,model.material,count)
   m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m)
  }
- for(const key of ['cart','log','arch','light'])batch(key,obstacle(key,mat),24)
+ for(const key of ['cart','log','arch','light','roll','banner','target','gold','guard','magnet'])batch(key,obstacle(key,mat,tier),24)
  const haloMat=new T.MeshBasicMaterial({map:halo,color:0xff922e,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
  batch('glow',new T.Mesh(new T.PlaneGeometry(1,1),haloMat),64)
  function place(key,x,y,z,size=1,tilt=0){
   const b=batches[key]
+  if(b.count===b.instanceMatrix.count)throw Error('Lantern Run pool overflow '+key)
   dummy.rotation.x=tilt
   dummy.position.set(x,y,z);dummy.scale.setScalar(size);dummy.updateMatrix()
   b.setMatrixAt(b.count++,dummy.matrix)
@@ -292,6 +373,8 @@ export function lanternScene(renderer,hero,quality,halo){
  const shadow=new T.Mesh(new T.PlaneGeometry(2.26,1.61),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}))
  shadow.rotation.x=-PI/2;scene.add(shadow)
  batch('contact',new T.Mesh(new T.PlaneGeometry(3.08,2.2).rotateX(-PI/2),shadow.material.clone()),24)
+ batch('dust',new T.Mesh(new T.RingGeometry(.36,.45,12,1,0,PI).rotateX(PI/2),
+  new T.MeshBasicMaterial({color:0xffd4a4,transparent:true,side:T.DoubleSide,depthWrite:false})),1)
  batch('spark',new T.Mesh(new T.OctahedronGeometry(.042),new T.MeshBasicMaterial({color:0xffe491,toneMapped:false})),12)
 
  // One reusable, camera-facing impact. The hollow centre keeps the
@@ -316,6 +399,28 @@ export function lanternScene(renderer,hero,quality,halo){
   map:burst,transparent:true,depthTest:false,depthWrite:false,toneMapped:false
  }))
  impact.renderOrder=10;scene.add(impact)
+ // These silhouettes remain legible at the far end of the fog.
+ const signs=['roll','banner','left','right'].map(kind=>{
+  const map=paintTexture(96,96,c=>{
+   c.translate(48,48)
+   c.fillStyle='#172039';c.strokeStyle='#fff6ce';c.lineWidth=6
+   c.beginPath();c.arc(0,0,43,0,PI*2);c.fill();c.stroke()
+   c.strokeStyle=kind==='banner'?'#80ffef':'#ffcf69'
+   c.lineCap='round';c.lineJoin='round';c.lineWidth=9
+   if(kind==='left'||kind==='right'){
+    c.scale(kind==='left'?-1:1,1)
+    c.beginPath();c.moveTo(-24,0);c.lineTo(22,0);c.moveTo(3,-19);c.lineTo(22,0);c.lineTo(3,19);c.stroke()
+   }else{
+    if(kind==='banner')c.rotate(PI)
+    for(const y of [-2,18]){
+     c.beginPath();c.moveTo(-21,y);c.lineTo(0,y-17);c.lineTo(21,y);c.stroke()
+    }
+   }
+  })
+  const o=new T.Sprite(new T.SpriteMaterial({map,fog:false,depthWrite:false,depthTest:false,toneMapped:false}))
+  o.renderOrder=8;scene.add(o)
+  return o
+ })
  const all=Object.values(batches)
  const rim=new T.DirectionalLight(0xffbc71,3.45),sky=new T.HemisphereLight(0xc5d5ff,0xa6aad9,1.98)
  rim.position.set(-3,5,-5);scene.add(rim,sky)
@@ -329,14 +434,16 @@ export function lanternScene(renderer,hero,quality,halo){
  scene.add(body)
  let height,back,tilt
  function resize(aspect){
-  if(camera.aspect===aspect&&scene.background)return
+  const screenHeight=renderer.domElement.clientHeight||renderer.domElement.height
+  if(camera.aspect===aspect&&scene.background&&scene.userData.height===screenHeight)return
+  scene.userData.height=screenHeight
   const phone=Math.max(0,Math.min(1,(1.11-aspect)/.65))
   height=3.58+phone*1.12;back=5.65+phone*3.85
   const f=Math.max(.52+.20*phone,3.75/(aspect*Math.hypot(height,back)))
   tilt=Math.atan2(height,back)-Math.atan(.53*f)
   camera.aspect=aspect;camera.fov=Math.atan(f)*360/PI;camera.updateProjectionMatrix()
   scene.background?.dispose()
-  scene.background=skyline(aspect,.5-.5*Math.tan(tilt)/f,anime)
+  scene.background=skyline(aspect,.5-.5*Math.tan(tilt)/f,anime,screenHeight)
  }
  function draw(s,reduced){
   const canvas=renderer.domElement
@@ -348,6 +455,7 @@ export function lanternScene(renderer,hero,quality,halo){
   impact.visible=!!s.impact&&s.flash>0
   if(impact.visible){
    const life=s.flash/impactTime
+   impact.material.color.set(s.impact.guarded?0x6cffbf:0xffffff)
    impact.position.set(s.impact.x,s.impact.y,.15)
    impact.quaternion.copy(camera.quaternion)
    impact.scale.setScalar(reduced?2.35:2.12+1.6*(1-life))
@@ -355,30 +463,66 @@ export function lanternScene(renderer,hero,quality,halo){
   }
   body.position.set(p.x,h,.02)
   body.rotation.set(0,PI-bank,bank*2.3)
-  body.scale.set(.57,.57-.256*duck,.57+.13*duck)
-  balance.position.set(0,1.13+.09*Math.abs(step)*(1-duck),0)
-  balance.rotation.set(.12+.27*duck+.18*s.flash,.068*step,.05*step)
+  const lead=reduced?0:(p.lane*laneWidth-p.x)*.047
+  body.scale.set(.57,.57-.162*duck,.57+.04*duck)
+  balance.position.set(-lead,1.13-.34*duck+.09*Math.abs(step)*(1-duck),.14*duck)
+  balance.rotation.set(.12+.77*duck+.18*s.flash,.068*step,.05*step)
   tail.rotation.x=.1+.22*step+.44*duck
   for(const {d,foot,ear,arm} of limbs){
-   foot.position.set(.369*d,.2*Math.max(0,d*step)+.15*h,.1-.42*d*cos(phase)+.46*duck)
+   foot.position.set(.369*d,.2*Math.max(0,d*step)*(1-duck)+.15*h,.1-.42*d*cos(phase)*(1-duck)+.92*duck)
+   foot.scale.y=1-Math.max(0,d*lead)*1.25
    foot.rotation.x=.33*Math.max(0,d*step)-.28*h-duck
    ear.rotation.z=d*(.059+.053*step+.14*h)
-   ear.rotation.x=-.19-.41*duck+.11*cos(phase)
+   ear.rotation.x=-.19-1.24*duck+.11*cos(phase)
    arm.rotation.set(-.3+.55*d*cos(phase),0,d*(.12+.42*h+.9*duck))
   }
+  const land=Math.max(0,1-(t-s.landed)*5)
+  shadow.scale.setScalar(1+(reduced?0:land*.18))
   shadow.position.set(p.x,.022,.11);shadow.material.opacity=1-h*.44
   road.offset.y=m/13.2
   const offset=m%24
-  for(let i=0;i<4;i++)woods[i].position.z=offset-i*24
+  for(let i=0;i<4;i++){
+   const tile=Math.floor(m/24)+i,wood=woods[tile%4]
+   if(wood.userData.tile!==tile){
+    const row=s.rows.find(q=>q.at+s.origin>=tile*24-12)
+    wood.geometry=groves[row?.stretch||0].geometry
+    wood.children[0].visible=row?.stretch===1
+    wood.userData.tile=tile
+   }
+   wood.position.z=offset-i*24
+  }
   for(let i=0;i<3;i++)motes[i].position.set(.18*sin(t),.22*cos(t*.96),offset-24*i)
   for(const b of all)b.count=0
-  if(tier)for(let j=-4;j<3;j++)for(const d of [-1,1])place('glow',d*3.57,2.96,offset+j*12-17.7,tier===1?1.9:3.3)
+  if(land&&!reduced){
+   place('contact',p.x,.029,.25,land*.73)
+   place('dust',p.x,.041,.39,1.24-.75*land)
+   batches.dust.material.opacity=.44*land
+  }
+  if(s.flash&&s.impact?.guarded&&!reduced)for(const d of [-1,1]){
+   const life=s.flash/impactTime
+   place('guard',s.impact.x+d*(1.44-life),1.92-life,.6,life*.67,d*life*3)
+  }
+  for(const sign of signs)sign.visible=false
+  if(tier)for(let j=-4;j<3;j++)for(const d of [-1,1])place('glow',d*3.57,2.96,offset+j*12-18.2,tier===1?1.34:1.82)
   for(const row of s.rows){
-   const z=s.local-row.at
+   if(row.bypass)continue
+   const z=s.local-row.at,eta=until(row,s)
+   if(row.motion&&!row.hit&&eta<=2.4&&eta>.25){
+    const cross=row.motion==='cross'
+    if(cross)place('target',0,.03,z)
+    const sign=signs[cross?(row.direction<0?2:3):row.motion==='banner'?1:0]
+    const depth=ahead(row,row.moving,-z,-eta)
+    sign.visible=true
+    sign.position.set(cross?0:row.lane*laneWidth,row.motion==='banner'?4:2.57,-depth)
+    sign.scale.setScalar((back+depth)*2*Math.tan(camera.fov*PI/360)*Math.max(.041,22/scene.userData.height))
+    sign.material.opacity=Math.min(1,(eta-.25)*5)
+   }
    for(let i=0;i<3;i++){
     const key=row.lanes[i]
     if(key&&z<3&&z> -50){
-     let depth=z-obstacleOffset(row,key),size=1,tilt=0
+     let depth=-ahead(row,i,-z,-eta),size=1,tilt=0
+     const x=hazardX(row,i,-eta),y=hazardY(row,i,-eta)
+     const moving=row.moving===i&&row.motion
      // Only the object actually struck tips away. Neighbouring hazards
      // keep their original position and the burst stays at contact.
      if(row.index===s.impact?.row&&i===s.impact.lane){
@@ -388,15 +532,18 @@ export function lanternScene(renderer,hero,quality,halo){
       tilt=reduced?0:-1.3*u
       size=1-u*u
      }
-     place(key,(i-1)*laneWidth,0,depth,size,tilt)
-     place('contact',(i-1)*laneWidth,.011,depth,size*(key==='log'?.76:1))
+     if(moving==='roll'){
+      const angle=tilt-eta*row.roll/.25
+      place('roll',x,.25*(1-cos(angle)),depth-.25*sin(angle),size,angle)
+     }else place(moving==='banner'?'banner':key,x,y,depth,size,tilt)
+     place('contact',x,.011,depth,size*(key==='log'?.76:1))
     }
    }
    for(const q of row.pickups){
-    if(q.taken||z-q.offset>2.1||z-q.offset< -49)continue
-    const x=row.lane*laneWidth,y=(q.offset===0?row.type==='log'?1.74:row.type==='arch'?.55:.87:.87)+.041*sin(t*3+q.offset)
-    place('light',x,y,z-q.offset)
-    place('glow',x,y,z-q.offset+.24,1.72)
+    if(row.hit||q.taken||z-q.offset>2.1||z-q.offset< -49)continue
+    const x=q.lane*laneWidth,y=(q.offset===0?row.type==='log'?1.74:row.type==='arch'?.55:.87:.87)+(reduced?0:.041*sin(t*3+q.offset))
+    place(q.power||'light',x,y,z-q.offset)
+    place('glow',x,y,z-q.offset+.24,q.power?1.42:1.03)
    }
   }
   if(!reduced&&s.pickupTime!==undefined){
@@ -410,8 +557,9 @@ export function lanternScene(renderer,hero,quality,halo){
   renderer.info.reset();renderer.render(scene,camera)
  }
  function dispose(){
-  scene.remove(body)
-  const owned=new Set([road,shade,burst,scene.background])
+  scene.remove(body,...signs)
+  for(const sign of signs){sign.material.map.dispose();sign.material.dispose()}
+  const owned=new Set([road,shade,burst,moonlight,scene.background,...groves.map(o=>o.geometry)])
   scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)owned.add(o.geometry);if(o.material)owned.add(o.material)})
   for(const object of owned)object?.dispose()
  }

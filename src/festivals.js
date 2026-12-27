@@ -15,6 +15,7 @@ const valid=f=>!!f&&(f.run===undefined||validRecords(f.run))&&four(f.rounds,9999
 export const festivals={key:'fair',fresh,valid,create(t,f){
  const {g,s,v}=t
  f.run??=records()
+ f.run.rush??=0
  t.pages.push(['fair','Festival'])
  t.layers.push(fairground)
  const season=()=>g.options.season

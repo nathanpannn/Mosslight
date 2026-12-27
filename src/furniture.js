@@ -43,6 +43,20 @@ export function furnish(tools){
   round(x,y+1.102,z,r*.981,.044,honey)
   ball(x,y+1.167,z,.062,.062,.062,gold,'metal')
  }
+ function book(x,y,z,w,h,d,c,yaw){
+  local(x,z,yaw,()=>{
+   box(.009,y,0,w-.057,h-.035,d-.058,creamy,'cloth')
+   for(const s of [-1,1]){
+    box(0,y+s*(h-.018)/2,0,w,.018,d-.027,c,'cloth')
+    // Shortened edges and rounded cloth corners on the exposed cover.
+    for(const end of [-1,1])round((w*.5-.021)*end,y+s*(h-.018)/2,d*.5-.017,.021,.018,c,'cloth',1,7)
+   }
+   box(-w*.5+.018,y,0,.041,h,d-.018,c,'cloth')
+   box(-w*.5+.044,y,d*.5-.023,.015,h-.021,.026,walnut)
+   for(const s of [-1,1])box(-w*.5-.004,y,s*d*.31,.008,h*.71,.032,gold,'cloth')
+   box(.074,y+h*.5+.002,0,.113,.006,.113,gold,'cloth',pi/4)
+  })
+ }
  function booksRow(x,y,z,w,scale=1){
   for(let px=-w/2;px<w/2-.175;){
    const a=(.092+rand()*.111)*scale,b=(.375+rand()*.244)*scale
@@ -121,6 +135,16 @@ export function furnish(tools){
  function cushion(x,z,c,a=0){
   local(x,z,a,()=>{
    shade(0,0,2.021,1.882)
+   shade(0,.036,1.67,1.54,.034)
+   for(let j=0;j<28;j++){
+    const u=j*tau/28
+    box(.714*Math.sin(u),.197+.009*Math.sin(3*u),.669*Math.cos(u),.139,.017,.019,creamy,'cloth',u)
+   }
+   round(.056,.309,-.244,.062,.012,lak,'cloth',1,10)
+   for(const d of [-1,1]){
+    for(const z of [-.108,.073])box(.103*d,.313,z,.264,.009,.034,gold,'cloth',d*-.64)
+    leaf(.48*d,.264,.06,.026,.016,.184,0x352341,d*.12)
+   }
    box(0,.113,0,1.138,.161,1.045,c,'cloth')
    ball(0,.183,0,.719,.127,.671,c,'cloth')
    for(let s of [-1,1]){
@@ -265,6 +289,12 @@ export function furnish(tools){
    for(let i=0;i<24;i++)leaf(.68*Math.sin(i),.466,.51*Math.cos(i),.264,.154,.173,pick([chestnut,iron,0xb43d21]),i)
    for(let i=0;i<9;i++)ball(.319*Math.sin(i),.514,.32*Math.cos(i),.184,.152+rand()*.181,.176,i%2?0xff6719:0xffad44,'glow')
    ball(0,1.106,0,.588,.462,.584,iron,'metal')
+   // Follow the belly of the pot, just above the fire.
+   for(let j=-7;j<=7;j++){
+    const u=j*.19-.42,h=-.23+.049*Math.cos(2*u),r=.586*Math.sqrt(1-(h/.462)**2)
+    box(r*Math.sin(u),1.106+h,r*Math.cos(u),.103,.014+.036*(1-Math.abs(j)/8),.014,
+     Math.abs(j)<3?0xffba58:0xec712e,'glow',u)
+   }
    round(0,1.476,0,.398,.136,iron,'metal')
    for(let i of [-1,1])beam([i*.55,1.144,0],[0,2.044,0],.058,iron,'metal')
    round(0,3.243,0,.043,2.553,chestnut,'wood')
@@ -287,7 +317,7 @@ export function furnish(tools){
     box(i*.362,h+.067,.083,.73,.108,1.014,paper,'cloth',0,0,.063*i)
     for(let j=0;j<9;j++)box(i*.362,h+.132,-.264+j*.083,.506,.025,.015,ink,'cloth',0,0,.063*i)
    }
-   for(let j=0;j<4;j++)box(1.241,h+.079+j*.132,.08,.644,.124,.935,books[j],'cloth',.12*j)
+   for(let j=0;j<4;j++)book(1.241,h+.079+j*.132,.08,.644,.124,.935,books[j],.12*j)
   })
   chair(-14.178,10.227,pi)
   put(-16.651,11.638,1.384,1.369,2.523,()=>{
@@ -356,7 +386,7 @@ export function furnish(tools){
  cabinet(-14.759,.814,5.136,2.355)
  table(-7.591,11.652,2.958,1.5,1.058,h=>{
   lamp(-.96,h,0,.259)
-  for(let i=0;i<4;i++)box(.672,h+.087+i*.148,.071,.85,.145,1.077,books[i],'cloth',i*.033)
+  for(let i=0;i<4;i++)book(.672,h+.087+i*.148,.071,.85,.145,1.077,books[i],i*.033)
   round(-.247,h+.171,-.178,.121,.326,lak)
   for(let i=0;i<4;i++)round(-.32+i*.054,h+.47,-.18,.024,.411,books[i],'wood',1,7,(1.5-i)*.12)
  },pi)

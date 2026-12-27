@@ -3,7 +3,7 @@ import {assembly} from './magic.js'
 import {models} from './detail.js'
 
 const cream=0xffefd9,ink=0x30202a
-// Make the feet part of the stationary base. Only the head pivots to peck.
+// Separate planted feet from the body and the pecking head.
 // All lots share their level geometries, including the painted close pass.
 export function livestock(hen){
  const root=new T.Group(),w=hen?.28:.368,h=hen?.34:.49,d=hen?.375:.48
@@ -11,12 +11,6 @@ export function livestock(hen){
   const a=assembly()
   a.ball(cream,0,h,0,w,h*.83,d)
   for(const s of [-1,1]){
-   for(const z of [-1,1]){
-    if(hen&&z===1)continue
-    const y=hen?.102:.15,x=w*.63*s,u=hen?0:z*.257
-    a.cylinder(hen?0xf39431:0xceb49a,x,y,u,.065,y*2,.069)
-    a.ball(hen?0xffae39:0x604538,x,.052,u+.04,.076,.054,.099)
-   }
    if(hen){
     a.ball(0xffe3bf,.238*s,h,0,.098,.193,.287,-.18)
     if(level>=2)for(let j=0;j<3;j++){
@@ -66,6 +60,15 @@ export function livestock(hen){
  },true)
  head.name='Nod';head.position.set(0,h+.127,d*.57)
  root.add(body,head)
+ for(const side of [-1,1]){
+  const leg=assembly(),y=hen?.102:.15
+  for(const z of hen?[0]:[-.257,.257]){
+   leg.cylinder(hen?0xf39431:0xceb49a,0,y,z,.065,y*2,.069)
+   leg.ball(hen?0xffae39:0x604538,0,.052,z+.04,.076,.054,.099)
+  }
+  const foot=leg.done();foot.name='Feet '+side;foot.position.x=w*.63*side
+  root.add(foot)
+ }
  if(!hen){
   const a=assembly()
   for(let j=-1;j<=1;j++)a.ball(cream,.127*j,.347-.031*j*j,.19,.116,.108,.128)
@@ -74,18 +77,92 @@ export function livestock(hen){
  return root
 }
 
+const poses=new WeakMap()
+const {sin,cos,atan2,PI}=Math
+const ease=t=>t*t*(3-2*t)
+const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
+function plant(foot,x,z,yaw){
+ foot.x=x+foot.width*cos(yaw);foot.z=z-foot.width*sin(yaw);foot.yaw=yaw
+}
+// Track each planted pair in pen coordinates. Only the swinging foot
+// follows the next pose, even while the animal is turning in place.
+function stepFeet(p,x,z,yaw,dt,moving){
+ const duration=.15
+ if(moving||p.settle>0){
+  if(moving)p.settle=2
+  p.age+=dt
+  const foot=p.feet[p.swing],t=Math.min(1,p.age/duration)
+  if(!foot.start)foot.start={x:foot.x,z:foot.z,yaw:foot.yaw}
+  const a=foot.start,f=ease(t)
+  plant(foot,x,z,yaw)
+  foot.x=a.x+(foot.x-a.x)*f;foot.z=a.z+(foot.z-a.z)*f
+  foot.yaw=a.yaw+turn(a.yaw,foot.yaw)*f
+  foot.mesh.position.y=.062*sin(PI*t)
+  if(t>=1-1e-8){
+   foot.start=null;p.age=Math.max(0,p.age-duration);p.swing=1-p.swing
+   if(!moving)p.settle--
+  }
+ }
+ for(const foot of p.feet){
+  const dx=foot.x-x,dz=foot.z-z
+  foot.mesh.position.x=dx*cos(yaw)-dz*sin(yaw)
+  foot.mesh.position.z=dx*sin(yaw)+dz*cos(yaw)
+  foot.mesh.rotation.y=foot.yaw-yaw
+ }
+}
 export function graze(animal,time,index,side,feeding){
- const u=time*1.6+index+side,head=animal.getObjectByName('Nod')
- const beat=(u+side*.57)*(feeding?4.2:1.49)
- const nod=phase=>Math.pow(.5+.5*Math.sin(phase),feeding?2:6)
- const weight=nod(beat+.49)
- animal.position.x=side*(1.56+(feeding?-.5:.61*Math.cos(u)))
- animal.position.z=2.31+.27*Math.sin(u)
- animal.rotation.y=feeding?-side*.5:Math.sin(u)*1.56
- head.position.x=.038*Math.cos(u)*weight
- head.rotation.x=(feeding?.18:.035)+(feeding?1.05:.78)*nod(beat)
- head.rotation.z=.093*Math.sin(u*1.2)+.167*nod(beat+.17)
- head.rotation.y=.234*Math.cos(u*.83)
+ const pos=animal.position,rot=animal.rotation
+ const tangent=u=>atan2(-side*.61*sin(u),.27*cos(u))
+ let p=poses.get(animal)
+ if(!p){
+  const u=time*1.6+index+side
+  pos.x=side*(1.56+.61*cos(u));pos.z=2.31+.27*sin(u);rot.y=tangent(u)
+  const feet=[-1,1].map(d=>{
+   const mesh=animal.getObjectByName('Feet '+d),foot={mesh,width:mesh.position.x}
+   plant(foot,pos.x,pos.z,rot.y)
+   return foot
+  })
+  p={u,time,feet,age:0,swing:0,settle:0,feed:false,idle:true,blend:0,head:animal.getObjectByName('Nod')}
+  poses.set(animal,p)
+ }
+ const dt=Math.min(.05,Math.max(0,time-p.time))
+ p.time=time
+ const face=target=>{
+  const diff=turn(rot.y,target),limit=dt*4.2
+  rot.y+=Math.max(-limit,Math.min(limit,diff))
+  return Math.abs(diff)<=limit+1e-8
+ }
+ if(p.feed!==feeding){
+  p.feed=feeding;p.idle=false;p.travel=0
+  if(!feeding)p.u=atan2((pos.z-2.31)/.27,(side*pos.x-1.56)/.61)
+  p.dx=side*(feeding?1.06:1.56+.61*cos(p.u))-pos.x
+  p.dz=2.31+(feeding?0:.27*sin(p.u))-pos.z
+  p.x=pos.x;p.z=pos.z
+  p.duration=Math.max(.24,1.34*Math.hypot(p.dx,p.dz))
+ }
+ let moving=true
+ if(p.idle){
+  p.u+=dt*1.6
+  pos.x=side*(1.56+.61*cos(p.u));pos.z=2.31+.27*sin(p.u)
+  face(tangent(p.u))
+ }else if(p.travel<1){
+  if(p.duration===.24||face(atan2(p.dx,p.dz))){
+   p.travel=Math.min(1,p.travel+dt/p.duration)
+   pos.x=p.x+p.dx*ease(p.travel);pos.z=p.z+p.dz*ease(p.travel)
+  }
+ }else if(face(feeding?-side*.5:tangent(p.u))){
+  moving=false;p.idle=!feeding
+ }
+ stepFeet(p,pos.x,pos.z,rot.y,dt,moving)
+ const peck=feeding&&!moving&&!p.settle
+ p.blend=Math.max(0,Math.min(1,p.blend+dt*(peck?5:-5)))
+ const {head,blend}=p,u=time*1.6+index+side
+ const nod=offset=>blend*(.5+.5*sin(u*4.2+offset))**2+
+  (1-blend)*(p.idle?1:.08)*(.5+.5*sin(u*1.49+offset))**6
+ head.position.x=.038*cos(u)*nod(.49)
+ head.rotation.x=.035+.145*blend+(.78+.27*blend)*nod(0)
+ head.rotation.z=.093*sin(u*1.2)+.167*nod(.17)
+ head.rotation.y=.234*cos(u*.83)
  const tuft=head.getObjectByName('Tuft')
- if(tuft)tuft.rotation.x=.23*(nod(beat-.38)-nod(beat))
+ if(tuft)tuft.rotation.x=.23*(nod(-.38)-nod(0))
 }

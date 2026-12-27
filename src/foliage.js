@@ -1,3 +1,4 @@
+import {bridges,beacons} from './land.js'
 import {inClearing,villageOrigin} from './villageMap.js'
 import {registerMaps} from './detail.js'
 import {address,finishRows} from './relief.js'
@@ -196,6 +197,12 @@ function materials(autumn,calendar={value:1},illustration={value:0}){
       ${grass&&!blooms?`
        // Wind-scoured grass on the walking house route. Keep flowers and
        // collectible silhouettes clear, and feather into the surrounding field.
+       if(illustration>.5){
+        vec2 patchPos=baseMatrix[3].xz;
+        float mass=smoothstep(-.68,.19,sin(patchPos.x*1.62+patchPos.y*.86)+cos(patchPos.y*2.36));
+        transformed.xz*=1.23;
+        transformed.y*=.47+.56*mass;
+       }
        vec2 pass=wpos.xz-vec2(-38.,74.);
        pass.y=max(0.,abs(pass.y)-13.);
        transformed.y*=.49+.51*smoothstep(3.9,13.2,length(pass));
@@ -929,7 +936,16 @@ function meadowTiles(scene,t,m) {
       const cool=noise(x*.056,z*.056),autumn=smooth((x-6)/62)*smooth(z/48);
       green.setRGB(.51+1.06*cool+autumn*.46+.14*field,.73+r()*.33+.19*shelter-.17*autumn,1.19-.47*cool-.15*field);
       const hero=Math.hypot(x,z-48);
-      const clear=.51+.49*smooth((hero-.21)/1.26);
+      // Thin only the last few paces. Keep every random draw in the
+      // original order so nearby tiles and the far meadow stay intact.
+      let taper=1;
+      for(const b of bridges)if(Math.abs(z-b.z)<5&&Math.abs(x-b.x)<14){
+        taper=min(taper,.34+.66*smooth(Math.max((Math.abs(z-b.z)-1)/3.8,(Math.abs(x-b.x)-7)/7)));
+      }
+      for(const b of beacons)if(Math.abs(x-b.x)<6&&Math.abs(z-b.z)<9){
+        taper=min(taper,.28+.72*smooth((Math.hypot(x-b.x,(z-b.z)*.7)-1.35)/4.2));
+      }
+      const clear=(.51+.49*smooth((hero-.21)/1.26))*taper;
       add(0,x,y-.026,z,r()*TAU,size*clear,green);
       if(trail>.29||shore<1.35)continue;
       // Flowers grow in interleaved bands, with a scatter of white daisies.
@@ -945,7 +961,9 @@ function meadowTiles(scene,t,m) {
         const spike=r()<(bloom>.73?.36:.12);
         let color=spike?spireColors[Math.floor(r()*spireColors.length)]:
           flowerColors[v*4+Math.floor(r()*4)];
-        const scale=(.59+r()*.75+.21*flowerbed)*(1-.56*trail);
+        const clusterScale=.32+.76*smooth((bloom+.23*cluster-.42)/.29);
+        const scale=(.59+r()*.75+.21*flowerbed)*(1-.56*trail)*taper*
+          (1-(1-clusterScale)*Math.max(meadow,smooth(trail*6),1-taper));
         add(spike?2:1,x,y-.008,z,r()*TAU,scale,color);
         if(r()<.27+.41*flowerbed){
           let dx=x+r()*.43-.22,dz=z+r()*.43-.22;

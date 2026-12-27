@@ -27,7 +27,8 @@ export function wetSurfaces(scene){
   if(!m?.isMeshStandardMaterial||m.transparent||seen.has(m))return
   seen.add(m)
   const before=m.onBeforeCompile,key=m.customProgramCacheKey()
-  m.customProgramCacheKey=()=>key+'-weather-v2'
+  const ground=o.name==='Valley floor'
+  m.customProgramCacheKey=()=>key+'-weather-v3'+(ground?'-ground':'')
   m.onBeforeCompile=function(s,r){
    before.call(this,s,r)
    s.uniforms.rainFilm=damp;s.uniforms.frostLayer=snow
@@ -37,7 +38,14 @@ export function wetSurfaces(scene){
     #ifndef FLAT_SHADED
       film*=.22+.78*max(0.,(vec4(normalize(vNormal),0.)*viewMatrix).y);
     #endif
-    roughnessFactor=mix(roughnessFactor,min(.235,roughnessFactor),film);
+    ${ground?`
+     film*=1.-.66*canopy;
+     float shoulder=smoothstep(.017,.33,fields.x+.078*(soil.g-.5));
+     float tracks=road*smoothstep(.28,.84,rut+.26*(grit.r-.5));
+     float gloss=film*mix(.22,1.,max(tracks,shallow));
+     roughnessFactor=mix(roughnessFactor,.19,gloss);
+     film*=.53+.47*shoulder;`:`
+     roughnessFactor=mix(roughnessFactor,min(.235,roughnessFactor),film);`}
     diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.71,.77),film);
    `)
    if(o.name!=='Valley floor')s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`

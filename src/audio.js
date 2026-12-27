@@ -52,7 +52,7 @@ export function audioSystem(makeContext=()=>new AudioContext()){
  }
  function trigger(type,e){
   if(!ready)return
-  const events={dream:[5.98,1.66,.76,.61],find:[5.98,.67,.44,1.65],step:[0,.38,.16,.96],land:[0,.62,.43,.84],jump:[0,.31,.26,1.33],thud:[1.97,.67,.6,.86],chip:[e?.kind==='rock'?3.97:1.97,.58,.63,e?.tree?.78:1.05],smash:[3.97,.8,.73,.67],wave:[5.98,.88,.22,1.42],awaken:[5.98,1.54,.65,.83],restore:[5.98,.65,.08,1.14],splash:[7.98,1.45,.43,1],lift:[5.98,.99,.43,1.11],warp:[5.98,.94,.5,1]}
+  const events={warning:[5.98,.26,.105,1.25],dream:[5.98,1.66,.76,.61],find:[5.98,.67,.44,1.65],step:[0,.38,.16,.96],land:[0,.62,.43,.84],jump:[0,.31,.26,1.33],thud:[1.97,.67,.6,.86],chip:[e?.kind==='rock'?3.97:1.97,.58,.63,e?.tree?.78:1.05],smash:[3.97,.8,.73,.67],wave:[5.98,.88,.22,1.42],awaken:[5.98,1.54,.65,.83],restore:[5.98,.65,.08,1.14],splash:[7.98,1.45,.43,1],lift:[5.98,.99,.43,1.11],warp:[5.98,.94,.5,1]}
   if(!events[type])return
   let [start,len,amp,rate]=events[type],source=ctx.createBufferSource(),gain=ctx.createGain()
   gain.gain.value=amp;source.buffer=fx;source.playbackRate.value=rate*(.96+Math.random()*.08);source.connect(gain).connect(master);source.start(0,start,len)

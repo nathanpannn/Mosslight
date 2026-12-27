@@ -80,6 +80,16 @@ function clump(kind,material){
   a.add(new T.SphereGeometry(1,9,4,0,TAU,0,1.72),0xcc4024,.015,.22,0,.187,.154,.187)
   for(let i=0;i<5;i++)a.add(new T.IcosahedronGeometry(),0xffe7ba,.015+.11*Math.cos(i*1.26),.343,.11*Math.sin(i*1.26),.026,.016,.026)
  }
+ if(kind==='roots'){
+  for(let j=0;j<3;j++){
+   const z=.074*Math.sin(j*2)
+   a.add(new T.IcosahedronGeometry(),j===1?0x875035:0x71422d,(j-1)*.19,.018,z,.169,.04,.038,0,.22*j-.21,.05)
+   for(const d of [-1,1]){
+    stick(0x798849,.127*j-.17,.043,d*.097,.012,.113,d*.56)
+    stick(0xb8aa53,.127*j-.17-d*.08,.109,d*.097,.009,.128,d*1.19)
+   }
+  }
+ }
  if(kind==='shale'){
   for(let i=0;i<4;i++)a.add(new T.DodecahedronGeometry(),[0xa48772,0x787260,0xae9b89,0x8c7960][i],.22*Math.cos(i*2),-.02,.14*Math.sin(i*2),.175-i*.018,.115-i*.012,.122-i*.012,.22,i,.18)
  }
@@ -163,7 +173,7 @@ export function groundLife(scene,t,trees,obstacles=[]){
  }
  // Keep patch seeds separate from the original grove and item streams.
  // Detail pairs share a transform. A preset switch never shifts a log or leaf.
- const layers={litter:1,curl:3,moss:1,cushion:3,sapling:1,limb:2,log:2,fungi:3,split:3,lip:3}
+ const layers={roots:3,litter:1,curl:3,moss:1,cushion:3,sapling:1,limb:2,log:2,fungi:3,split:3,lip:3}
  for(const kind of Object.keys(layers))groups[kind]=[]
  function patch(kind,x,z,size,turn,tree,extra){
   if(t.deck(x,z)>-99||reserve(x,z,.9)||t.slope(x,z)>(tree?.21:.28))return
@@ -188,6 +198,7 @@ export function groundLife(scene,t,trees,obstacles=[]){
  for(let i=0;i<7200;i++){
   const roll=rng(37869+i*4571),x=roll()*49-8,z=roll()*31+22
   if(t.path(x,z)<.06||t.path(x,z)>.44||noise(x*.36,z*.29)<.56||t.height(x,z)<.21)continue
+  if(i%3===0)patch('roots',x,z,.82+.3*noise(x,z),noise(z,x)*TAU)
   patch('litter',x,z,.56+roll()*.47,roll()*TAU,null,'curl')
  }
  for(const {x,z} of bridges)for(const side of [-1,1])for(const end of [-1,1]){

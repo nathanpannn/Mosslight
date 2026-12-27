@@ -299,18 +299,26 @@ test('Lantern records survive an older profile, a lower score, restart and deskt
  delete old.village.s.fair.run
  old.valley.save()
  const g=boot(store),r=g.village.s.fair.run
- assert.equal(r.infinite,0)
+ assert.equal(r.rush,0)
+ delete r.rush; r.infinite=2710
+ const legacy=exportSave(g)
+ installSave(phone,legacy,exportSave(boot(phone)))
+ assert.equal(boot(phone).village.s.fair.run.rush,0)
+ assert.equal(boot(phone).village.s.fair.run.infinite,2710)
  for(const score of [1240,970])recordRun(r,{mode:'infinite',score})
  recordRun(r,{mode:'practice',score:4444})
  g.valley.save()
  const next=boot(store)
- assert.equal(next.village.s.fair.run.infinite,1240)
+ assert.equal(next.village.s.fair.run.rush,1240)
  recordRun(next.village.s.fair.run,{mode:'infinite',score:1350})
  const file=exportSave(next)
  installSave(phone,file,exportSave(boot(phone)))
- assert.equal(boot(phone).village.s.fair.run.infinite,1350)
+ assert.equal(boot(phone).village.s.fair.run.rush,1350)
+ assert.equal(boot(phone).village.s.fair.run.infinite,2710)
  for(const score of [-1,.01,'24',null,1e20]){
   const bad=JSON.parse(file);bad.valley.village.fair.run.infinite=score
+  assert.throws(()=>parseSave(JSON.stringify(bad)))
+  bad.valley.village.fair.run.infinite=2710;bad.valley.village.fair.run.rush=score
   assert.throws(()=>parseSave(JSON.stringify(bad)))
  }
 })

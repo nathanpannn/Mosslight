@@ -237,6 +237,10 @@ export function makeHouse(scene){
     box(s*w/2,.229,0,.236,.428,.412,cedar)
    }
    box(0,.012,0,w,.026,.338,oak)
+   for(const s of [-1,1]){
+    box(0,.027,s*.149,w-.12,.011,.033,walnut)
+    for(let j=0;j<4;j++)box(s*(.16+j*.22),.027,.074*s-.025*j,.45-.06*j,.006,.013,0xe4b67e,'wood',.027*j)
+   }
   })
  }
  function partition(x,z,angle,length,doors){

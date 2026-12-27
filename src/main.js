@@ -61,13 +61,14 @@ export function boot(qa=false){
  const illustration=scene.userData.illustration={value:0}
  const calendar=scene.userData.calendar={value:0}
  const air=seasonalAir(scene)
- const terrain=makeTerrain(),tex=noiseTex(),pose=drawLand(scene,terrain,tex),halo=haloTexture()
+ const terrain=makeTerrain(),tex=noiseTex(),halo=haloTexture()
  woods(scene,terrain);const leaves=fallenLeaves(scene,terrain)
  const sky=makeSky(scene,tex),places=makePlaces(scene,terrain),water=makeWater(scene,terrain,tex)
  const foliage=makeFoliage(scene,terrain),hero=makeTotoro()
  const hollow=makeHollow(scene,terrain);makeRidge(scene,terrain)
  const solids=places.solids.concat(water.solids,shrineSolids,sleeperSolids,hollow.solids)
  const items=scenery(scene,terrain.original,foliage.trees,solids)
+ const pose=drawLand(scene,terrain,tex,foliage.trees,items)
  solids.push(...places.lamps(items,solids,halo))
  const species=plantWildBerries(scene,terrain.original,items,solids)
  for(let i=solids.length-1;i>=0;i--)if(solids[i].replaced)solids.splice(i,1)
@@ -145,7 +146,7 @@ export function boot(qa=false){
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
  const postcards=homesteadCamera({g,stage,draw,hero,party,camera,qa,prepare:()=>guests.room(0,camera)})
- const lantern=lanternGame(g,renderer,hero,halo,store,presence)
+ const lantern=lanternGame(g,renderer,hero,halo,store,presence,sound)
  const mapsReady=()=>{painted=''}
  let completeQuality,request=0,resizePending=false
  function selectQuality(){

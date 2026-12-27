@@ -2,7 +2,7 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.7.1](release/0.7.1.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.0](release/0.8.0.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
@@ -22,7 +22,7 @@ Play as Totoro in a valley that changes with the seasons. Follow paw prints thro
 
 ## 🏮 Lantern Run
 
-![Lantern Run at night, with a trail of golden lanterns leading past two carts](release/lantern-run.jpg)
+![Lantern Run beside the river, with two carts and a slide cue above the right lane](release/lantern-run.jpg)
 
 Open **Minigames** from **Stories** or **Settings**, or press **F2** on desktop. You can also play at the Woodland Village festival stand. When you start from Minigames, **Back to game** returns you to your original spot.
 
@@ -30,9 +30,11 @@ Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Pr
 
 Swipe, tap the on-screen arrows or use your keyboard. Change lanes during a jump or slide with a second swipe to the left or right. To land early, swipe down in midair or press **↓**. Press down again once you’re on the ground to slide.
 
-**Infinite** starts faster in v0.7.1 and keeps picking up speed after three minutes. A burst marks each hit, and the heart display shows how many chances you have left. Each mode keeps its own best score.
+**New in v0.8.0** · Race past festival stalls, through the cedars and along the river in **Infinite**. Watch for rolling logs, crossing carts and falling banners. When a star, magnet or leaf appears, take the jump for a boost or stay in the clear middle lane. Your previous best stays on the menu as **Classic Infinite**.
 
 ## Homestead postcards
+
+Watch the hens and sheep walk over for a meal. Once they settle beside the feed, try a close-up with both animals in frame.
 
 Open the homestead plan with **U** or tap **Stories** while visiting your estate. Select a built lot and choose **Take postcard**. Drag to orbit, then choose **Fit** to bring the whole lot back into view. Select **Snap → Save on device** to keep a local print. **Postcards** on the plan opens your gallery.
 

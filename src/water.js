@@ -120,7 +120,9 @@ const lakeShader=shared+caustics+`
    float ripples=band(fract(splash*.58-.248*tick+.13*n.g)-.45,.096);
    shore+=smoothstep(.0,.4,n.g)*ripples*(1.-smoothstep(2.,5.,splash));
    shore+=(1.-smoothstep(1.,3.3,splash))*(.26+n.g*.7);
-   shore+=band(ring,.097)*nearWake;
+   float foamEdge=smoothstep(1.45,4.65,splash+.67*(m.g-.5));
+   float arc=mix(.12,1.,foamEdge)*(1.-smoothstep(.45,1.17,shore));
+   shore+=band(ring,.097)*nearWake*arc;
    water=mix(water,foam,clamp(shore*(.57+.22*n.r),.0,1.));
    if(illustration>.5){
      // Watercolour ribbons are anchored to the river, never to the screen.
@@ -423,6 +425,10 @@ export function makeWater(scene,terrain,tex){
     }
     solids.push({x,z,r:r*.94,h:Math.max(.36,top+.42-terrain.height(x,z))});
   }
+  // Pale caprock on the existing waterfall spine, visible from the
+  // valley approach even with distant ground detail disabled.
+  for(let i=0;i<4;i++)piece(rock,i%2?0xddcfad:0xb7c9c4,
+   43.7-i*.53,9.21+i*.79,-24.24-i*.33,3.96-i*.48,.86,2.64-i*.26,.08,i*.47,-.09);
   for(let i=0;i<7;i++)column(24+4.19*i,-33.41+rnd(-1.1,1.1),rnd(3.36,4.22),[9,13,15.21,15.42,17.64,15.49,10.41][i]);
   for(let [x,z,r,h] of [[24,-29,3.3,6.8],[27,-26,3.63,8.7],[29.6,-27.66,3.09,11.72],
     [41.54,-27.74,3.63,12.45],[45,-25.72,4.14,9.03],[48.76,-22.67,2.76,6.33],

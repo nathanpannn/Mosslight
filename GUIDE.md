@@ -115,7 +115,17 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 
 Use **← / →** or **A / D** to move one lane. Jump a log with **↑** or **Space** and slide under a teal arch with **↓** or **S**. Change lanes once during either move. On touchscreens, swipe twice or use the large buttons. During a jump, the Slide button becomes **Drop**. Swipe down or press **↓** or **S** to land early. Press again after landing to slide. **Escape** pauses the run. Choose reduced camera motion in the mode menu or on pause.
 
-In **Infinite**, speed rises from 7 m/s to 11 m/s in the first three minutes. From there you gain 0.1 m/s every 20 seconds until you reach 12.5 m/s at eight minutes. A burst marks each collision and the heart display shows how many tries remain.
+**Infinite** starts at 7 m/s, reaches 13.5 m/s at three minutes and tops out at 17 m/s after eight minutes. Short groups alternate with longer gaps. Follow the arrows over moving hazards. A striped patch marks where a crossing cart will stop. When the cue says **twice**, make both lane changes on the ground. A burst marks the point of contact.
+
+On a bonus fork the middle lane stays clear. Jump the outside log to take the item just beyond it. The timer pauses with the game. You can have one boost at a time.
+
+| Item | Effect |
+| --- | --- |
+| Golden lantern ★ | For 5 seconds each lantern gives 20 base points. Streak points and distance stay the same. |
+| Firefly magnet | For 5 seconds pull in nearby lanterns up to one lane away. Barriers block the pull. |
+| Leaf guard | Protect one heart for up to 8 seconds. A hit breaks the leaf and ends the streak. |
+
+The menu keeps your old **Classic Infinite** score separate because the revised course awards points at a different pace. Both records travel with your save.
 
 Each whole metre scores one point. Lanterns start at ten points each and a streak adds up to five more per lantern. A hit ends the streak. Infinite saves new records during play and on pause. If a save fails, use **Retry save** before leaving.
 

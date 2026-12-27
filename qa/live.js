@@ -1,3 +1,4 @@
+import {rushReview,playtest} from './rush.js'
 import {checkFits} from './postcardFit.js'
 import {profile} from './profile.js'
 import {castReview} from './cast.js'
@@ -21,6 +22,7 @@ async function route(){
  await loadLettering()
  const start=performance.now(),app=boot(true)
  const {g,camera,stage,hud,simulate,draw,resize,renderer,foliage,terrain,hero,ui,party}=app
+ if(location.hash==='#playtest')return playtest(app)
  const report={errors,init:Math.round(performance.now()-start),checks:[],frames:[],trees:foliage.trees.length,breakables:g.items.length}
  const c=document.createElement('canvas'),ctx=c.getContext('2d'),gl=renderer.getContext()
  const info=gl.getExtension('WEBGL_debug_renderer_info')
@@ -73,6 +75,11 @@ async function route(){
   for(const key of ['textures','models','programs']){
    check('Stable '+key,report.circuits.slice(2).every(m=>m[key]===report.circuits[2][key]))
   }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
+ if(location.hash==='#rush'){
+  await rushReview(app,report,check,send,frame)
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }
@@ -165,6 +172,32 @@ async function route(){
   await frame()
  }
  const opt=id=>g.settings.panel.querySelector('#opt-'+id)
+ if(location.hash==='#surfaces'){
+  const capture=async name=>{
+   draw()
+   await send(name+'.jpg',await new Promise(r=>stage.toBlob(r,'image/jpeg',.94)))
+   check(name,!gl.getError()&&camera.matrixWorld.elements.every(Number.isFinite))
+  }
+  for(const quality of ['ultra','anime']){
+   g.options.quality=quality;g.options.season=0;g.clock.hour=10;resize(960,540)
+   g.weather=2;stageAt(0,48,0,.15);hold(30)
+   await capture(quality+'-meadow')
+   await snap(quality+'-hud')
+   stageAt(31,1,.09,.1);g.free=true;hold(3)
+   camera.position.set(19,21,24);camera.lookAt(37,5,-22);camera.updateMatrixWorld()
+   await capture(quality+'-flight')
+   stageAt(35,-17,0,.18);hold(10);await capture(quality+'-foam')
+   g.weather=1;stageAt(73,37,-.28,.13,.1);hold(280);await capture(quality+'-rain')
+   g.home.enter();hold(5)
+   camera.position.set(-11.63,2.43,10.75);camera.lookAt(-13.54,1.49,8.47);camera.updateMatrixWorld()
+   await capture(quality+'-desk')
+   camera.position.set(12.29,2.33,2.99);camera.lookAt(14,1.04,0);camera.updateMatrixWorld()
+   await capture(quality+'-hearth')
+   g.home.leave()
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#highlands'){
   const views=[['approach',-5,7,20],['workshops',.5,7.75,19],['stacks',-5,13,-16],['twilight',10,6,18],['bell',0,0,0]]
   const w=c.width=1440,h=c.height=900

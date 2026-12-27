@@ -162,13 +162,27 @@ export function foothill(t,x,z){
  const h=mix(t.height(x,z),crest,u)
  return (h-v*52)*(1-ease(175,205,r)*.6)
 }
-export function drawLand(scene,t,tex){
+export function drawLand(scene,t,tex,trees=[],items=[]){
  const geom=new T.PlaneGeometry(extent*2,extent*2,n-1,n-1),p=geom.attributes.position,c=new T.Color(),colors=[],zones=[]
  for(let z=-extent,k=0;z<=extent;z++)for(let x=-extent;x<=extent;x++,k++){
   const r=Math.hypot(x,z),h=r>155?foothill(t,x,z):t.height(x,z)
   p.setXYZ(k,x,h,z);colourAt(t,x,z,c);colors.push(c.r,c.g,c.b)
   zones.push(t.path(x,z),ease(.2,2.75,t.shore(x,z)),ease(.47,1.27,t.slope(x,z)))
  }
+ // World-space understory colour and dampness. Use the original tree
+ // and resource locations, independent of camera, current LOD or harvest.
+ const cover=new Float32Array(2*p.count)
+ function stamp(x,z,r,channel){
+  for(let i=Math.floor(z-r);i<=z+r;i++)for(let j=Math.floor(x-r);j<=x+r;j++){
+   if(Math.abs(i)>extent||Math.abs(j)>extent)continue
+   const k=2*((i+extent)*n+j+extent)+channel
+   cover[k]=Math.max(cover[k],1-ease(.36,1,Math.hypot(j-x,i-z)/r))
+  }
+ }
+ for(const tree of trees)stamp(tree.x,tree.z,tree.crownRadius*1.22,0)
+ for(const item of items)if(item.kind==='crystal')stamp(item.x,item.z,2.27,1)
+ for(const b of beacons)stamp(b.x,b.z,2.41,1)
+ geom.setAttribute('cover',new T.BufferAttribute(cover,2))
  geom.setAttribute('zone',new T.Float32BufferAttribute(zones,3))
  // Bake the lantern pools onto terrain vertices so even the performance
  // preset has warm falloff on the path without ten extra dynamic lights.
@@ -191,13 +205,13 @@ export function drawLand(scene,t,tex){
  const waterUniforms=waterLight(scene)
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,scene.userData.horizon,waterUniforms)
-  s.uniforms.gravelMap=gravelMap
+  s.uniforms.gravelMap=gravelMap;s.uniforms.groundPaint=scene.userData.illustration||{value:0}
   s.fragmentShader='uniform sampler2D gravelMap;\n'+s.fragmentShader
   s.uniforms.landSeason=scene.userData.calendar||{value:0}
   s.uniforms.autumn=scene.userData.autumn||{value:0};s.uniforms.player={value:player};s.uniforms.grains={value:tex}
-  s.vertexShader='attribute vec3 zone;attribute float lantern;varying float lamplight;varying vec3 landPos,fields;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlandPos=position;fields=zone;lamplight=lantern;')
+  s.vertexShader='attribute vec2 cover;varying vec2 undergrowth;attribute vec3 zone;attribute float lantern;varying float lamplight;varying vec3 landPos,fields;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nundergrowth=cover;landPos=position;fields=zone;lamplight=lantern;')
   s.fragmentShader=reliefNormal+'varying float lamplight;\n'+s.fragmentShader
-  s.fragmentShader=caustics+longShadows+'uniform float autumn,landSeason;uniform vec3 player;uniform sampler2D grains;varying vec3 landPos,fields;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader=caustics+longShadows+'varying vec2 undergrowth;uniform float groundPaint,autumn,landSeason;uniform vec3 player;uniform sampler2D grains;varying vec3 landPos,fields;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 d=landPos.xz-player.xz;
    float contact=1.-smoothstep(0.,1.3+abs(player.y-landPos.y)*.3,length(d));
    float flecks=fract(52.982*fract(dot(floor(landPos.xz*17.),vec2(.06711,.00584))));
@@ -259,6 +273,9 @@ export function drawLand(scene,t,tex){
    float shallow=1.-smoothstep(.08,.84,abs(landPos.y+.21));
    diffuseColor.rgb*=1.+.081*tread-.24*verge*scallop;
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.317,.215,.126),stain*(.36+.19*soil.g));
+   float canopy=smoothstep(.14,.67,undergrowth.x+.24*(soil.r-.5))*(1.-road);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.68,.86),canopy*groundPaint);
+   diffuseColor.rgb*=1.-.43*undergrowth.y;
    float loose=aggregate.a*max(shallow,max(.22*tread+verge,fields.z*.62))*(1.-smoothstep(6.,22.,length(landPos-player)));
    loose*=smoothstep(.23,.61,grit.r+.19*soil.g)*(landSeason==2.?.47:.81);
    vec3 grainColour=mix(diffuseColor.rgb,vec3(.51,.409,.321),.45);
