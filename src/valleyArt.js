@@ -379,6 +379,8 @@ export function valleyArt(scene,g,hero,halo,party,grains){
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(zone==='dwelling'?.76:1);hero.root.position.copy(v.pos)
    hero.root.position.y=.04
+   if(g.seat&&(zone!=='dwelling'||g.seat.plot!==g.village.dwelling.plot()||g.speed>.1))g.seat=null
+   if(g.seat){hero.root.position.set(g.seat.x,.48,g.seat.z);g.heading=g.seat.turn*Math.PI/2}
    hero.root.rotation.set(0,g.heading,0);g.vy=0;hero.update(dt,g);wear()
    place.update(dt,camera);party.local(dt,camera,true);return
   }

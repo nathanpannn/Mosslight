@@ -8,7 +8,7 @@ import {models} from './detail.js'
 import {assembly} from './magic.js'
 import {livestock,graze} from './livestock.js'
 import {regions} from './regionList.js'
-import {beds,cabin} from './estate.js'
+import {growth,beds,cabin} from './estate.js'
 import {rng} from './land.js'
 
 export function trailGate(scene,p){
@@ -157,6 +157,21 @@ export function estateArt(g,grains){
  const lamp=new T.Mesh(new T.OctahedronGeometry(.42),new T.MeshBasicMaterial())
  lamp.position.set(-1.14,2.76,-9.86);world.add(lamp)
  const lots=[],homes=[]
+ const harvest=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial(),12*14)
+ harvest.frustumCulled=false;world.add(harvest)
+ const dummy=new T.Object3D(),colour=new T.Color()
+ function dot(x,y,z,size,tint){
+  dummy.position.set(x,y,z);dummy.scale.setScalar(size);dummy.updateMatrix()
+  harvest.setMatrixAt(harvest.count,dummy.matrix)
+  harvest.setColorAt(harvest.count++,colour.setHex(tint))
+ }
+ const trees=assembly(mat,'wood')
+ for(let j=0;j<4;j++){
+  const x=5+j*1.4
+  trees.cylinder(0x805539,x,1,-13,.13,2,.16)
+  trees.as('matte').ball(j%2?0x509368:0x90a349,x,2.4,-13,.92,1.4,.88)
+ }
+ const grove=trees.done();world.add(grove)
  world.userData.lots=lots;world.userData.homes=homes
  let last=''
  return {world,update(dt,camera){
@@ -182,8 +197,20 @@ export function estateArt(g,grains){
   const inPond=beds.some(({x,z},i)=>s.plots[i]===7&&Math.hypot((p.x-x)/1.9,(p.z-z)/1.66)<1)
   ripple(dt,p,g.speed>.12,inPond)
   const album=Object.values(g.album?.photos||{})
+  grove.visible=s.grove===true
+  harvest.count=0
   lots.forEach((lot,i)=>{
    const n=s.plots[i],badge=yields[i]
+   const x=lot.position.x,z=lot.position.z,stage=growth(s.next[i]-t.s.wildlife.time)
+   if(n===1||n===2&&s.colours?.[i]){
+    for(let k=0;k<12;k++){
+     const a=k*2.4,r=n===1?1.32:1.78
+     const tint=n===1?[0x87aa56,0xffd6cf,0x9fbf45,0xf78a45][stage]:[0,0xea739c,0x8c99e1,0xffce39][s.colours[i]]
+     dot(x+r*Math.cos(a),n===1?1.94+.24*(k%4):.52,z+r*Math.sin(a),n===1?.063+.036*stage:.157,tint)
+    }
+   }
+   if(n===2&&s.hive===i+1)for(const d of [-1,1])dot(x+d*Math.sin(g.time*2)*1.1,1.08+.31*Math.sin(g.time*3+d),z+d*Math.cos(g.time*1.6),.091,0xffb52e)
+   if(n===7&&t.skills.level('care')>=15)dot(x+Math.cos(g.time)*.76,.16,z+.77*Math.sin(g.time),.23,0xe87f3f)
    badge.visible=n>0&&n<=7&&s.next[i]<=t.s.wildlife.time
    if(badge.visible){
     badge.position.set(lot.position.x,1.38+.19*Math.sin(g.time*3+i),lot.position.z+2.52)
@@ -196,6 +223,7 @@ export function estateArt(g,grains){
    if(n===10)lot.getObjectByName('print').material=photo
    frames.bind(photo,url)
   })
+  if(harvest.count){harvest.instanceMatrix.needsUpdate=true;harvest.instanceColor.needsUpdate=true}
   frames.release()
   follow(g,camera)
  }}

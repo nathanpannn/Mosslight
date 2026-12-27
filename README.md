@@ -2,15 +2,15 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.8](release/0.8.8.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.9](release/0.8.9.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
 **To play offline in a browser**, download [Mosslight.html for desktop](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight.html) or [Mosslight-Mobile.html for touch](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight-Mobile.html). Open the file in a browser with WebGL 2. If your phone shows a document preview, use the play link above.
 
-## New in v0.8.8 · From meadow to mountain
+## New in v0.8.9 · A home worth returning to
 
-Look for the split fence in Sunbell Meadow, a rain barrel at Orchard House and new banners at the village gate. Try **Ultra** for closer surface detail or **Anime** for broader painted colours.
+Arrange a reading corner by the fire or put your Lantern Run trophies on display. Save a room pattern, choose a shopfront and garden edge, then head outside to grow new flower colours, tend a hive and name your animals.
 
 ## Your first walk
 

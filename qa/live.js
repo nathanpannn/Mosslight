@@ -63,6 +63,33 @@ async function route(){
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }
+ if(location.hash==='#homes'){
+  const t=g.village,v=g.valley
+  g.options.quality='balanced';resize(480,720);g.farm.wood=100
+  const act=id=>{const el=v.dialog.querySelector('[data-act="'+id+'"]:enabled');if(!el)throw Error('Missing '+id);el.click()}
+  t.enter();t.build(16,'home');v.open('town','plot:16')
+  for(const id of ['front:16:1','porch:16:2','border:16:1'])act('town/'+id)
+  v.close();hold(6);draw()
+  check('Keep path open',!t.blocked(0,3.5))
+  v.open('town','plot:16');act('town/workroom:16')
+  act('room/furnish:craft');act('room/furnish:adjust:right');act('room/furnish:commit:keep')
+  check('Quarter metre move',t.dwelling.room().layout[0].x===-4.44||t.dwelling.room().layout[0].x===-4.5)
+  act('room/furnish:template');act('room/furnish:undo')
+  check('Undo in place',t.dwelling.room().layout[0].x===undefined)
+  act('room/furnish:restore')
+  t.s.fair.run.badges=15;act('room/styleMenu');act('room/shelf');act('room/fire')
+  v.close();hold(6);draw()
+  check('Cottage accessories',t.dwelling.room().shelf&&t.dwelling.room().fire===false)
+  t.dwelling.leave();v.leave();t.estate.enter()
+  t.s.estate.plots.splice(0,5,1,2,3,4,7);t.s.estate.grove=true;t.s.estate.hive=2
+  for(const k of Object.keys(t.s.skills))t.s.skills[k]=190
+  hold(6);draw();v.open('field:skills')
+  check('Seven master emblems',v.dialog.innerText.split('Master emblem').length===8)
+  v.close();v.open('field:estate:lot:1')
+  check('Flower patch has pollen',v.dialog.innerText.includes('pollen'))
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#living'){
   const t=g.village,v=g.valley
   g.options.quality='performance';resize(360,740);stageAt(0,48)

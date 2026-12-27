@@ -41,6 +41,9 @@ export function validVillage(s){
   if(p===null)continue
   if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind)||
    !whole(p.rank,3)||!p.rank||!whole(p.paint,3)||!Number.isInteger(p.guest)||p.guest< -1||p.guest>=people.length)return false
+  if(p.front!==undefined&&(!whole(p.front,3)||p.kind!=='home'))return false
+  if(p.porch!==undefined&&(!whole(p.porch,3)||!whole(p.offset,6)||p.kind!=='home'))return false
+  if(p.border!==undefined&&!whole(p.border,3))return false
   if(p.room!==undefined&&(p.kind!=='home'||!validRoom(p.room)))return false
   if(p.trim!==undefined&&(p.kind!=='home'||!validTrim(p.trim)))return false
   if(p.guest>=0){
@@ -119,7 +122,13 @@ export function makeVillage(g){
  function change(i,act,value){
   const p=s.plots[i]
   if(!p||v.zone==='dwelling')return false
-  if(act==='finish'){
+  if(act==='front'&&p.kind==='home'&&whole(value,3)){
+   p.front=value
+  }else if(act==='porch'&&p.kind==='home'&&whole(value,3)){
+   p.porch=value;p.offset??=3
+  }else if(act==='offset'&&p.porch&&whole(value,6))p.offset=value
+  else if(act==='border'&&p.kind!=='bridge'&&whole(value,3))p.border=value
+  else if(act==='finish'){
    if(p.kind!=='home'||!validCode(value))return false
    p.paint=Number(value[0])-1;p.trim=value.slice(1)
   }else if(act==='paint')p.paint=(p.paint+1)%colors.length

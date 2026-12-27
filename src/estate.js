@@ -5,13 +5,16 @@ export const projects=['Empty','Orchard','Flower patch','Hen house','Sheep barn'
 const costs=[0,2,1,3,4,5,6,3,4,1,4]
 export const beds=Array.from({length:12},(_,i)=>({x:(i%4-1.5)*7,z:(Math.floor(i/4)-1)*7}))
 export const cabin={x:0,z:-12}
+const names=['Pip','Clover','Hazel','Maple','Bean','Juniper','Pudding','Basil']
+export const growth=seconds=>seconds<=0?3:seconds<=24?2:seconds<=50?1:0
 const fresh=()=>({rank:1,plots:beds.map(()=>0),next:beds.map(()=>0),harvest:0,photo:0,pantry:[0,0,0],frames:beds.map(()=>0)})
-const valid=s=>!!s&&whole(s.rank,3)&&s.rank>0&&listOf(s.plots,12,n=>whole(n,10))&&listOf(s.next,12,sane)&&whole(s.harvest)&&whole(s.photo,11)&&(!s.room||validRoom(s.room))&&
+const valid=s=>!!s&&(s.names===undefined||listOf(s.names,12,n=>whole(n,7)))&&(s.hive===undefined||whole(s.hive,12))&&(s.honey===undefined||whole(s.honey,12))&&(s.colours===undefined||listOf(s.colours,12,n=>whole(n,3)))&&whole(s.rank,3)&&s.rank>0&&listOf(s.plots,12,n=>whole(n,10))&&listOf(s.next,12,sane)&&whole(s.harvest)&&whole(s.photo,11)&&(!s.room||validRoom(s.room))&&
  (s.pantry===undefined||listOf(s.pantry,3,n=>whole(n,20))&&s.pantry.reduce((a,b)=>a+b,0)<=20)&&(s.learned===undefined||whole(s.learned,4095))&&(!s.loft||s.rank===3&&validRoom(s.loft.room))&&
  (s.frames===undefined||listOf(s.frames,12,n=>whole(n,11)))
 export const estate={key:'estate',fresh,valid,create(t,s){
  const {g,v}=t
  s.frames??=beds.map(()=>s.photo);s.pantry??=[0,0,0];s.learned??=0
+ s.names??=beds.map((_,i)=>i%8);s.colours??=beds.map(()=>0);s.hive??=0;s.honey??=0
  const stored=()=>s.pantry.reduce((a,b)=>a+b,0)
  let last=null
  const fed=beds.map(()=>-10)
@@ -82,6 +85,10 @@ export const estate={key:'estate',fresh,valid,create(t,s){
   if(!home()||!(k>=1&&k<=7)||s.next[i]>time())return false
   const cost=[null,null,null,{fruit:1},{fruit:1},null,{wood:1},null][k]
   const reward=[null,{fruit:3},{flower:3},{meal:2},{cloth:2},{herb:3},{coin:5},{fish:1}][k]
+  if(k===1&&t.skills.level('farming')>=5&&g.options.season===0)reward.fruit++
+  if(k===2&&s.colours[i])reward.flower++
+  if(k===7&&t.skills.level('fishing')>=15)reward.fish++
+  if(k===7&&t.skills.level('care')>=15)reward.star=1
   if(!v.roomFor(fromPantry?null:cost,reward))return false
   if(fromPantry){
    if(s.rank<2||k!==3&&k!==4||!stored())return false
@@ -90,6 +97,7 @@ export const estate={key:'estate',fresh,valid,create(t,s){
    s.pantry[slot]--
    v.pay(null,reward)
   }else if(!v.pay(cost,reward)){t.notice='You need '+(k===6?'one log.':'one fruit to feed your animals.');return false}
+  if(k===2&&s.hive===i+1)s.honey=Math.min(12,s.honey+1)
   if(last?.i===i)last=null
   if(k===3||k===4)fed[i]=g.time
   s.next[i]=time()+75;s.harvest=Math.min(999999,s.harvest+1)
@@ -124,10 +132,24 @@ export const estate={key:'estate',fresh,valid,create(t,s){
    if(op==='photo'&&k===10&&count){s.frames[i]=(s.frames[i]+1)%count;t.save()}
    const act=['','Pick fruit','Gather flowers','Feed hens · 1 fruit','Feed sheep · 1 fruit','Pick herbs','Sell carvings · 1 wood','Catch fish'][k]
    const animals=k===3||k===4,fruit=v.count('fruit')
+   if(op==='name'&&animals){s.names[i]=(s.names[i]+1)%names.length;t.save()}
+   if(op==='pollen'&&k===2&&t.skills.level('farming')>=10&&v.pay({flower:1})){
+    s.colours[i]=1+(s.colours[i]+i+g.options.season)%3;t.save()
+   }
+   if(op==='favourite'&&k===2&&t.skills.level('farming')>=15){s.favourite=s.colours[i];t.save()}
+   if(op==='reuse'&&k===2&&t.skills.level('farming')>=15&&whole(s.favourite,3)){s.colours[i]=s.favourite;t.save()}
+   if(op==='hive'&&k===2&&t.skills.level('care')>=10){s.hive=i+1;t.save()}
+   if(op==='bake'&&s.honey>0&&v.pay({fruit:1},{meal:2})){s.honey--;t.save()}
+   const habits=animals?names[s.names[i]]+' · '+(k===3?'Curious · follows the bucket':'Shy · likes quiet feeding')+'. ':''
+   const care=row(animals?btn('name:'+i,'Change name'):'',
+    k===2&&t.skills.level('farming')>=10?btn('pollen:'+i,'Swap pollen · 1 flower'):'',
+    k===2&&t.skills.level('farming')>=15?btn('favourite:'+i,'Remember hybrid')+btn('reuse:'+i,'Use saved colour',!whole(s.favourite,3)):'',
+    k===2&&t.skills.level('care')>=10?btn('hive:'+i,s.hive===i+1?'Bees at work':'Move hive here',s.hive===i+1):'',
+    s.honey?btn('bake:'+i,'Honey cakes · 1 fruit + honey ('+s.honey+')'):'')
    const stock=animals?'Bag · '+fruit+' fruit   /   Pantry · '+stored()+' fruit. ':''
    const withdraw=animals&&s.rank>=2&&!fruit&&stored()>0
-   return card('Lot '+(i+1)+' · '+projects[k],k?stock+yieldText[k]+(act?' every 75 seconds.':''):'Choose a project. Each price is in wood.',
-    row(act?primary((withdraw?'feed:':'use:')+i,wait>0?'Ready in '+wait+'s':withdraw?'Withdraw one and feed':act,wait>0||animals&&!fruit&&!withdraw):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',k?btn('postcard:'+i,'Take postcard'):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
+   return card('Lot '+(i+1)+' · '+projects[k],k?habits+stock+(k===1?['Bud','Blossom','Green fruit','Ripe'][growth(wait)]+' · '+(t.skills.level('farming')>=5?'Autumn bonus · ':''):'')+yieldText[k]+(act?' every 75 seconds.':''):'Choose a project. Each price is in wood.',
+    care+row(act?primary((withdraw?'feed:':'use:')+i,wait>0?'Ready in '+wait+'s':withdraw?'Withdraw one and feed':act,wait>0||animals&&!fruit&&!withdraw):'',k===10?(count?btn('photo:'+i,'Photo '+(s.frames[i]%count+1)+' / '+count+' · Next'):btn('camera:'+i,'Blank frame · Open camera in valley')):'',k?btn('postcard:'+i,'Take postcard'):'',last?.i===i?btn('undo:'+i,'Undo build'):'',btn('plan','Back to plan')))+
     card('Landscaping',k?'Preview the refund before replacing. Outdoor projects return half their timber, rounded down.':'Build directly on this empty lot.',
      '<div class="lot-options">'+projects.map((name,j)=>btn('set:'+i+':'+j,(j?name+' · '+costs[j]+' wood':'Clear')+'<small>'+yieldText[j]+'</small>',j===k||quote(i,j).net>g.farm.wood)).join('')+'</div>')
   }

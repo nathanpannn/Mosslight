@@ -101,7 +101,35 @@ function trimmings(a,trim,c){
 }
 export function project(p,material,level=0,painted=false){
  const a=assembly(material,'wood'),{box,ball,cylinder}=a,r=p.rank,c=colours[p.paint]
+ if(p.border){
+  for(let j=-4;j<=4;j++){
+   const x=j*.62
+   if(p.border===1)a.as('matte').ball(j%2?0x547638:0x718734,x,.36,-2.66,.45,.44,.44)
+   if(p.border===2)box(wood,x,.44,-2.66,.39,.84,.093)
+   if(p.border===3)a.as('stone').cylinder(0xc1a37b,x,.047,2.46+.33*Math.cos(j*.64),.413,.058,.413)
+  }
+  if(p.border===2)box(wood,0,.43,-2.73,5.42,.147,.12)
+ }
  if(p.kind==='home'){
+  if(p.front){
+   const colour=[0,0x579b8d,0xdb6746,0x4f74af][p.front]
+   for(let j=-4;j<=4;j++){
+    const x=j*.421
+    a.as('cloth').box(j%2?colour:cream,x,2.58,2.01,.426,.088,.94,.28)
+    a.as('cloth').box(j%2?colour:cream,x,2.34,2.45,.424,.26,.061)
+   }
+  }
+  if(p.porch){
+   const x=-2.48+p.offset*.25
+   if(p.porch===1){
+    a.as('stone').cylinder(0xb25636,x,.211,2.13,.261,.412,.193)
+    for(let k=0;k<5;k++)a.as('matte').ball(k%2?0xf9d277:0xe67979,x+.11*Math.sin(k),.59+.095*Math.cos(k),2.14+.123*Math.cos(k),.119,.126,.111)
+   }else{
+    cylinder(wood,x,.57,2.13,.052,1.16,.061)
+    if(p.porch===2)a.as('glass').ball(amber,x,1.23,2.13,.2,.31,.19)
+    else box(c,x,1.15,2.13,.7,.41,.09)
+   }
+  }
   box(wood,0,.24,0,4.44,.47,3.66)
   a.as('matte').box(cream,0,1.5,0,4.14,2.64,3.32)
   for(const side of [-1,1]){
@@ -443,7 +471,7 @@ export function villageWorld(g,halo,grains){
  const veilTree=blocked=>oak.traverse(o=>{if(o.isMesh)o.material=blocked?veil:solid})
  function refresh(){
   for(const [i,p]of s.plots.entries()){
-   const key=p?[p.kind,p.paint,p.rank,p.guest>=0,p.trim||'111'].join('/'):''
+   const key=p?[p.kind,p.paint,p.rank,p.guest>=0,p.trim||'111',p.front||0,p.porch||0,p.offset||0,p.border||0].join('/'):''
    if(key===(plots[i]?.name||''))continue
    if(plots[i])world.remove(plots[i])
    plots[i]=null

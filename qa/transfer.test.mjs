@@ -421,3 +421,56 @@ test('The calendar saves a chosen event and replays give seal credit without rew
  assert.equal(state.replay,undefined);assert.equal(state.seen,1)
  assert.equal(re.v.bag.coin,0);assert.equal(state.index,n)
 })
+
+import {placement,applyLayout,previewLayout,occupied} from '../src/cottageFurniture.js'
+test('Rotated furniture uses its true footprint and templates cannot mint stock',()=>{
+ const raw=storage(),g=boot(raw),t=g.village
+ g.farm.wood=60
+ assert.ok(t.enter()&&t.build(16,'home')&&t.dwelling.enter(16))
+ assert.ok(arrange(t,'craft',0,'bed')&&arrange(t,'craft',1,'lamp'))
+ const room=t.dwelling.room(),old=JSON.stringify(room.layout)
+ const a=structuredClone(room.layout)
+ Object.assign(a[0],{x:0,z:3.5})
+ assert.match(placement(a),/door/)
+ assert.equal(validHome({...room,layout:a}),false)
+ assert.ok(!applyLayout(t,a));assert.equal(JSON.stringify(room.layout),old)
+ Object.assign(a[0],{x:-3.5,z:-1.5,turn:1})
+ assert.equal(placement(a),'')
+ assert.ok(applyLayout(t,a))
+ assert.ok(occupied(room.layout,-4.65,-1.5))
+ const other=structuredClone(a);other[2]={kind:'lamp',turn:0}
+ assert.match(previewLayout(t,other).error,/Missing/)
+ assert.ok(!applyLayout(t,other))
+ const b=boot(raw).village
+ assert.ok(b.enter()&&b.dwelling.enter(16))
+ assert.ok(applyLayout(b,b.dwelling.room().undo))
+ assert.equal(JSON.stringify(b.dwelling.room().layout),old)
+ b.dwelling.leave()
+ assert.ok(b.change(16,'move',15)&&b.change(15,'clear'))
+ assert.equal(b.s.furniture.bed,1);assert.equal(b.s.furniture.lamp,1)
+})
+
+import {validRoom as validHome} from '../src/dwelling.js'
+import {unlocked,milestones} from '../src/skills.js'
+test('All seven skill paths unlock at the saved thresholds with one payment per crossing',()=>{
+ const raw=storage(),g=boot(raw),t=g.village
+ for(const k of Object.keys(milestones)){
+  const before=t.v.bag.coin
+  for(const level of [5,10,15,20]){
+   const at=(level-1)*10
+   assert.equal(unlocked(at-1,level),false);assert.ok(unlocked(at,level))
+  }
+  assert.ok(t.skills.earn(k,190));assert.ok(!t.skills.earn(k,20))
+  assert.equal(t.v.bag.coin-before,12)
+ }
+ const next=boot(raw)
+ assert.equal(next.valley.bag.coin,84);assert.equal(next.village.skills.total(),140)
+})
+test('Bonus yield, hive and time are unchanged when the bag is full',()=>{
+ const g=boot(storage()),t=g.village,e=t.s.estate
+ t.estate.enter();e.plots[1]=2;e.hive=2;e.colours[1]=1
+ t.v.bag.flower=999996
+ assert.ok(!t.estate.use(1));assert.equal(e.next[1],0);assert.equal(e.honey,0)
+ t.v.bag.flower--;assert.ok(t.estate.use(1));assert.equal(e.honey,1);assert.equal(t.v.bag.flower,999999)
+ assert.ok(!t.estate.use(1));assert.equal(e.honey,1)
+})

@@ -142,6 +142,16 @@ export function dwellingArt(g,grains,halo){
  const photo=new T.Mesh(new T.PlaneGeometry(1.54,.91),new T.MeshBasicMaterial())
  photo.position.z=.206;picture.add(photo);photo.visible=false
  let source
+ const rack=assembly()
+ rack.box(oak,0,0,0,2.24,.097,.59)
+ const shelf=rack.done();shelf.position.set(2.52,1.24,-4.63);world.add(shelf)
+ const medals=[0xffc665,0xf77f53,0xa1dfad,0x8fcbff,0xffe385].map((color,i)=>{
+  const a=assembly()
+  a.cylinder(brass,0,.109,0,.174,.099,.174)
+  a.ball(color,0,.34,0,.168,.215,.168)
+  a.cylinder(walnut,0,.547,0,.098,.057,.098)
+  const lamp=a.done();lamp.position.x=(i-2)*.41;shelf.add(lamp);return lamp
+ })
  const furnishings=furnishingArt(world,g,mat,halo)
  let current='',mesh
  function update(dt,camera){
@@ -169,10 +179,14 @@ export function dwellingArt(g,grains,halo){
   fill.intensity=1.39-.38*dusk
   fill.color.setHex(0xfff5dc).lerp(moon,dusk)
   sun.color.setHex(0xffe8c3).lerp(moon,dusk*dusk)
+  const lit=h.room().fire!==false,records=g.village.s.fair.run
+  shelf.visible=!!h.room().shelf&&!!(records.lantern||records.badges)
+  medals.forEach((m,i)=>m.visible=i===0?records.lantern:!!(records.badges&1<<(i-1)))
+  glow.visible=fire.visible=lit
   fire.intensity=12+.8*sin(13*time)+.73*sin(7*time)
   for(const [i,m] of tongues.entries()){
    const y=.23+.35*sin(i*.39)+.139*sin(time*8+i*5)
-   m.position.y=.44+y;m.scale.set(.194,y,.117);m.rotation.z=.175*cos(i+time*6)
+   m.visible=lit;m.position.y=.44+y;m.scale.set(.194,y,.117);m.rotation.z=.175*cos(i+time*6)
   }
   const zoom=Math.max(1,1.01/camera.aspect)*Math.tan(27*PI/180)/Math.tan(camera.fov*PI/360)
   const x=p.x*.53,z=p.z*.5

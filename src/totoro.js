@@ -523,6 +523,7 @@ export function makeTotoro(){
    foot.rotation.x=.21*step*up*pace-.34*jump+.065*s*sat(vy/12)*jump+.31*water
    foot.rotation.y=s*.17
    foot.position.z+=.47*relax
+   if(state.seat){foot.position.z+=.38;foot.position.y+=.16;foot.rotation.x-=.77}
    foot.position.y+=.27*relax
    if(grounded&&!swim&&state.p&&state.terrain?.floor&&!state.inside&&!state.valley?.zone&&step>.02){
     const x=.369*s,z=foot.position.z,ax=state.p.x+x*cos(yaw)+z*sin(yaw),az=state.p.z-x*sin(yaw)+z*cos(yaw)

@@ -261,3 +261,11 @@ Use the same browser profile and address to keep local progress. Before replacin
 - **Different finishes.** Ultra adds variation to wet timber, stone and cloth. Anime uses broader colour on paths, plants and buildings. Performance retains the landmarks with fewer small details.
 - **Movement and weather.** Watch the feet adjust on slopes and the ears settle after a turn. Look for mist around the bridges at dusk and after rain.
 - **Lantern Run.** Seasonal colours and decorations sit along the verges. Courses, hazard timing, ghosts and scores are unchanged.
+
+## 0.8.9 · A home worth returning to
+
+- Use **Furnish** in a home to preview a move on the floor plan. Switch to fine steps for small adjustments. The editor keeps the doorway, fire and furniture within reach.
+- Undo the last layout or reuse a saved pattern in another home. You’ll see which pieces you still need. Furniture goes back into storage when you dismantle a house.
+- Sit down, revisit a story at the bookcase, light the hearth or show off Lantern Run badges. Choose a workshop, café or stall frontage and a porch detail from the village plot.
+- Follow seven trades through new milestones at levels 5, 10 and 15. At the homestead, try flower crosses, make honey cakes, watch the pond and pick names for the animals.
+- Existing homes keep their positions and furnishings. Your valley and Lantern Run records travel with the same save.

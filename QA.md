@@ -357,3 +357,5 @@ uses an in-memory gallery to protect player photographs.
 ## Living Valley routes
 
 Use `#living` on the QA page to exercise the post-shower invitation, reservation, minigame return, photo and cottage. Use `#overlooks` to capture the four landmark cameras at each preset. These render checks include portrait and landscape work. They do not establish frame times on a phone. Repeat the same routes on hardware for sustained timing, thermal and touch checks.
+
+Use `#homes` to build a furnished village home, change the frontage and garden edge, move furniture by a quarter metre, undo and reapply a pattern, light a fire and inspect the trophy shelf. Check the inventory again after moving and dismantling a home.

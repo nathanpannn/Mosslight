@@ -36,7 +36,7 @@ export function villageMenu(g,{render,heading,close,action}){
   show(from<0?'Your village':'Choose a new plot', (from<0?t.guide.banner(ctx):'')+'<p>'+(from>=0?'Select an empty plot of the same type.':!t.list().length?
    'Start with a cottage. Pick a green + to build, or a blue square for a bridge.':
    'Pick a plot to build, improve or move it. The central lane and stone ford stay open.')+'</p>'+map(from)+
-   (from<0&&t.homes().length?card('Village day '+(t.neighbours.day()+1),t.neighbours.today(),row(btn('friends','See requests'))):'')+
+   (from<0&&t.homes().length?card('Request round '+(t.neighbours.day()+1),t.neighbours.today(),row(btn('friends','See requests'))):'')+
    '<p>Need timber? Chop trees in the valley and collect the logs. Wood is shared with your farm.</p>')
  }
  function plot(i){
@@ -48,10 +48,15 @@ export function villageMenu(g,{render,heading,close,action}){
    return
   }
   const n=3*p.rank,level=p.rank===3?'Fully upgraded':n+' wood to upgrade'
-  let html=card(plans[p.kind][0]+' · '+l.label,'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
+  let html=(p.kind==='bridge'?'':card('Plot edge','The main path stays clear.',row(...['Open','Hedge','Fence','Curved path'].map((name,j)=>btn('border:'+i+':'+j,name,(p.border||0)===j)))))+card(plans[p.kind][0]+' · '+l.label,'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
    row(primary('upgrade:'+i,'Upgrade',p.rank===3||wood<n),p.kind==='home'?primary('decorate:'+i,'Decorate'):'',btn('paint:'+i,'Recolour'),btn('go:'+i,'Visit'),btn('relocate:'+i,'Move'),btn('remove:'+i,'Dismantle',p.guest>=0)))
   if(p.kind==='home'){
    html=card('Walk inside','Walk straight through the front door or enter here. Use Room inside for finishes and furniture.',row(primary('enterHome:'+i,'Enter cottage')))+html
+   html+=card('Cottage frontage','Keep the doorway open. Services use the same kitchen, market and furniture stock.',
+    row(...['Residential','Workshop','Café','Stall'].map((name,j)=>btn('front:'+i+':'+j,name,(p.front||0)===j)),
+     p.front===1?primary('workroom:'+i,'Open workshop'):p.front===2?primary('kitchen','Cook at café'):p.front===3?primary('market','Trade here'):'')+
+    row(...['Clear porch','Flower pot','Lamp','Sign'].map((name,j)=>btn('porch:'+i+':'+j,name,(p.porch||0)===j)),
+     p.porch?btn('offset:'+i+':'+(p.offset-1),'← 25 cm',!p.offset)+btn('offset:'+i+':'+(p.offset+1),'25 cm →',p.offset===6):''))
    if(p.guest>=0)html+=card(people[p.guest].name+' lives here','You can invite them back any time.',row(btn('release:'+i,'Move out')))
    else html+=card('Invite a resident','Finish a friend’s story to invite them. Each friend needs their own cottage.',
     row(...people.map(q=>btn('invite:'+i+':'+q.i,q.name,!v.done(q.i)||t.homes().some(p=>p.guest===q.i)))))
@@ -76,6 +81,8 @@ export function villageMenu(g,{render,heading,close,action}){
    return
   }
   if(['decorate','pick','apply'].includes(op))return decorate(op,i,b,c)
+  if(['front','porch','offset','border'].includes(op)){t.change(i,op,+b);return plot(i)}
+  if(op==='workroom'&&s.plots[i]?.front===1&&t.dwelling.enter(i)){v.open('room','furnish');return}
   if(op==='enterHome'){
    if(t.dwelling.enter(i))close()
    return

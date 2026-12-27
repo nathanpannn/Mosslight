@@ -25,7 +25,7 @@ export const agriculture={
   t.layers.push(farmScene)
   const season=()=>g.options.season,has=i=>!!(f.crafted&(1<<i))
   const bond=i=>t.neighbours.bond(i)
-  const broad=()=>has(0)||bond(2)||t.skills?.master('fishing')
+  const broad=()=>!!s.estate?.bait||has(0)||bond(2)||t.skills?.master('fishing')
   const logs=()=>bond(1)?2:1
   const sale=()=>bond(3)?3:2
   const active=name=>f.buffs[buffs.indexOf(name)]>0
@@ -55,7 +55,7 @@ export const agriculture={
   function orders({card,btn,row}){
    const done=f.deliveryDay>=delivery()
    const title=['Market picnic','Lantern supper','The gardener’s cart'][stall()]
-   if(done)return card(title+' · Delivered',f.orders+' deliveries · New order next village day.')
+   if(done)return card(title+' · Delivered',f.orders+' deliveries · New order next round.')
    const choices=[crops,fish,['Raspberry','Blueberry','Goldenberry']].flatMap((list,k)=>list.map((name,i)=>{
     const n=[f.harvest,f.caught,g.farm.fruit][k][i],amount=[2,1,2][k]
     const value=k===0?sale()*2:k===1?[2,3,4,8][i]:3
@@ -91,6 +91,8 @@ export const agriculture={
    const phase=(elapsed%2400)/2400
    if(elapsed<0||Math.abs(phase-.5)>(broad()?.24:.15))return false
    const index=(f.casts+season())%9===8?3:Math.floor((f.casts*5+season())%9/3)
+   if(f.caught[index]>=999999)return false
+   if(s.estate)s.estate.bait=false
    f.caught[index]++;f.casts++;t.skills?.earn('fishing',8)
    if(t.skills?.master('fishing'))f.caught[2]=Math.min(999999,f.caught[2]+1)
    t.notice='Caught a '+fish[index]+'! Trade at the market or fillet it for supper.'
@@ -126,7 +128,7 @@ export const agriculture={
    }else if(op==='fish'){
     if(a==='reel'&&!reel(performance.now()))t.notice='It slipped away! Try again when the float reaches the gold.'
     const line=a==='cast'
-    show('The village brook','<p>Reel in while the float is on the gold stripe. You can wait for the next pass.</p>'+
+    show('The village brook',(t.skills.level('fishing')>=5&&(f.casts+season())%9===8?'<p>Golden ripples · Rare fish!</p>':'')+'<p>Reel in while the float is on the gold stripe. You can wait for the next pass.</p>'+
      (line?'<div class="v-cast '+(broad()?'wide':'')+'"><b></b></div>'+row(primary('fish:reel','Reel in')):row(primary('fish:cast','Cast line'),btn('market','Trade catch'),btn('kitchen','Cook')))+
      '<p>'+fish.map((name,j)=>name+' × '+f.caught[j]).join(' · ')+'</p>','farm')
     cast=line?performance.now():0
@@ -134,7 +136,7 @@ export const agriculture={
    }else if(op==='kitchen'){
     if(a==='cook'&&cook(i))t.notice=dishes[i]+' served. '+effects[i]+' for '+f.buffs[i]+' seconds.'
     const ready=[v.count('fruit'),v.count('fish'),f.harvest.reduce((a,b)=>a+b)]
-    show('Cottage kitchen',row(btn('farm','Garden'),btn('fish','Fishing'))+dishes.map((name,j)=>card(name,
+    show('Cottage kitchen',(t.skills.level('cooking')>=5?'<p>One serving · '+(has(2)?180:90)+' seconds per boost.</p>':'')+row(btn('farm','Garden'),btn('fish','Fishing'))+dishes.map((name,j)=>card(name,
      effects[j]+' · Needs 1 '+['valley fruit','filleted fish','garden crop'][j]+' ('+ready[j]+' stored)'+(f.buffs[j]?' · Active '+Math.ceil(f.buffs[j])+'s':''),
      row(btn('kitchen:cook:'+j,'Cook & eat',!ready[j]||f.buffs[j]>0)))).join(''),'farm')
    }else{

@@ -133,6 +133,7 @@
 #valley .lot-short{display:none}
 @media(max-width:470px){#valley .lot-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#valley .lot-short{display:inline}}
 
+#valley .c-shop .row button{min-height:40px}
 #valley .desk-top{display:grid;grid-template-columns:1fr 1.1fr;gap:12px;margin:0 0 14px}
 #valley .desk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #valley .desk-grid button{padding:7px;min-width:0;overflow-wrap:anywhere}

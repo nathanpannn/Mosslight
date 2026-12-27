@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {models} from './detail.js'
 import {assembly} from './magic.js'
 import {rod,bud} from './villageArt.js'
-import {spots,furniture} from './cottageFurniture.js'
+import {centre,furniture} from './cottageFurniture.js'
 const {PI,cos,sin}=Math
 const dark=0x532f25,wood=0x99542d,rim=0xc98247,gold=0xe8ac4e,ivory=0xffe5b1,ink=0x30252a
 const blue=0x408484,rose=0xb54539,moss=0x658449
@@ -182,7 +182,7 @@ export function furnishingArt(world,g,mat,halo){
   for(const [i,piece] of layout.entries())if(piece){
    const {kind,turn}=piece
    if(!library.has(kind))library.set(kind,models(1.5,(level,paint)=>model(kind,mat,level,paint),true))
-   const o=library.get(kind).clone(),[x,z]=spots[i]
+   const o=library.get(kind).clone(),[x,z]=centre(piece,i)
    o.position.set(x,(i===3||i===4)&&h.room().style[2]!==3?.097:.006,z);o.rotation.y=turn*PI/2
    if(kind==='lamp'){
     const spill=new T.Mesh(pool,warm)

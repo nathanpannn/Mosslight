@@ -1,5 +1,6 @@
+import {people} from './stories.js'
 import {sleepUntil,dateLabel} from './clock.js'
-import {furniture,spots,occupied,validLayout} from './cottageFurniture.js'
+import {furniture,centre,spots,occupied,placement,validLayout} from './cottageFurniture.js'
 import {workshop} from './workshop.js'
 import {lots} from './lots.js'
 
@@ -8,7 +9,8 @@ export const surfaces=[
  ['Floor',['Oak','Walnut','Birch','Chestnut'],[0xb87843,0x794734,0xe4b875,0x9e533b]],
  ['Rug',['Fern','Poppy','Lagoon','No rug'],[0x4f804f,0xb04435,0x287181,0]]
 ]
-export const validRoom=r=>!!r&&Array.isArray(r.style)&&(r.layout===undefined||validLayout(r.layout))&&r.style.length===3&&r.style.every(n=>Number.isInteger(n)&&n>=0&&n<4)
+const safeLayout=a=>validLayout(a)&&(!a.some(o=>o?.x!==undefined)||!placement(a))
+export const validRoom=r=>!!r&&Array.isArray(r.style)&&(r.fire===undefined||typeof r.fire==='boolean')&&(r.shelf===undefined||typeof r.shelf==='boolean')&&(r.layout===undefined||safeLayout(r.layout))&&(r.undo===undefined||safeLayout(r.undo))&&r.style.length===3&&r.style.every(n=>Number.isInteger(n)&&n>=0&&n<4)
 export const roomOf=p=>p?.room||{style:[0,0,0]}
 
 export function makeDwelling(t){
@@ -50,7 +52,7 @@ export function makeDwelling(t){
   const layout=plot()?.room?.layout
   let closest=2.32,target
   if(layout)for(const [i,o] of layout.entries())if(o){
-   const d=Math.hypot(v.pos.x-spots[i][0],v.pos.z-spots[i][1])
+   const [x,z]=centre(o,i),d=Math.hypot(v.pos.x-x,v.pos.z-z)
    if(d<closest){closest=d;target={key:'furnish:'+i,name:'Arrange '+furniture[o.kind].name.toLowerCase()}}
   }
   if(target)return target
@@ -76,6 +78,22 @@ export function roomMenu(g,{render,heading,action,close}){
  function show(id=''){
   if(t.v.zone!=='dwelling')return
   const [op,a,b]=id.split(':')
+  if(op==='fire'||op==='shelf'){
+   const room=h.room()
+   room[op]=!(room[op]??(op==='fire'))
+   h.plot().room=room;t.save()
+  }
+  if(op==='sit'){
+   const o=h.room().layout?.[+a]
+   if(o&&['sofa','chair'].includes(o.kind)){
+    const [x,z]=centre(o,+a);close()
+    g.seat={x,z,turn:o.turn,plot:h.plot()};g.message('Seated · Walk to stand');return
+   }
+  }
+  if(op==='read'){
+   render(heading('Bookcase','A cottage library')+'<section>'+people.map(p=>g.valley.done(p.i)?'<article><h3>'+p.title+'</h3><p>'+p.blurb+'</p><p>'+t.walks.memory(p.i)+'</p></article>':'').join('')+btn('styleMenu','Return to room')+'</section>')
+   return
+  }
   if(op==='sleep'){sleepUntil(g,+a);close();g.message(dateLabel(g));return}
   if(op==='out'){close();h.leave();return}
   if(op==='walk'){close();return}
@@ -89,7 +107,7 @@ export function roomMenu(g,{render,heading,action,close}){
    btn('style:'+k+':'+n,'<i style="background:'+(colors[n]?'#'+colors[n].toString(16).padStart(6,'0'):'transparent')+'"></i>'+label,r.style[k]===n?'selected':'')).join('')+'</div></fieldset>').join('')
   render(heading(h.name(),'Room style')+'<section class="v-style c-room">'+
    (h.plot()?.guest>=0&&t.walks?.memory(h.plot().guest)?'<p>'+t.walks.memory(h.plot().guest)+'</p>':'')+'<div class="row">'+btn('furnish','Furniture','main')+btn('walk','View room')+(h.stairs()?btn('floor',h.upper?'Downstairs':'Up to loft'):'')+'</div><p>Free finishes save as you go. Open Furniture to craft or buy.</p>'+rows+
-   '<p>Rest in the cottage · '+dateLabel(g)+'</p><div class="row">'+[8,18].map(h=>btn('sleep:'+h,(h===8?'Morning':'Evening')+(g.clock.time>=h?' · next day':' · today'))).join('')+'</div><footer>'+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
+   '<p>Rest in the cottage · '+dateLabel(g)+'</p><div class="row">'+[8,18].map(h=>btn('sleep:'+h,(h===8?'Morning':'Evening')+(g.clock.time>=h?' · next day':' · today'))).join('')+'</div><div class="row">'+btn('fire',r.fire===false?'Light fire':'Put out fire')+((t.s.fair.run.badges||t.s.fair.run.lantern)?btn('shelf',r.shelf?'Store trophies':'Display Lantern Run trophies'):'')+'</div><footer>'+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
   const el=t.v.dialog.querySelector('.c-room')
   el.scrollTop=scroll
   for(const item of el.querySelectorAll('fieldset button'))item.setAttribute('aria-pressed',String(item.classList.contains('selected')))

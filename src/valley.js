@@ -158,7 +158,7 @@ export function makeValley(g,store){
   gifts[i]++;save();return true
  }
  function reset(){
-  g.greeting=null;g.rest=g.free=g.swim=g.glide=g.slam=false;g.grounded=true;g.v.set(0,0,0)
+  g.seat=null;g.greeting=null;g.rest=g.free=g.swim=g.glide=g.slam=false;g.grounded=true;g.v.set(0,0,0)
   g.keys.clear();g.arm=null;g.aim=g.launch=g.speed=g.swing=g.buffer=g.shake=g.groupPhoto=0;g.pitch=.20;g.heading=Math.PI
   g.warpCount++;g.activeLift=-1;g.neighbor=-1;g.farm.pin=null
  }
