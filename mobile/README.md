@@ -26,13 +26,13 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Lantern Run | Tap **Stories** or the settings gear, then **Minigames**. Swipe up to jump, left or right to change lanes and down to slide. Down during a jump makes you land early. You can also tap the four arrows. Pause to reduce camera motion or end the run. |
 | Take pictures | Outdoors, tap the camera beside Items and select an assignment. Swipe to aim. Tap 1× to zoom, then Snap and Keep photo. Tap Download before keeping a shot for a full-sized copy. |
 
-In **Infinite**, stripes mark where a cart stops. A long arrow shows which way a crate crosses the road. Jump low crates and rolling logs, slide under hanging crates and dodge tall stacks. Swipe twice on the ground for a two-lane move. Check **Next** before choosing a route. You can still steer while your runner recovers from a hit.
+In **Infinite**, stripes mark where a cart stops. A long arrow shows which way a crate crosses the road. Jump low crates and rolling logs, slide under hanging crates and dodge tall stacks. Swipe twice on the ground for a two-lane move. Use **Next** to plan your route during the first minute. At 1:00 the prompts and floating arrows disappear. Road markings, obstacle symbols and the four touch controls stay visible. You can still steer while your runner recovers from a hit.
 
 Jump across both striped edges of a gap. Wait until you clear the far edge before swiping down. For a paired turn, enter the indicated lane, swipe up to jump or down to slide, then swipe sideways towards the exit arrow. You can use the large buttons for both moves.
 
 Move twice on foot through the three slalom gates. Watch for split logs arriving at different times. For rapid sequences, land before the next jump or slide.
 
-Either marked trail keeps your chain going. Collect 20 consecutive lanterns for 2× points, 40 for 3×, 60 for 4×, 100 for 5×, 200 for 6×, 350 for 7× and 500 for 8×. Diamonds are optional. Missed lanterns stay visible as you pass them. A star adds 10 per lantern, a magnet pulls nearby lanterns and a leaf protects one heart. If a previous Infinite best is higher, it appears below your current one.
+Either marked trail keeps your chain going. Collect 20 consecutive lanterns for 2× points, 40 for 3×, 60 for 4×, 100 for 5×, 200 for 6×, 350 for 7× and 500 for 8×. Diamonds are optional. Missed lanterns stay visible as you pass them. A star adds 10 per lantern, a magnet draws lanterns from all three lanes for 5 seconds and a leaf protects one heart. If a previous Infinite best is higher, it appears below your current one.
 
 Use **Daily** for a shared UTC course with its own best, or **Race best** to chase your Infinite ghost. Pause to hide it. In **Drills**, choose a sequence and speed. Use **Practice last section** after a hit to try the approach again. Neither practice option changes your saved best.
 

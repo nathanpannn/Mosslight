@@ -340,18 +340,26 @@ test('Gold only doubles the base, effects expire in simulation time and never st
  assert.equal(s.score,Math.floor(s.metres)+20)
  assert.equal(newRun('infinite').effect,'')
 })
-test('The magnet respects distance, blocked lanes, power-ups and single collection',()=>{
+test('The magnet reaches all lanes across barriers without pulling boosts or counting twice',()=>{
  const s=newRun('infinite')
  assert.ok(gift(s,'magnet'))
  assert.equal(gift(s,'guard',1),false)
- assert.equal(gift(s,'',1,0,true),false)
+ assert.ok(gift(s,'',1,0,true))
  assert.ok(gift(s,'',1))
  s.tick(4*step)
- assert.equal(s.lanterns,1)
- s.p=runner(-1)
- assert.equal(gift(s,'',1),false)
- assert.equal(s.stats.extra,10)
+ assert.equal(s.lanterns,2)
+ for(const side of [-1,1]){
+  s.p=runner(side)
+  assert.ok(gift(s,'',-side))
+  assert.equal(s.pickupX,s.p.x)
+  assert.ok(gift(s,'',0))
+  assert.ok(gift(s,'',side))
+ }
+ assert.equal(s.lanterns,8)
+ assert.equal(s.lanternPoints,80)
+ assert.equal(s.stats.extra,60)
  s.tick(5);assert.equal(s.effect,'')
+ assert.equal(gift(s,'',-1),false)
 })
 test('Guard blocks one heart loss, preserves the chain and clears any committed follow-up',()=>{
  const s=newRun('infinite')

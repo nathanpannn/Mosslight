@@ -1,5 +1,11 @@
 # Mosslight review
 
+## Lantern Run checks for v0.8.5
+
+- Run `npm test` for the scoring, save and release checks. In the magnet tests, check a full-width pull from either side, a jump, a fork, an expired boost and reduced motion. The two visible copies at a fork must resolve to one pickup. Diamonds and other boosts still require direct contact.
+- Build with `npm run build` and `node build.mjs --qa`. Start `node qa/server.mjs` and open the [cap replay](http://127.0.0.1:47027/#rush). Seed 2 checks the last tick before 60 seconds and the exact cutoff. Check the opening turn, pause, resume, retry, active boost timer and touch controls. Confirm that the floating signs disappear while obstacle and road markings remain.
+- On the [minigame test page](http://127.0.0.1:47027/#lantern), verify hits, drops, saves and returning to the valley. The v0.8.4 score key and course revision remain in use.
+
 ## Lantern Run checks for v0.8.4
 
 Run `npm test`, then `npm run build`, `node build.mjs --qa` and `node mobile/build.mjs --checks`. The following measurements apply to the v0.8.4 course and the local Windows laptop.

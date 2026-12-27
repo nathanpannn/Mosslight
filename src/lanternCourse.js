@@ -351,7 +351,7 @@ function trail(row){
   q.other=row.alternate
   q.time=offsets[j]
   q.offset=distanceAt(row.due+q.time,row.cap)-distanceAt(row.due,row.cap)
-  q.pickedLane=undefined;q.taken=false;q.power='';q.state='pending';q.id=row.index*4+j
+  q.pickedLane=undefined;q.magnetized=false;q.taken=false;q.power='';q.state='pending';q.id=row.index*4+j
  }
  if(row.offer){row.pickups[3].power=row.offer;row.pickups[3].other=undefined}
 }

@@ -4,6 +4,43 @@ import {pilot} from './lanternPilot.js'
 export async function rushReview(app,report,check,send,frame){
  const {g,stage,renderer,resize}=app,game=g.lantern
  const click=id=>document.querySelector('[data-lr="'+id+'"]').click()
+ const cue=()=>document.querySelector('.lr-cue').textContent
+ const preview=()=>document.querySelector('.lr-preview').textContent
+ // Capture the same scene that was drawn, without adding test hooks to the game.
+ function visibleSigns(dt){
+  const render=renderer.render
+  let signs
+  renderer.render=function(scene,camera){
+   signs=scene.children.filter(o=>o.isSprite&&o.visible).length
+   return render.call(this,scene,camera)
+  }
+  try{game.frame(dt)}finally{renderer.render=render}
+  return signs
+ }
+ function checkMinute(tag){
+  game.start('infinite',2);game.frame(3)
+  const s=game.run,d=pilot(120)
+  let first=false
+  while(s.ticks<7199&&!s.finished){
+   d.play(s);s.tick(1/120)
+   const turn=s.rows.find(q=>q.exit&&q.due>s.time)
+   if(!first&&turn&&turn.due-s.time<=1.64){
+    first=true
+    check(tag+' first turn preview',visibleSigns(0)>0&&preview().includes(turn.exit>0?'right':'left')&&preview().includes(turn.pit?'Jump':'Slide'))
+   }
+  }
+  check(tag+' last tick of hints',first&&s.ticks===7199&&visibleSigns(0)>0&&!!cue()&&!!preview())
+  game.pause();game.frame(2);click('resume');game.frame(3)
+  check(tag+' countdown excluded',s.ticks===7199&&!!cue())
+  check(tag+' one minute cutoff',visibleSigns(1/120)===0&&s.time===60&&!cue()&&!preview())
+  game.pause();click('resume')
+  check(tag+' no hints on resume',visibleSigns(3)===0&&!cue()&&!preview())
+  s.effect='gold';s.effectStart=s.time;s.expires=s.time+5
+  game.frame(0)
+  check(tag+' status and controls remain',document.querySelector('.lr-effect').textContent.includes('5 s')&&document.querySelectorAll('#lantern nav button').length===4)
+  game.pause();click('finish');click('retry');game.frame(3)
+  check(tag+' retry restores hints',game.run.time===0&&!!cue())
+ }
  const canvas=()=>new Promise(r=>stage.toBlob(r,'image/jpeg',.94))
  let baseline
  report.samples=[]
@@ -13,6 +50,7 @@ export async function rushReview(app,report,check,send,frame){
   for(const w of [390,1280])for(const reduced of [false,true]){
    const tag=[quality,w,reduced?'reduced':'normal'].join('-')
    resize(w,w===390?844:720)
+   if(!reduced)checkMinute(tag)
    game.start('infinite',2,{startAt:480})
    const s=game.run
    game.pause()
@@ -34,10 +72,7 @@ export async function rushReview(app,report,check,send,frame){
     const upcoming=s.rows.find(q=>q.exit&&q.due>s.time)
     if(upcoming&&upcoming.due-s.time>=1.60&&upcoming.due-s.time<1.61667&&upcoming.part===1){
      previews++
-     game.frame(0)
-     const turn=s.rows.find(q=>q.exit&&q.due>s.time)
-     const hint=document.querySelector('.lr-preview').textContent
-     check(tag+' exit preview '+n,turn&&turn.due-s.time>=1.6&&hint.includes(turn.exit>0?'right':'left')&&hint.includes(turn.pit?'Jump':'Slide'))
+     check(tag+' unassisted turn '+n,visibleSigns(0)===0&&!cue()&&!preview())
     }
     // Time a linked passage at the cap in the live renderer.
     if(n>=1700&&n<1771){

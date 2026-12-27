@@ -115,7 +115,7 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 
 Use **← / →** or **A / D** to move one lane. Jump a log with **↑** or **Space** and slide under a teal arch with **↓** or **S**. Change lanes once during either move. On touchscreens, swipe twice or use the large buttons. During a jump, the Slide button becomes **Drop**. Swipe down or press **↓** or **S** to land early. Press again after landing to slide. **Escape** pauses the run. Choose reduced camera motion in the mode menu or on pause.
 
-**Infinite** starts at 7 m/s and reaches 17 m/s after five and a half minutes. The first obstacle arrives 1.9 seconds after the countdown. The road gets busier even when your speed levels off. Watch the smaller **Next** hint to plan your landing. When the main cue says **twice**, make both lane changes on the ground.
+**Infinite** starts at 7 m/s and reaches 17 m/s after five and a half minutes. The first obstacle arrives 1.9 seconds after the countdown. The road gets busier even when your speed levels off. For the first minute, use **Next** to plan your landing. When the main cue says **twice**, make both lane changes on the ground. At 1:00 the prompts and floating arrows disappear. Follow the lanterns and the markings on obstacles and the road.
 
 * A striped patch shows where a cart stops. A long arrow across the road marks a crate that keeps moving. The sign hangs over the lane where the crate will cross your path. Jump a low crate, slide under a hanging one or dodge a tall stack.
 * A rolling log can cover one, two or all three lanes. Jump once to clear the whole trunk. You can steer in the air to line up the next move.
@@ -129,7 +129,7 @@ At a bonus fork, jump the outside log for the item just beyond it. To skip the i
 | Item | Effect |
 | --- | --- |
 | Golden lantern ★ | Adds 10 points to each collected lantern for 5 seconds, at any multiplier. |
-| Firefly magnet | For 5 seconds pull in nearby lanterns up to one lane away. Barriers block the pull. |
+| Firefly magnet | For 5 seconds, lanterns fly to you from all three lanes. Both copies at a fork count as one beat. You still need to steer to diamonds and dodge obstacles. |
 | Leaf guard | Protect one heart for up to 8 seconds. A hit breaks the leaf. |
 
 Each whole metre gives one point. A lantern starts at 10 points. Collect 20, 40, 60, 100, 200, 350 or 500 in a row to earn **2× through 8×** lantern points, starting with that pickup. Take either marked trail at a fork. Both sides count as the same beat. Optional diamonds are worth 25 points each, up to 75 at one fork. A lantern you pass stays visible until it leaves the view. A missed lantern resets the chain. You keep your points. Skipping a boost or taking a hit has no direct effect on the chain.

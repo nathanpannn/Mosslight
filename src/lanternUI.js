@@ -20,6 +20,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
  dialog.id='lantern';dialog.setAttribute('aria-label','Lantern Run')
  document.body.append(dialog)
  const $=s=>dialog.querySelector(s)
+ let hintUntil=60
  let fromFestival=false,warned=-1,repeat,ghost,hidden=false,tempo=1,preBadges=0
  const dailyBest=day=>records.daily?.day===day?records.daily.best:0
  const heading=()=>run.day?'Daily':run.unranked?'Drill':ghost?'Ghost race':title(run.mode)
@@ -100,6 +101,9 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
  }
  function launch(next,options={}){
   reward=false;run=next;checkpoint=run.time+5;warned=-1
+  // Drills and section replays start partway through the course. Count
+  // their own play time. Pause and resume never restart this window.
+  hintUntil=(run.unranked?run.time:0)+60
   run.badges=preBadges=records.badges||0
   ghost=options.race?replayGhost(options.race):null
   hidden=false;tempo=options.tempo||1
@@ -133,7 +137,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   if((phase!=='play'&&phase!=='ready')||run.finished)return
   save(true);sound.run?.('pause',g)
   show('<section><small>'+heading()+' · '+pretty(run.score)+' points</small><h1>Paused</h1>'+bestLabel(run.mode,run.score)+'<p>Jump with ↑ or Space. Press ↓ or S to slide on the ground or drop straight down during a jump. Swipe sideways or use A / D to change lanes.</p>'+
-   (run.mode==='infinite'?'<p>Break the chain only by missing a lantern.<br>★ +10 per lantern · 5 s<br>⊃ Pull nearby lanterns · 5 s<br>❧ Block one hit · 8 s</p>':'')+
+   (run.mode==='infinite'?'<p>Break the chain only by missing a lantern.<br>★ +10 per lantern · 5 s<br>⊃ Pull lanterns from all lanes · 5 s<br>❧ Block one hit · 8 s</p>':'')+
    '<footer>'+btn('resume','Resume',true)+(ghost?btn('hide',hidden?'Show ghost':'Hide ghost'):'')+motionButton()+btn('finish','Finish run')+'</footer></section>','pause')
  }
  function finish(){
@@ -178,9 +182,12 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   const nextTier=chainTarget(s.chain)
   put('chain',infinite?'Chain '+pretty(s.chain)+' · '+s.multiplier+'×'+(nextTier?' · '+(nextTier-s.chain)+' to '+(s.multiplier+1)+'×':''):'')
   ui.chain.classList.toggle('lr-tier',s.time-s.tierTime<.65)
+  const hints=s.time<hintUntil
   const pending=o=>!o.bypass&&!o.hit&&until(o,s)>=(o.exit?-.32:0)
-  const next=ui.next=ui.next&&ui.next.index===ui.nextIndex&&pending(ui.next)?ui.next:s.rows.find(pending)
-  ui.nextIndex=next?.index
+  let next=ui.next
+  if(!hints)next=undefined
+  else if(!next||next.index!==ui.nextIndex||!pending(next))next=s.rows.find(pending)
+  ui.next=next;ui.nextIndex=next?.index
   const left=next?until(next,s):Infinity
   const effect=s.effect
   const pct=effect?Math.ceil(100*(s.expires-s.time)/(s.expires-(s.effectStart??s.time))):0
@@ -193,6 +200,13 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   if(warning&&count===0){
    warned=warning.index
    if(!g.mute)sound.trigger('warning')
+  }
+  dialog.classList.toggle('lr-hit',s.flash>0)
+  if(!hints){
+   put('cue',s.mode==='practice'&&s.noticeTime>0?'Try again':'')
+   put('preview','')
+   ui.cue.classList.remove('go')
+   return
   }
   let cue=''
   let go=false
@@ -251,13 +265,12 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   put('preview',preview)
   ui.cue.classList.toggle('go',go)
   put('cue',cue)
-  dialog.classList.toggle('lr-hit',s.flash>0)
  }
  function draw(){
   // The world camera may have faded the shared coat in first person.
   const opacity=presence.value
   presence.value=1
-  try{scene.draw(run,reduced);dirty=false}finally{presence.value=opacity}
+  try{scene.draw(run,reduced,run.time<hintUntil);dirty=false}finally{presence.value=opacity}
  }
  function frame(dt){
   if(!phase)return false

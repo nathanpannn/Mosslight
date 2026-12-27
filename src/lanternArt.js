@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {rng} from './land.js'
-import {lift,crouch,laneWidth,impactTime,recoilAt,hazardX,hazardY,hazardAngle,ahead,until,rollTravel} from './lanternRun.js'
+import {lift,crouch,laneWidth,pickupRadius,impactTime,recoilAt,hazardX,hazardY,hazardAngle,ahead,until,rollTravel} from './lanternRun.js'
 
 const {sin,cos,PI}=Math
 function paintTexture(w,h,paint){
@@ -475,23 +475,41 @@ function obstacle(kind,mat,tier,anime){
 }
 
 // A missed beat is closed for scoring but still travels past the camera.
-// Both sides of a fork share one beat. Only the touched copy disappears.
+// Pull both visuals of a shared beat without changing its lane or timing.
+// Only animate beats inside the boost window, so none spring back on expiry.
+function magnetPull(s,q,depth,reduced){
+ if(s.effect!=='magnet'||q.power||q.taken)return 0
+ const eta=Math.max(0,(-depth-pickupRadius)/s.speed)
+ const duration=reduced?.2:.4
+ if(eta>=duration||eta>=s.expires-s.time)return 0
+ const age=Math.max(0,s.time-(s.effectStart??s.time-duration))
+ const t=1-eta/Math.min(duration,age+eta||duration)
+ return t*t*(3-2*t)
+}
 export function drawTrail(row,s,back,reduced,place){
  if(row.bypass)return
  const z=s.local-row.at
  for(const q of row.pickups){
   const depth=z-q.offset
-  if(depth>back||depth< -49||q.state==='cancelled'||row.hit&&!q.taken)continue
+  if(depth>back||depth< -49||q.magnetized||q.state==='cancelled'||row.hit&&!q.taken)continue
+  const pull=magnetPull(s,q,depth,reduced)
   for(let copy=0;copy<(q.other===undefined?1:2);copy++){
    const lane=copy?q.other:q.lane
    if(q.taken&&lane===q.pickedLane)continue
    const height=row.lanes[lane+1]
    const u=q.time??(q.offset/s.speed)
    const arc=height==='pit'||height==='log'?Math.max(0,1-(u/.35)**2):0
-   const y=(height==='arch'?.55:.82+arc*1.2)+(reduced?0:.041*sin(s.time*3+q.offset))
-   const x=lane*laneWidth
-   place(q.power||'light',x,y,depth)
-   place('glow',x,y,depth+.24,q.power?1.42:1.03)
+   let y=(height==='arch'?.55:.82+arc*1.2)+(reduced?0:.041*sin(s.time*3+q.offset))
+   let x=lane*laneWidth
+   if(pull){
+    const dx=s.p.x-x
+    x+=dx*pull
+    y+=(.85+lift(s.p)-.33*crouch(s.p)-y)*pull
+    if(!reduced)y+=sin(PI*pull)*(.32+.3*Math.abs(dx))
+   }
+   const z=depth+pickupRadius*pull
+   place(q.power||'light',x,y,z,1-.52*pull)
+   place('glow',x,y,z+.24,q.power?1.42:1.03+.35*pull)
   }
  }
 }
@@ -629,7 +647,7 @@ export function lanternScene(renderer,hero,quality,halo){
   scene.background?.dispose()
   scene.background=skyline(aspect,.5-.5*Math.tan(tilt)/f,anime,screenHeight)
  }
- function draw(s,reduced){
+ function draw(s,reduced,hints){
   const canvas=renderer.domElement
   resize(canvas.width/canvas.height)
   const {p,time:t,metres:m}=s,h=lift(p),duck=crouch(p),phase=m*1.46,step=sin(phase)
@@ -726,9 +744,10 @@ export function lanternScene(renderer,hero,quality,halo){
    const life=s.recoil/impactTime
    place('guard',hit.x+.65*sin(5*elapsed),.24+1.45*life,.6,.78*life,life*3)
   }
+  // Only the floating sprites are hints. Keep hazard meshes and road markings intact.
   for(const sign of signs)sign.visible=false
   let nearest=-1
-  const turn=s.rows.find(q=>q.exit&&!q.hit&&!q.bypass&&until(q,s)<=2.1&&until(q,s)>=-.32)
+  const turn=hints&&s.rows.find(q=>q.exit&&!q.hit&&!q.bypass&&until(q,s)<=2.1&&until(q,s)>=-.32)
   if(turn){
    const left=until(turn,s)
    // Hold the exit over its open lane. Keep later signs quiet through
@@ -758,7 +777,7 @@ export function lanternScene(renderer,hero,quality,halo){
     let depth=-ahead(row,i,-z,-eta),size=1,tilt=0
     const x=hazardX(row,i,-eta),y=hazardY(row,i,-eta)
     const remaining=eta+(o?.delay||0)
-    if(moving&&(!turn||row.index<turn.index)&&!row.hit&&remaining<=2.4&&remaining>.18){
+    if(hints&&moving&&(!turn||row.index<turn.index)&&!row.hit&&remaining<=2.4&&remaining>.18){
      if(nearest<0)nearest=row.index
      const near=row.index===nearest
      const sign=signs[o.id%64],side=o.direction<0?0:1
@@ -851,7 +870,7 @@ export function lanternScene(renderer,hero,quality,halo){
    const u=(t-s.pickupTime)*2.6
    if(u<1)for(let i=0;i<6+tier*2;i++){
     const a=i*2.4
-    place('spark',s.pickupX+cos(a)*(.3+u),.74+u*1.91+sin(a)*.49,u*.7,(1-u)*1.64)
+    place('spark',s.pickupX+cos(a)*(.3+u),s.pickupY+u*1.91+sin(a)*.49,u*.7,(1-u)*1.64)
    }
   }
   for(const b of all){b.visible=b.count>0;b.instanceMatrix.needsUpdate=true}

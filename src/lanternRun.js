@@ -107,16 +107,8 @@ function section(index,time,mode,random,previous){
  return safeSection(row,previous,slow,fast)?row:{...row,lanes:['','',''],type:'',combo:false}
 }
 
-function magnetCanReach(p,row,q){
- if(q.power||Math.abs(p.x-laneWidth*q.lane)>laneWidth+.01)return false
- // Do not pull through an occupied lane or across a moving cart's sweep.
- if(row.motion==='box'||row.motion==='stop')return false
- const from=Math.round(p.x/laneWidth)
- for(let i=Math.min(from,q.lane);i<=Math.max(from,q.lane);i++){
-  if(row.lanes[i+1]&&Math.abs(q.offset)<1.6)return false
- }
- return true
-}
+// Both the visual pull and the score use this distance from the runner.
+export const pickupRadius=.47
 
 export function newRun(mode,seed=1,options={}){
  const infinite=mode==='infinite',start=infinite?options.startAt||0:0,cap=options.cap??maxSpeed
@@ -174,9 +166,10 @@ export function newRun(mode,seed=1,options={}){
   const branch=q.other!==undefined&&Math.abs(s.p.x-q.other*laneWidth)<=.83
   const x=(branch?q.other:q.lane)*laneWidth
   const direct=Math.abs(s.p.x-x)<=.83
-  if(!direct&&(s.effect!=='magnet'||!magnetCanReach(s.p,row,q)))return
+  const magnet=s.effect==='magnet'&&!q.power
+  if(!direct&&!magnet)return
   if(q.power){
-   if(s.effect||!direct)return
+   if(s.effect)return
    s.effect=q.power;s.effectStart=s.time;s.expires=s.time+(q.power==='guard'?8:5)
    stats.collected++
    q.state='collected'
@@ -190,9 +183,13 @@ export function newRun(mode,seed=1,options={}){
    bonus+=points;s.lanterns++
    stats.extra+=direct?gold:points
   }
+  // Fork copies share one beat. The magnet consumes both visuals, but
+  // only a physical lane choice qualifies for the optional diamond.
+  q.magnetized=magnet
   q.pickedLane=branch?q.other:q.lane
   if(!q.power&&row.bonus&&row.chosen===undefined&&direct)row.chosen=q.pickedLane
-  q.taken=true;s.pickupTime=s.time;s.pickupX=x
+  q.taken=true;s.pickupTime=s.time;s.pickupX=magnet?s.p.x:x
+  s.pickupY=magnet?.85+lift(s.p)-.33*crouch(s.p):.74
  }
  function impact(s,row,i,after){
   const hit=row.hazards?.[i]?.key||row.lanes[i],phase=s.time-row.due
@@ -210,7 +207,7 @@ export function newRun(mode,seed=1,options={}){
   if(infinite)for(const q of row.pickups)if(!q.taken){
    // A passed opportunity stays missed. Future beats removed by the
    // collision, including the exit trail, have no effect on the chain.
-   resolvePickup(s,q,after+q.offset<-.47?'missed':'cancelled')
+   resolvePickup(s,q,after+q.offset< -pickupRadius?'missed':'cancelled')
   }
   if(!infinite){
    s.shield=1.65;s.slow=1.1
@@ -283,15 +280,15 @@ export function newRun(mode,seed=1,options={}){
    if(!row.hit)for(const q of row.pickups){
     if(q.taken)continue
     const z=after+q.offset
-    if(Math.abs(z)<=.47)collect(s,row,q)
-    if(infinite&&!q.taken&&z<-.47)resolvePickup(s,q,'missed')
+    if(Math.abs(z)<=pickupRadius)collect(s,row,q)
+    if(infinite&&!q.taken&&z< -pickupRadius)resolvePickup(s,q,'missed')
    }
    if(!infinite||row.hit)continue
    const prize=row.bonus
    if(prize&&!prize.taken&&(!prize.rain||s.effect==='rain'&&s.precision<6)&&Math.abs(after+prize.offset)<=.47&&
     Math.abs(p.x-prize.lane*laneWidth)<=.83&&(row.alternate===undefined||row.chosen===prize.lane)){
     prize.taken=true;if(prize.rain)s.precision++;s.bonusPoints+=prize.points;award(s,prize.points)
-    s.pickupTime=s.time;s.pickupX=prize.lane*laneWidth
+    s.pickupTime=s.time;s.pickupX=prize.lane*laneWidth;s.pickupY=.74
    }
    if(!row.cleared&&eta<=-row.tail*step){
     if(s.drill&&row.pattern===s.drill&&row.part===row.length)s.drillEnd=s.time+.47
