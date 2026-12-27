@@ -1,3 +1,4 @@
+import {overlooks} from '../src/regionalArt.js'
 import {stories} from '../src/stories.js'
 import {rushReview,playtest} from './rush.js'
 import {checkFits} from './postcardFit.js'
@@ -44,6 +45,24 @@ async function route(){
   hold(15)
  }
  resize(1920,1080);c.width=1920;c.height=1080
+ if(location.hash==='#overlooks'){
+  for(const quality of ['performance','balanced','high','ultra','anime']){
+   g.options.quality=quality
+   for(const [i,[x,z,title]] of overlooks.entries()){
+    const portrait=i%2===1
+    resize(portrait?360:640,portrait?640:360)
+    g.weather=i===1?1:2;g.options.season=i===3?2:3
+    stageAt(x,z,i===2?Math.PI:i===1?.31:0,.16)
+    draw();await frame();draw()
+    const pixel=gl.getError()
+    check(quality+' · '+title,pixel===gl.NO_ERROR&&renderer.info.render.calls>0)
+    report.frames.push({quality,title,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})
+    await send(quality+'-'+i+'.jpg',await new Promise(resolve=>stage.toBlob(resolve,'image/jpeg',.85)))
+   }
+  }
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#living'){
   const t=g.village,v=g.valley
   g.options.quality='performance';resize(360,740);stageAt(0,48)

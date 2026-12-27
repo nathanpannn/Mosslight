@@ -17,23 +17,24 @@ const finishes=Object.freeze({matte:0,wood:1,cloth:2,stone:3,brass:4,glass:5,gla
 export function joinery(grains,clear=false,interior=false){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,transparent:clear,opacity:clear?.032:1,depthWrite:!clear})
  mat.userData.finishes=finishes
- const damp={value:0},night={value:0},snow={value:0}
+ const finishMode={value:0},damp={value:0},night={value:0},snow={value:0}
  mat.userData.dusk=night
  if(interior)mat.defines.COTTAGE_ROOM=1
  mat.userData.update=g=>{
+  finishMode.value=g.options.quality==='anime'?2:g.options.quality==='ultra'?1:0
   damp.value=Math.max(g.wet,g.rain*.6)
   night.value=g.twilight??[.065,.66,1][g.mode]
   snow.value=g.options.season===2?1:0
  }
  mat.customProgramCacheKey=()=> 'valley-joinery'
  mat.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{grainWood:{value:grains},rainCoat:damp,lamplight:night,frost:snow})
+  Object.assign(s.uniforms,{finishMode,grainWood:{value:grains},rainCoat:damp,lamplight:night,frost:snow})
   const common='varying vec3 timber;\n'
   s.vertexShader='attribute vec3 stock;\n'+common+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     timber=stock;
   `)
-  s.fragmentShader=common+reliefNormal+'uniform sampler2D grainWood; uniform float rainCoat,lamplight,frost;\n'+s.fragmentShader
+  s.fragmentShader=common+reliefNormal+'uniform sampler2D grainWood; uniform float rainCoat,lamplight,frost,finishMode;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`
     #include <color_fragment>
     vec2 uvWood=timber.xy;
@@ -63,6 +64,19 @@ export function joinery(grains,clear=false,interior=false){
     if(kind==8.)ridges=.042*sin(uvWood.x*21.+grain.r*9.)+.045*(grain.g-.5);
     if(kind==9.)ridges=.42*(grain.b-.5)+.19*(grain.g-.5);
     float wear=1.-smoothstep(12.,34.,vViewPosition.z);
+    if(finishMode>1.5){
+     // Broad pigment bands follow the same local grain as the unpainted surface.
+     float wash=smoothstep(.36,.62,grain.r*.58+grain.g*.42);
+     vec3 hue=mix(vec3(.81,.87,1.06),vec3(1.09,1.02,.86),wash);
+     diffuseColor.rgb*=mix(vec3(1.),hue,.85*(1.-luminous));
+     ridges*=.34;
+    }else if(finishMode>.5){
+     float pit=smoothstep(.59,.79,grain.r+.27*(grain.b-.5));
+     if(kind==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.27,.106),pit*wear*.39);
+     if(kind==1.)ridges+=.086*(grain.b-.5)-.075*pit;
+     if(kind==2.)ridges+=.05*yarn.y;
+     ridges*=1.19;
+    }
     diffuseColor.rgb*=1.+ridges*wear;
     float reliefHeight=ridges*(kind==3.?.031:cloth>.5?.005:.014)*wear;
     diffuseColor.rgb*=mix(1.,.49,luminous);
@@ -71,6 +85,8 @@ export function joinery(grains,clear=false,interior=false){
     normal=reliefNormal(vViewPosition,normal,reliefHeight);
     float slope=clamp((vec4(normal,0.)*viewMatrix).y,0.,1.);
     float wetting=rainCoat*(.24+.76*slope);
+    if(finishMode>.5)wetting*=mix(.57,1.,smoothstep(.18,.66,grain.r+.14*grain.b));
+    if(metal>.5&&finishMode==1.)diffuseColor.rgb+=vec3(.059,.032,.011)*wear*(1.-grain.g);
     diffuseColor.rgb*=1.-wetting*.26;
     float pond=float(kind==8.);
     float polish=metal+pane+float(kind==6.)+pond;

@@ -64,7 +64,12 @@ export function makeFieldLife(scene,terrain,items,halo){
    root.visible=d<44&&g.mode!==2
    if(!root.visible){b.flight=0;continue}
    const time=g.time+i*3.51
-   const approach=d<2.4||g.rain>.68||g.farm?.pieces?.some(p=>distance(p,b)<1.3)
+   // Only defer distant decisions. Visible wings and hops animate every frame.
+   if(d<=15||g.free||b.next==null||g.time>=b.next){
+    b.approach=d<2.4||g.rain>.68||g.farm?.pieces?.some(p=>distance(p,b)<1.3)
+    b.next=g.time+(d>40?.09:1/30)+i*.0007
+   }
+   const approach=b.approach
    b.flight=Math.min(1,Math.max(0,b.flight+dt*(approach?1.05:-.48)))
    const k=ease(0,1,b.flight),hop=Math.pow(Math.max(0,sin(3.1*time)),14)*(1-k)
    const u=x+sin(time*1.33)*k*2.6,v=z+cos(time*1.33)*k*2.6

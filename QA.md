@@ -353,3 +353,7 @@ source, drawing buffer and WebGL errors at every stop. Ultra and Anime
 also save comparison images. Use `/#postcards` to exercise all four seasons,
 a blank gallery, a full estate and the close-and-return path. This route
 uses an in-memory gallery to protect player photographs.
+
+## Living Valley routes
+
+Use `#living` on the QA page to exercise the post-shower invitation, reservation, minigame return, photo and cottage. Use `#overlooks` to capture the four landmark cameras at each preset. These render checks include portrait and landscape work. They do not establish frame times on a phone. Repeat the same routes on hardware for sustained timing, thermal and touch checks.

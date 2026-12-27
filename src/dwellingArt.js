@@ -152,7 +152,7 @@ export function dwellingArt(g,grains,halo){
    mesh=shell(mat,colours[paint],style)
    world.add(mesh);current=key
   }
-  mat.userData.update({options:{season:1},mode:g.mode,twilight:g.twilight,rain:0,wet:0})
+  mat.userData.update({options:{season:1,quality:g.options.quality},mode:g.mode,twilight:g.twilight,rain:0,wet:0})
   picture.visible=h.plot()?.guest>=0&&!!g.village.walks?.memory(h.plot().guest)
   const src=g.village.s.walks?.prints?.[h.plot()?.guest]
   if(src!==source){

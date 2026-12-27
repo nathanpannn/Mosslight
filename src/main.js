@@ -1,3 +1,4 @@
+import {regionalArt} from './regionalArt.js'
 import {contacts} from './contacts.js'
 import {lanternGame} from './lanternUI.js'
 import {scenePostcard} from './scenePostcard.js'
@@ -140,6 +141,7 @@ export function boot(qa=false){
  }
  makeValleyUI(g)
  const guests=valleyArt(scene,g,hero,halo,party,tex)
+ const regions=regionalArt(scene,g,tex,halo)
  const fieldArt=g.village.extras.map(e=>e.art?.(scene,halo)).filter(Boolean)
  const satchel=makeSatchel(g,hero,presence)
  const glow=makeTaskGlow(renderer,g,party,magicFx,garden,hero)
@@ -233,7 +235,7 @@ export function boot(qa=false){
   water.update(t,g.p,g.mode,g.options.quality==='anime'?sky.keyRay:sky.solar,g.cloud,g.options.season===2?0:g.rain,g.swim||g.grounded&&terrain.wet(g.p.x,g.p.z)&&terrain.deck(g.p.x,g.p.z)<-1)
   places.update(dt,t,g.mode,g.cloud);foliage.update(dt,t,g.p,g.options.quality)
   garden.update();lootArt.update();pointer.update()
-  contact.update()
+  contact.update();regions.update()
   for(const update of fieldArt)update(dt,camera)
   hollow.update(dt,t);party.update(dt,camera);guests.update(dt,camera)
   const [a,b]=party.friends.map(f=>f.root.position)

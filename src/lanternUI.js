@@ -78,7 +78,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   if(document.pointerLockElement)document.exitPointerLock()
   run=newRun('practice')
   menu()
-  scene=lanternScene(renderer,hero,g.options.quality,halo)
+  scene=lanternScene(renderer,hero,g.options.quality,halo,g.options.season)
   draw()
  }
  function exit(){

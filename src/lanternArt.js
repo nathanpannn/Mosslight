@@ -514,7 +514,7 @@ export function drawTrail(row,s,back,reduced,place){
  }
 }
 
-export function lanternScene(renderer,hero,quality,halo){
+export function lanternScene(renderer,hero,quality,halo,season=0){
  const anime=quality==='anime',tier=anime?3:['performance','balanced','high','ultra'].indexOf(quality)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.08,64)
  scene.fog=new T.Fog(anime?0xa26383:0x74577d,8,53)
@@ -541,6 +541,16 @@ export function lanternScene(renderer,hero,quality,halo){
  light.position.set(0,.006,3.6);groves[0].add(light)
  const woods=Array.from({length:4},()=>groves[0].clone())
  scene.add(...woods)
+ // Verge props use independent geometry and never consume a course draw.
+ const verge=assembly(mat,undefined,true),scatter=rng(4087+season)
+ const bloom=[0xff9345,0x85dbac,0xd7efff,0xffb7cd][season]
+ for(const side of [-1,1])for(let i=0;i<4+tier*3;i++){
+  const x=side*(4.7+scatter()*3),z=scatter()*24-12
+  verge.add(new T.OctahedronGeometry(),bloom,x,.21,z,.49,.32,.38,0,scatter(),.26)
+  if(tier>=2)for(let k=0;k<3;k++)verge.add(new T.OctahedronGeometry(),bloom,x+.21*k,.48+k*.13,z+.17*k,.16,.16,.089,k,0,k)
+ }
+ const accents=verge.done()
+ for(const grove of woods)grove.add(accents.clone())
  const batches={},dummy=new T.Object3D()
  function batch(name,model,count){
   const m=batches[name]=new T.InstancedMesh(model.geometry,model.material,count)
@@ -726,7 +736,7 @@ export function lanternScene(renderer,hero,quality,halo){
    place('light',x,y,z,.92)
    place('glow',x,y,z+.19,1.46)
   }
-  batches.dust.material.color.set(stage===2?0xbffaff:stage===1||stage===4?0xd3eba0:0xffd4a4)
+  batches.dust.material.color.set(season===2?0xe3f6ff:season===3?0xfecadd:stage===2?0xbffaff:stage===1||stage===4?0xd3eba0:0xffd4a4)
   if(!reduced&&!unsupported){
    if(s.multiplier>=5)for(let i=1;i<=(s.multiplier===8?9:4);i++)
     place('glow',p.x+.15*sin(i+t*11),.18,i*.34,.75-i*.06)

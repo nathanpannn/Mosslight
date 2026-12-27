@@ -440,7 +440,7 @@ export function makeTotoro(){
  yawn.visible=false
 
  let gait=0,time=0,blinkAt=2.63,flight=0,water=0,bounce=0,step=0,jump=0
- let wasGrounded=true
+ let wasGrounded=true,lastHeading,lean=0,earLag=0,brake=0,previousSpeed=0
  let idle=0,relax=0,surprise=0,stretch=0,sleepy=0,scratch=0
  const pulse=(a,b,t)=>band(a,a+.48,t)*band(b,b-.48,t)
  const rng=random(801)
@@ -449,6 +449,12 @@ export function makeTotoro(){
   const delta=min(.1,max(dt,0)),rate=sat(speed/11)
   const damp=hz=>1-Math.exp(-hz*delta)
   time=state.time??time+delta
+  const yaw=state.heading??0,turn=lastHeading===undefined?0:yaw-lastHeading
+  lastHeading=yaw
+  lean=mix(lean,Math.max(-.104,Math.min(.104,Math.sin(turn)*rate*.026/Math.max(delta,.008))),damp(8))
+  earLag=mix(earLag,lean,damp(6))
+  brake=Math.min(.082,brake*Math.exp(-delta*7)+Math.max(0,previousSpeed-speed)*.009)
+  previousSpeed=speed
   water=mix(water,swim?1:0,damp(9))
   jump=mix(jump,!grounded&&!swim?1:0,damp(16))
   flight=mix(flight,glide&&!swim?1:0,damp(13))
@@ -471,7 +477,7 @@ export function makeTotoro(){
   sway.position.set(.036*cos(gait)*step,1.13+bob,0)
   sway.rotation.order='YXZ'
   sway.rotation.x=.026*breath+.119*step*rate+.147*hit-.072*wind+.057*water-.041*flight
-  sway.rotation.z=.057*cos(gait)*step+.063*hello+.043*wind-.096*hit+.02*sin(time*2)*flight
+  sway.rotation.z=lean+.057*cos(gait)*step+.063*hello+.043*wind-.096*hit+.02*sin(time*2)*flight
   sway.rotation.y=.062*beat*step-.29*wind+.32*hit+.04*hello
   const squash=.005*breath+.018*wind-.041*hit-bounce*.34+.013*step*lift
   sway.scale.set(1-squash*.49,1+squash,1-squash*.42)
@@ -498,7 +504,8 @@ export function makeTotoro(){
    ear.rotation.z=s*(-.024+.027*sin(2.38*time+i)+.029*step*sin(cycle)+.061*hit+.085*bounce)
    ear.rotation.x=-.039-.084*step*rate+.046*sin(time*2.31+s)+.06*beat*step-.21*flight+.125*hit
    ear.rotation.z+=listening*.071+perk*(.064+.071*sin(idle*12+i*1.3))
-   ear.rotation.x+=perk*(.086+.044*s)
+   ear.rotation.z+=earLag*1.36
+   ear.rotation.x+=brake+perk*(.086+.044*s)
    ear.rotation.z-=s*(.16*relax+.21*surprise+.14*scratch*(1+sin(time*15+i))+.19*Math.pow(max(0,sin(time*1.73+i*2)),15)*sin(time*23))
    const paddle=.54*sin(time*5.1+pi*i)*water
    const waving=i===1?hello:0
@@ -517,6 +524,12 @@ export function makeTotoro(){
    foot.rotation.y=s*.17
    foot.position.z+=.47*relax
    foot.position.y+=.27*relax
+   if(grounded&&!swim&&state.p&&state.terrain?.floor&&!state.inside&&!state.valley?.zone&&step>.02){
+    const x=.369*s,z=foot.position.z,ax=state.p.x+x*cos(yaw)+z*sin(yaw),az=state.p.z-x*sin(yaw)+z*cos(yaw)
+    const rise=state.terrain.floor(ax,az)-state.p.y
+    foot.position.y+=Math.max(-.105,Math.min(.115,rise))*(1-up)*step
+    foot.position.y+=up*step*(state.options?.season===2?.072:.05*(state.wet||0))
+   }
    foot.rotation.x-=.98*relax
   }
   tail.rotation.x=.035+.073*sin(time*2.24)+.208*step*lift+.36*flight+.41*water+.09*wind

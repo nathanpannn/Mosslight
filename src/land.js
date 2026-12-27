@@ -274,6 +274,13 @@ export function drawLand(scene,t,tex,trees=[],items=[]){
    diffuseColor.rgb*=1.+.081*tread-.24*verge*scallop;
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.317,.215,.126),stain*(.36+.19*soil.g));
    float canopy=smoothstep(.14,.67,undergrowth.x+.24*(soil.r-.5))*(1.-road);
+   if(groundPaint>.5){
+    float patchWash=smoothstep(.32,.55,large.g*.7+soil.r*.3);
+    float brush=smoothstep(.34,.58,grit.b*.35+.65*soil.g);
+    vec3 shadowTone=landSeason==2.?vec3(.70,.75,.995):vec3(.75,.86,.86);
+    diffuseColor.rgb*=mix(shadowTone,vec3(1.14,1.09,.95),patchWash*.62+.38*brush);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.13,1.05,.89),road*.53);
+   }
    diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.68,.86),canopy*groundPaint);
    diffuseColor.rgb*=1.-.43*undergrowth.y;
    float loose=aggregate.a*max(shallow,max(.22*tread+verge,fields.z*.62))*(1.-smoothstep(6.,22.,length(landPos-player)));

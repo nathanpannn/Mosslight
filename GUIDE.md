@@ -254,3 +254,10 @@ Use the same browser profile and address to keep local progress. Before replacin
 - **A changing calendar.** Events favour local conditions while keeping all eight Guardian events in rotation. Reserve a missing event or replay it for seal credit without claiming extra loot.
 - **Underfoot.** Watch for tracks, ripples and brief companion detours. Adjust ambience and effects separately in Controls.
 - **Lantern Run records.** See completed distance, your highest chain, best accuracy by mode and Daily attempts from your first completed run on this version. Drills and section replays stay unranked. Existing personal bests and ghosts carry over.
+
+## 0.8.8 · From meadow to mountain
+
+- **Places to explore.** Follow the fence towards the meadow path. Find herbs, a washing line and a barrel by the orchard, banners on the lane to the village and crystal outcrops on the mountain.
+- **Different finishes.** Ultra adds variation to wet timber, stone and cloth. Anime uses broader colour on paths, plants and buildings. Performance retains the landmarks with fewer small details.
+- **Movement and weather.** Watch the feet adjust on slopes and the ears settle after a turn. Look for mist around the bridges at dusk and after rain.
+- **Lantern Run.** Seasonal colours and decorations sit along the verges. Courses, hazard timing, ghosts and scores are unchanged.
