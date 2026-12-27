@@ -173,14 +173,15 @@ test('At least 10,000 validated joins per band from every lane, without relying 
    for(let i=0;i<130;i++){
     const row=road.next(prev,0)
     if(row.band!==band)break
-    assert.ok(row.type&&row.due-prev.due>=.90-1e-8)
-    assert.ok(reachable(row,prev,[-1,0,1].map(runner)))
+    assert.ok(row.type&&row.due-prev.due>=(row.slalom>1?.55:.90)-1e-8)
+    // Internal gates start at the only open lane from the prior gate.
+    assert.ok(reachable(row,prev,row.slalom>1?prev.exits:[-1,0,1].map(runner)))
     assert.ok(row.exits.every(p=>!p.changing&&!p.queued&&!p.drop&&Number.isFinite(p.age)))
     if(row.alternate!==undefined)assert.ok(row.exits.some(p=>p.lane===row.alternate))
     assert.equal(row.objects,row.hazards.filter(Boolean).length)
     for(const h of row.hazards)if(h?.motion==='roll'){
-     assert.equal(h.speed,[5,6,7,9,10,12][band])
-     assert.ok(h.span<=Math.max(1,band))
+     assert.equal(h.speed,[5,6,7,9,10,12][band]-(row.split&&h.delay?3:0))
+     assert.ok(h.span<=(row.rapid?3:Math.max(1,band)))
     }
     for(const q of row.pickups)assert.ok(q.lane===row.lane||q.lane===row.alternate||row.exit&&q.lane===row.exit)
     types.add(row.motion||row.type);joins++
@@ -280,7 +281,7 @@ function runCourse(seed,fps,chase,options={},duration=720){
   if(s.hits)assert.fail(JSON.stringify({seed,fps,row,impact:s.impact,time:s.time}))
   if(row.crossed){
    counts[row.band]+=row.slots
-   if(row.offer&&row.due+3/s.speed<duration){
+   if(row.offer&&row.due+row.pickups[3].time-.47/s.speed<=duration){
     assert.notEqual(last,row.offer)
     const gap=row.due-prior
     assert.ok(offers?gap>=25&&gap<40:gap>=35&&gap<=50)
@@ -293,9 +294,9 @@ function runCourse(seed,fps,chase,options={},duration=720){
  assert.ok(s.stats.lastMinute.actions>50)
  assert.equal(s.stats.missed,0)
  assert.equal(s.stats.collected,chase?offers:0)
- // Each rate samples the controller on its own frame boundaries. This
- // can change which optional lanterns are collected near a lane edge.
- return {counts,hearts:s.hearts,collected:s.stats.collected}
+ assert.equal(s.stats.misses,0)
+ assert.equal(s.chain,s.lanterns)
+ return {counts,hearts:s.hearts,collected:s.stats.collected,score:s.score,chain:s.chain}
 }
 
 test('Twelve-minute pickup and survival routes at every speed with a 300 ms second swipe',()=>{
@@ -305,7 +306,8 @@ test('Twelve-minute pickup and survival routes at every speed with a 300 ms seco
   assert.deepEqual(runCourse(seed,120,chase),expected)
   for(const [i,count] of expected.counts.entries()){
    const rate=count*60/[30,60,90,120,180,240][i]
-   assert.equal(rate,rates[i])
+   // A two-slot gate can straddle the 12-minute cutoff.
+   assert.ok(Math.abs(rate-rates[i])<=(i===5?.25:0))
   }
  }
 })
@@ -317,7 +319,7 @@ function gift(s,power='',lane=0,offset=0,blocked=false){
  row.at=s.local-offset+.15;row.due=s.time+.01
  layout(row,blocked?'--C':'---',0)
  for(const p of row.pickups)p.taken=true
- Object.assign(q,{taken:false,power,lane,offset})
+ Object.assign(q,{taken:false,power,lane,offset,state:'pending',other:undefined})
  s.tick(step)
  return q.taken
 }
@@ -328,14 +330,14 @@ test('Gold only doubles the base, effects expire in simulation time and never st
  assert.equal(s.score,0)
  assert.equal(gift(s,'guard'),false)
  assert.ok(gift(s))
- assert.equal(s.score,24)
+ assert.equal(s.score,20)
  assert.equal(s.stats.extra,10)
  for(const row of s.rows.slice(1))for(const q of row.pickups)q.taken=true
  const expires=s.expires
  s.tick(0);assert.equal(s.expires,expires)
  s.tick(5)
  assert.equal(s.effect,'')
- assert.equal(s.score,Math.floor(s.metres)+24)
+ assert.equal(s.score,Math.floor(s.metres)+20)
  assert.equal(newRun('infinite').effect,'')
 })
 test('The magnet respects distance, blocked lanes, power-ups and single collection',()=>{
@@ -351,17 +353,17 @@ test('The magnet respects distance, blocked lanes, power-ups and single collecti
  assert.equal(s.stats.extra,10)
  s.tick(5);assert.equal(s.effect,'')
 })
-test('Guard blocks one heart loss, resets streak and clears any committed follow-up',()=>{
+test('Guard blocks one heart loss, preserves the chain and clears any committed follow-up',()=>{
  const s=newRun('infinite')
  assert.ok(gift(s,'guard'))
  const first=s.rows[0],next=s.rows[1]
- s.streak=4
+ s.chain=4
  layout(first,'-C-',1)
  layout(next,'CLC',0)
  next.due=s.time+.12;next.at=s.local+.84
  s.tick(step)
  assert.ok(s.impact.guarded&&s.stats.prevented===1&&!s.effect)
- assert.equal(s.hearts,3);assert.equal(s.streak,0)
+ assert.equal(s.hearts,3);assert.equal(s.chain,4)
  assert.ok(next.bypass)
  s.tick(2.75)
  assert.equal(s.lanterns,0);assert.equal(s.hits,1)
@@ -415,7 +417,7 @@ test('Ground-first route for every generated shape and lane from 7 to 17 m/s in 
    const row=road.next(prev,0)
    if(row.exit||row.pit){prev=row;continue}
    for(const target of new Set([row.lane,row.alternate??row.lane])){
-    const id=[...row.lanes,target,row.combo,...row.hazards.map(h=>h&&[h.shape,h.speed,h.motion==='box'?h.direction:0])].join('/')
+    const id=[...row.lanes,target,row.combo,...row.hazards.map(h=>h&&[h.shape,h.speed,h.path,h.delay?'late':'',h.direction])].join('/')
     shapes.set(id,{row,target})
    }
    prev=row

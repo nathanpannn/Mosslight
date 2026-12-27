@@ -146,7 +146,8 @@ export function boot(qa=false){
  const photos=photoBook({g,scene,store,stage,draw,life,holiday,magic:magicFx,party,hero,camera})
  renderer.info.autoReset=false
  const postcards=homesteadCamera({g,stage,draw,hero,party,camera,qa,prepare:()=>guests.room(0,camera)})
- const lantern=lanternGame(g,renderer,hero,halo,store,presence,sound)
+ const runStore=qa?{flush:()=>true}:store
+ const lantern=lanternGame(g,renderer,hero,halo,runStore,presence,sound)
  const mapsReady=()=>{painted=''}
  let completeQuality,request=0,resizePending=false
  function selectQuality(){
@@ -330,7 +331,7 @@ export function boot(qa=false){
   splash.textContent='The graphics device paused. Waiting for the browser to reconnect…';splash.hidden=false
  })
  stage.addEventListener('webglcontextrestored',()=>{distant.invalidate();resize();painted='';splash.hidden=true;if(lantern.active)lantern.draw()})
- if(qa)return {life,holiday,buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
+ if(qa)return {runStore,life,holiday,buildArt,pointer,lootArt,glow,garden,prints,settings,renderer,scene,indoors,rain,pool,house,g,camera,stage,hud,simulate,draw,resize,hero,terrain,ui,foliage,items,water,places,party,hollow}
  // The outgoing session must never overwrite newly imported plots or quests.
  // Flush after staging the last farm and story records. Mobile browsers
  // may suspend a hidden tab before another frame or pagehide is delivered.

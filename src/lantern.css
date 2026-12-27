@@ -84,3 +84,25 @@ body.lr-running :is(#ml,#hud,#scene-print){visibility:hidden!important}
  #lantern .lr-preview:not(:empty){padding:2px 8px;font-size:11px}
  #lantern .lr-cue{font-size:14px;padding:6px 9px}
 }
+#lantern .lr-old:empty,#lantern .lr-chain:empty{display:none}
+#lantern .lr-old{font-size:11px;color:#f6d89c;max-width:16ch;line-height:1.2}
+#lantern .lr-chain{font-weight:700;color:#ffe7b8}
+#lantern .lr-tier{color:#89ffd3}
+#lantern .lr-lights{font-variant-numeric:tabular-nums;white-space:pre}
+#lantern section .lr-classic{display:block;font-size:12px;margin:2px 0}
+#lantern .lr-modes .lr-classic{justify-self:end}
+@media(max-width:480px),(orientation:landscape) and (max-width:900px){
+ #lantern header{gap:5px}
+ #lantern header>div{padding:6px 8px}
+ #lantern .lr-old{font-size:10px}
+ #lantern header span{font-size:11px}
+}
+@media(orientation:landscape) and (max-width:900px){
+ #lantern .lr-signs{max-width:calc(100% - 353px)}
+}
+@media(max-width:370px){
+ #lantern header>div{padding:6px}
+ #lantern .lr-old{max-width:13ch}
+ #lantern .lr-chain{max-width:13ch}
+ #lantern header button{min-width:46px;padding:7px}
+}

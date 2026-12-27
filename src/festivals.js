@@ -18,6 +18,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
  f.run.rush??=0
  f.run.surge??=0
  f.run.flight??=0
+ f.run.v083??=0
  t.pages.push(['fair','Festival'])
  t.layers.push(fairground)
  const season=()=>g.options.season

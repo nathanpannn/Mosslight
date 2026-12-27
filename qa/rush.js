@@ -13,7 +13,7 @@ export async function rushReview(app,report,check,send,frame){
   for(const w of [390,1280])for(const reduced of [false,true]){
    const tag=[quality,w,reduced?'reduced':'normal'].join('-')
    resize(w,w===390?844:720)
-   game.start('infinite',465,{startAt:480})
+   game.start('infinite',2,{startAt:480})
    const s=game.run
    game.pause()
    if(document.querySelector('[data-lr=motion]').textContent.includes('Reduced')!==reduced)click('motion')
@@ -31,30 +31,30 @@ export async function rushReview(app,report,check,send,frame){
      check(tag+' suspended slide',s.time===time&&s.score===score&&s.p.age===age)
      paused=true
     }
-    if(n===469||n===1187){
+    if(n===1663||n===3102){
      game.frame(0)
      const turn=s.rows.find(q=>q.exit&&q.due>s.time)
      const hint=document.querySelector('.lr-preview').textContent
      check(tag+' exit preview '+n,turn&&turn.due-s.time>=1.6&&hint.includes(turn.exit>0?'right':'left')&&hint.includes(turn.pit?'Jump':'Slide'))
     }
     // Time a linked passage at the cap in the live renderer.
-    if(n>=534&&n<605){
+    if(n>=1700&&n<1771){
      const now=await frame()
-     if(n>=545)frames.push(now-last)
+     if(n>=1711)frames.push(now-last)
      last=now
      game.frame(0)
      maxCalls=Math.max(maxCalls,renderer.info.render.calls)
      maxTriangles=Math.max(maxTriangles,renderer.info.render.triangles)
     }
-    if(!reduced&&[17,322,440,469,525,559,568,581,1276,1290,1990,2050,2410].includes(n)){
+    if(!reduced&&[17,469,525,559,590,1165,1214,1235,1663,1722,1754,1765,3102,3178,3200,3220].includes(n)){
      game.frame(0)
-     if(quality==='ultra'||n===17||n===525||n===559||n===1276)await send(tag+'-'+n+'.jpg',await canvas())
+     if(quality==='ultra'||n===17||n===525||n===559||n===3178)await send(tag+'-'+n+'.jpg',await canvas())
     }
    }
    const missed=s.stats.missed
    const outcome=[s.score,s.lanterns,s.hearts,s.stats.collected,s.stats.crossed,s.stats.lastMinute.actions].join('/')
    baseline??=outcome
-   check(tag+' replay',outcome===baseline&&s.hits===0&&s.stats.collected>0&&!missed&&frames.length===60)
+   check(tag+' replay',outcome===baseline&&s.hits===0&&s.stats.collected>0&&!s.stats.misses&&!missed&&frames.length===60)
    frames.sort((a,b)=>a-b)
    report.samples.push({tag,outcome,missed,maxCalls,maxTriangles,p50:frames[29],p95:frames[56],over50:frames.filter(t=>t>50).length})
   }

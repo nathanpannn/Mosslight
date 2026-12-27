@@ -8,7 +8,7 @@ const seeds=Number(process.argv[2]||100),fps=Number(process.argv[3]||60)
 assert.ok([30,60,120].includes(fps))
 for(const policy of ['chase','survive','miss']){
  const seconds=[30,60,90,120,180,240],counts=seconds.map(()=>0),objects=seconds.map(()=>0),widths=[0,0,0]
- const totals={offers:0,collected:0,rejected:0,crossed:0,objects:0,extra:0,prevented:0,bypassed:0,missed:0,ordinary:0,linked:0,rapid:0,contacts:0,substitutions:0},out=[]
+ const totals={offers:0,collected:0,rejected:0,crossed:0,objects:0,extra:0,prevented:0,bypassed:0,missed:0,slots:0,misses:0,ordinary:0,linked:0,rapid:0,contacts:0,substitutions:0},out=[]
  const gaps=seconds.map(()=>[])
  const actions=[0,0,0,0],minutes=[60,180,240,720]
  let mixed=0,moving=0,duplicates=0
@@ -49,7 +49,8 @@ for(const policy of ['chase','survive','miss']){
  assert.equal(duplicates,0)
  if(policy!=='miss'&&seeds>=100){
   assert.equal(totals.missed+totals.bypassed+totals.rejected+totals.substitutions,0)
-  assert.equal(totals.ordinary+2*totals.linked+4*totals.rapid,seeds*659)
+  assert.equal(totals.misses,0)
+  assert.ok(Math.abs(totals.slots/seeds-659)<1)
   for(const i of seconds.keys()){
    assert.ok(Math.abs(rowsPerMinute[i]/rates[i]-1)<.02)
    assert.ok(Math.abs(objectsPerMinute[i]/objectRates[i]-1)<.02)

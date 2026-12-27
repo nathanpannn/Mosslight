@@ -87,6 +87,23 @@ async function route(){
   report.runs=[]
   const click=id=>document.querySelector('[data-lr="'+id+'"]').click()
   const lr=g.lantern,v=g.valley
+  const saved=g.village.s.fair.run
+  Object.assign(saved,{flight:4000,surge:4000,v083:17})
+  lr.open()
+  check('Best and earlier tie',document.querySelector('[data-lr=infinite] em').textContent==='Best 17'&&document.querySelector('.lr-classic').textContent.includes('v0.8.2'))
+  click('infinite');lr.frame(3)
+  const old=document.querySelector('.lr-old')
+  check('Earlier best on HUD',old.textContent.includes('v0.8.2'))
+  lr.run.score=4000;lr.frame(0)
+  check('A live tie hides the earlier record',!old.textContent)
+  app.runStore.flush=()=>false
+  lr.pause()
+  check('Failed save retains live record',saved.v083===4000&&!document.querySelector('.lr-error').hidden)
+  click('finish');click('menu')
+  check('Reopening after failure keeps one best',!document.querySelector('.lr-classic')&&saved.v083===4000)
+  app.runStore.flush=()=>true;click('save')
+  check('Retry save clears the warning',document.querySelector('.lr-error').hidden)
+  click('exit')
   for(const quality of ['performance','balanced','high','ultra','anime']){
    g.options.quality=quality;g.panel='';resize(1280,720)
    const pos=g.p.clone(),eye=camera.position.clone(),clock=g.time,quest=v.state.active

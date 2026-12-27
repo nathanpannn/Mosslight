@@ -62,7 +62,7 @@ function route(row,entry,target,start,offset=0,reaction=0){
  if(row.exit)return turnRoute(row,entry,start,offset,reaction)
  const p=clonePose(entry),hazard=row.lanes[target+1],action=actions[hazard]
  const end=row.tail,delta=target-p.lane,dir=delta<0?'left':'right'
- const steer=Math.max(start+reaction,(row.pit?-84:Math.abs(delta)>1?-79:-56)+offset)
+ const steer=Math.max(start+reaction,(row.slalom>1?-37:row.pit?-84:Math.abs(delta)>1?-79:-56)+offset)
  const press=Math.max(start+reaction,-Math.round(lead[hazard]/step)+offset)
  if(action&&press>-19||delta&&steer>-(Math.abs(delta)>1?53:26))return false
  for(let n=start;n<end;n++){
@@ -70,13 +70,13 @@ function route(row,entry,target,start,offset=0,reaction=0){
   if(!p.action&&!p.changing&&!p.queued&&(p.lane===target||n<=steer)&&n< -20){
    n=Math.min(-20,p.lane!==target&&steer>=n?steer:0,action&&press>=n?press:0)
   }
-  if(p.lane!==target&&n>=steer&&!p.changing&&!move(p,dir))return false
+  if(p.lane!==target&&n>=steer&&!p.changing&&!p.used&&!move(p,dir))return false
   if(action&&n===press&&!move(p,action))return false
   const x=p.x,h=lift(p),d=crouch(p)
   advance(p)
   if(n>=-20){
-   const a=row.pit?travel(row,n):-n*step*(n<0?row.fast:row.slow)
-   const b=row.pit?travel(row,n+1):-(n+1)*step*(n<0?row.slow:row.fast)
+   const a=row.pit||row.split?travel(row,n):-n*step*(n<0?row.fast:row.slow)
+   const b=row.pit||row.split?travel(row,n+1):-(n+1)*step*(n<0?row.slow:row.fast)
    if(contactLane(row,p,x,h,d,a,b,n*step)>=0)return false
   }
  }
@@ -99,7 +99,7 @@ export function reachable(row,previous,entries=previous?.exits||starts){
    }
   }
   // Also check off-route lane choices and joins between groups.
-  if(previous)for(const p of starts)if(!route(row,p,target,start))return false
+  if(previous&&row.slalom<=1)for(const p of starts)if(!route(row,p,target,start))return false
  }
  return exits
 }
@@ -172,7 +172,7 @@ export function linkedTurn(row,exit,roof){
 
 export function diagnostics(){
  return {lastMinute:{rows:0,actions:0},planned:0,lastOrdinary:null,ordinary:0,linked:0,rapid:0,contacts:0,slots:0,substitutions:0,rejected:0,replacements:[],crossed:0,objects:0,required:0,firstHit:null,
-  offers:0,collected:0,extra:0,prevented:0,bypassed:0,missed:0,clean:0}
+  families:{},fallbacks:{},misses:0,cancelled:0,offers:0,collected:0,extra:0,prevented:0,bypassed:0,missed:0,clean:0}
 }
 // Each motif is mirrored as a unit. The second field is the guided
 // lane, the third (when present) is an independently certified exit.
@@ -191,39 +191,35 @@ const fillers={
 function size(plan){
  return plan.replaceAll('-','').replace('rr','r').replace('WWW','W').length
 }
-function trail(row){
- for(let j=0;j<4;j++){
-  const q=row.pickups[j]
-  q.lane=!row.offer&&row.alternate!==undefined&&(j===0||j===3)?row.alternate:row.lane
-  if(row.exit)q.lane=j<2?0:row.exit
-  q.offset=row.exit?[-.36,-.16,.16,.34][j]*row.speed:row.pit?[-.30,-.12,.12,.30][j]*row.speed:(j-2)*3
-  q.taken=false;q.power=''
- }
- if(row.offer)row.pickups[3].power=row.offer
+// Reserve slots before any filler, pickup or scenery choices. A single
+// origin per score keeps rounded 120 Hz offsets from accumulating drift.
+export const patterns={
+ jump:[2,'J',[0]],slide:[2,'S',[0]],double:[4,'JS',[0,1.55]],landing:[3,'JA',[0,1.05]],
+ slalom:[3,'CCC',[0,.55,1.10]],relay:[2,'js',[0,1.05]],broken:[2,'II',[0,.97]],
+ overlay:[1,'O',[0]],split:[2,'P',[0]],
+ original:[4,'WAIW',[0,.90,1.85,2.80]],reverse:[4,'AWIA',[0,1,1.92,2.88]],
+ five:[5,'WIAWA',[0,.92,1.90,2.90,3.86]],six:[6,'IAWAIW',[0,.98,1.98,2.94,3.94,4.86]]
 }
-
-// One slot per ordinary row. A turn spends two, a rapid sequence four.
-// Keep the surrounding slots fixed so challenges never accumulate drift.
-function schedule(startAt,phase,rate,random,challenges){
- const times=[]
- let side=random()<.5?1:-1,last='',linked=0
- const gaps=[114,118,115,120,133,115,116,121,119,129,117,120,116,122,125,118,116,114,120,132]
- const rotation=Math.floor(random()*gaps.length)
- function add(tick,b,k){
-  const time={due:tick*step}
-  if(challenges){
-   if(b===1&&(k===9||k===29))time.pit=1
-   if(b===2&&k%14===8)time.pit=k===64?3:2
-   const period=[0,0,0,19,14,12][b]
-   if(period&&k%period===7){
-    const choices=['jump','slide','rapid'].filter(kind=>kind!==last)
-    last=linked<3?['jump','slide','rapid'][linked]:choices[Math.floor(random()*choices.length)]
-    time.kind=last
-    if(last!=='rapid'){time.exit=side;side*=-1}
-    linked++
-   }
-  }
-  times.push(time)
+function stream(seed,salt){
+ let x=Math.imul(seed^salt,2654435761)>>>0
+ x^=x>>>16
+ return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
+}
+function schedule(startAt,phase,rate,clock,shape,challenges){
+ const times=[],pending=[],history=[]
+ const pick=a=>a[Math.floor(shape()*a.length)]
+ const range=(a,b)=>a+Math.floor(shape()*(b-a+1))
+ const lessons=[
+  [[10,12,'single'],[6,6,'diagonal'],[16,16,'bank']],
+  [[4,13,'pair'],[23,30,'wide'],[36,43,'jump'],[17,17,'accelerate'],[32,32,'split']],
+  [[8,21,'slide'],[30,42,'original']]
+ ].map(entries=>new Map(entries.map(([a,b,key])=>[range(a,b),key])))
+ let previousSide=0,streak=0
+ function exitSide(){
+  const same=[.5,.5,.25,0][streak]
+  const side=!previousSide?pick([-1,1]):shape()<same?previousSide:-previousSide
+  streak=side===previousSide?streak+1:1
+  return previousSide=side
  }
  for(let b=bandAt(startAt);b<5;b++){
   const begin=Math.max(startAt,seconds[b]),end=seconds[b+1]
@@ -231,37 +227,67 @@ function schedule(startAt,phase,rate,random,challenges){
   phase=quota-count
   const mean=(end-begin)/count,first=begin===startAt?1.90:mean/2
   for(let k=0;k<count;k++){
-   const jitter=k&&k<count-1?(random()-.5)*Math.max(0,Math.min(.20,mean-1)):0
-   add(Math.round((begin+first+k*(end-begin-first-mean/2)/Math.max(1,count-1)+jitter)*120),b,k)
+   const jitter=k&&k<count-1?(clock()-.5)*Math.max(0,Math.min(.20,mean-1)):0
+   const due=begin+first+k*(end-begin-first-mean/2)/Math.max(1,count-1)+jitter
+   times.push({due:Math.round(due*120)*step,lesson:lessons[b]?.get(k)})
   }
  }
- let next=Math.round((startAt>=480?startAt+1.9:480.5)*120),capIndex=0
+ let next=Math.round((startAt>=480?startAt+1.9:480.5)*120)
  function cycle(){
+  const gaps=[114,118,115,120,133,115,116,121,119,129,117,120,116,122,125,118,116,114,120,132]
+  for(let i=19;i>0;i--){
+   const j=Math.floor(clock()*(i+1))
+   ;[gaps[i],gaps[j]]=[gaps[j],gaps[i]]
+  }
   const scale=60/(rate||60)
   let ticks=0
-  for(let i=0;i<20;i++){
-   add(next+Math.round(ticks*scale),5,capIndex++)
-   ticks+=gaps[(i+rotation)%20]
+  for(const gap of gaps){
+   times.push({due:(next+Math.round(ticks*scale))*step})
+   ticks+=gap
   }
   next+=Math.round(2400*scale)
  }
- const pending=[]
- function take(){
-  if(!pending.length){
-   if(times.length<5)cycle()
-   const first=times.shift()
-   if(first.kind==='rapid'){
-    const others=times.splice(0,3)
-    const start=Math.round(((first.due+others[2].due)-2.8)*60)
-    for(const [i,tick] of [0,108,222,336].entries())
-     pending.push({due:(start+tick)*step,rapid:i+1})
-   }else if(first.exit){
-    const second=times.shift()
-    first.original=[first.due,second.due]
-    first.due=Math.round((first.due+second.due)*60)*step
-    pending.push(first)
-   }else pending.push(first)
+ let eligible=startAt>=180?startAt+8:Infinity,serial=0
+ function reserve(){
+  if(times.length<10)cycle()
+  const first=times[0],b=bandAt(first.due)
+  if(!challenges){pending.push({due:times.shift().due});return}
+  let name=first.lesson,family=name
+  if(name&&!patterns[name]){
+   const pit={single:1,pair:2,wide:3}[name]
+   pending.push({due:times.shift().due,pit,variant:pit?'':name})
+   return
   }
+  if(!name&&first.due>=eligible&&bandAt(times[5].due)===b){
+   const options={jump:['jump','landing'],slide:['slide'],rapid:['original','reverse'],slalom:['slalom'],relay:['relay'],broken:['broken'],split:['split']}
+   if(b>=3){options.paired=['double'];options.rapid.push('five')}
+   if(b>=4){options.overlay=['overlay'];options.rapid.push('six')}
+   const choices=Object.keys(options).filter(k=>history.at(-1)!==k&&history.filter(v=>v===k).length<2)
+   family=pick(choices)
+   name=pick(options[family])
+  }
+  if(!name){pending.push(times.shift());return}
+  if(name==='original')family='rapid'
+  history.push(family)
+  if(history.length>4)history.shift()
+  const [cost,notes,beats]=patterns[name]
+  const reserved=times.splice(0,cost).map(q=>q.due)
+  const base=Math.round((reserved[0]+reserved.at(-1)-beats.at(-1))*60)
+  const sign=pick([-1,1]),id=++serial
+  for(let j=0;j<notes.length;j++){
+   const due=(base+Math.round(beats[j]*120))*step,key=notes[j]
+   const slots=key==='J'||key==='S'||key==='P'?2:1
+   pending.push({id,due,slots,family,name,sign,key,part:j+1,length:notes.length,
+    rapid:family==='rapid'?j+1:0,exit:key==='J'||key==='S'?exitSide():0,
+    original:reserved,delay:key==='P'?range(54,78)*step:0})
+  }
+  if(name==='original'||Number.isFinite(eligible)){
+   const [min,max]=b<3?[16,22]:b===3?[13,18]:b===4?[10,15]:[8,13]
+   eligible=first.due+min+shape()*(max-min)
+  }
+ }
+ function take(){
+  if(!pending.length)reserve()
   return pending.shift()
  }
  let current=take()
@@ -272,23 +298,70 @@ function schedule(startAt,phase,rate,random,challenges){
   return time
  }
 }
-
-function challenge(time){
- if(time.pit===1)return ['I-C',-1,0]
- if(time.pit===2)return ['II-',0,1]
- if(time.pit===3)return ['III',0]
- if(time.rapid)return [['WWW',0],['AAA',0],['III',0],['WWW',0]][time.rapid-1]
+function trail(row){
+ // Each beat has one state, including when it has two visible branches.
+ // Move the final beat earlier before a tight shift or an entry gate.
+ const last=Math.min(.405,row.gap-.61)
+ let offsets=[-.015,.125,Math.min(.265,last-.09),last]
+ if(row.slalom&&row.part<3)offsets=[-.075,0,.082,.165]
+ if(row.exit)offsets=[-.36,-.19,.18,.34]
+ for(let j=0;j<4;j++){
+  const q=row.pickups[j]
+  q.lane=row.exit&&j>=2?row.exit:row.lane
+  q.other=row.alternate
+  q.time=offsets[j]
+  q.offset=distanceAt(row.due+q.time,row.cap)-distanceAt(row.due,row.cap)
+  q.taken=false;q.power='';q.state='pending';q.id=row.index*4+j
+ }
+ if(row.offer){row.pickups[3].power=row.offer;row.pickups[3].other=undefined}
 }
-const physical=time=>time.exit?(time.kind==='slide'?6:5):time.rapid===2?3:time.pit===1?2:1
-
+function authored(row,time){
+ const {key,sign,part,variant,pit}=time
+ if(pit)return layout(row,['','I-C','II-','III'][pit],pit===1?-1:0,sign)
+ if(variant){
+  const bank=variant==='bank'
+  layout(row,bank?'R-C':'CR-',bank?-1:0,sign)
+  row.hazards.find(h=>h?.motion==='roll').path=variant
+  if(bank)row.hazards.find(h=>h?.motion==='roll').direction=sign
+  return
+ }
+ if(time.exit)return linkedTurn(row,time.exit,key==='S')
+ if(key==='C'){
+  const lane=(2-part)*sign
+  return layout(row,['-CC','C-C','CC-'][lane+1],lane)
+ }
+ if(key==='j'||key==='s')return layout(row,key==='j'?'-j-':'--s',key==='j'?0:1,sign,key==='j'?sign:-sign)
+ if(key==='P'){
+  layout(row,'RR-',-1,sign)
+  const late=row.hazards[1],early=row.hazards[1-sign]
+  late.speed=Math.max(3,early.speed-3)
+  late.delay=time.delay
+  late.offset=distanceAt(row.due+time.delay,row.cap)-distanceAt(row.due,row.cap)
+  row.tail=Math.ceil((time.delay+.10)*120)
+  row.split=true;row.combo=false
+  return
+ }
+ layout(row,key==='A'?'AAA':key==='W'?'WWW':'III',0)
+ if(key==='O'){
+  const offset=distanceAt(row.due-.12,row.cap)-distanceAt(row.due,row.cap)
+  row.hazards.push({key:'log',shape:'j',motion:'box',lane:0,direction:sign,speed:10,span:1,width:1.16,id:row.index*8+3,offset,delay:-.12})
+  row.objects++;row.motion='box'
+ }
+}
+function fixedCount(t){
+ if(t.exit)return t.key==='S'?6:5
+ if(t.variant||t.pit===1||'COP'.includes(t.key))return 2
+ return t.key==='A'?3:1
+}
 export function course(seed,stats,options={}){
- const {cap=maxSpeed,rate=0,movement=3,rewards=3,startAt=0,challenges=true}=options
- const original=seed>>>0,phase=original*.61803398875%1
- const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const {cap=maxSpeed,rate=0,movement=3,rewards=3,startAt=0,challenges=true,retry=false}=options
+ const phase=(seed>>>0)*.61803398875%1
+ const random=stream(seed,0x481dd77),power=stream(seed,0x5eaf73),decor=stream(seed,0x77f215)
  const choose=a=>a[Math.floor(random()*a.length)]
- const clock=schedule(startAt,phase,rate,random,challenges)
- let index=0,last='',nextOffer=startAt+36+random()*8,afterMagnet=false
- let stretch=0,since=startAt,pattern=-1,boxes=0,budget=phase,group=0
+ const clock=schedule(startAt,phase,rate,stream(seed,0x622aad),stream(seed,0x854d1b),challenges)
+ const opener=retry?choose([['AAA','-CC','LLL'],['LLL','AAA','-CC'],['-CC','LLL','AAA']]):['-CC','LLL','AAA']
+ let index=0,last='',nextOffer=startAt+36+power()*8,afterMagnet=false
+ let stretch=0,since=startAt,pattern=-1,boxes=0,budget=phase,group=0,sceneryAt=20+decor()*2
  let cleanGroup=1,quietUntil=0
  const pool=[],pending=[],confirmed=[]
  function groupPlan(){
@@ -297,8 +370,8 @@ export function course(seed,stats,options={}){
   for(let i=0;i<n;i++){
    const time=clock(),band=bandAt(time.due)
    times.push(time)
-   budget+=objectRates[band]/rates[band]*(time.exit?2:1)
-   if(time.exit||time.pit||time.rapid)fixed+=physical(time)
+   budget+=objectRates[band]/rates[band]*(time.slots||1)
+   if(time.name||time.variant||time.pit)fixed+=fixedCount(time)
    else remaining++
   }
   let left=Math.floor(budget)-fixed
@@ -306,8 +379,8 @@ export function course(seed,stats,options={}){
   const sequence=motifs[pattern].concat(motifs[(pattern+1)%4])
   for(const [i,time] of times.entries()){
    const band=bandAt(time.due)
-   let slot=challenge(time)
-   if(!slot&&!time.exit){
+   let slot
+   if(!time.name&&!time.variant&&!time.pit){
     remaining--
     const min=Math.max(1,left-3*remaining),max=Math.min(3,left-remaining)
     slot=sequence[i]
@@ -317,8 +390,9 @@ export function course(seed,stats,options={}){
     if(size(slot[0])!==count)slot=choose(fillers[count])
     if(!band&&count===2&&i>2)slot=choose([['CC-',1],['-CC',-1],['C-C',0]])
     if(!band&&count===1)slot=['-L-',0]
+    if(!band&&group===1&&i<3)slot=[opener[i],opener[i]==='-CC'?-1:0]
     if(band===1&&count===2)slot=choose([['R-C',-1,0],['C-R',1,0],['-CC',-1],['CC-',1]])
-    left-=count
+    left-=size(slot[0])
    }
    pending.push({time,slot,sign,group,groupEnd:i===n-1})
   }
@@ -326,19 +400,29 @@ export function course(seed,stats,options={}){
  function build(){
   if(!pending.length)groupPlan()
   const {time,slot,sign,group,groupEnd}=pending.shift()
-  const {due,gap}=time,band=bandAt(due),slots=time.exit?2:1
-  if(due-since>=20+original%3){stretch=(stretch+1)%3;since=due}
+  const {due,gap}=time,band=bandAt(due),slots=time.slots||1
+  if(due-since>=sceneryAt){stretch=(stretch+1)%3;since=due;sceneryAt=20+decor()*2}
   const row=pool.pop()||{pickups:Array.from({length:4},()=>({}))}
   const slow=Math.min(cap,speeds[bandAt(due-.4)])
   Object.assign(row,{at:distanceAt(due,cap),due,band,index,gap,stretch,offer:'',
    hit:false,crossed:false,bypass:false,announced:false,checkpoint:null,exits:null,group,groupEnd,
    slots,original:time.original,rapid:time.rapid||0,alternate:undefined,cap,speed:speedAt(due,'infinite',cap),
    acceleration:speedAt(due+.5,'infinite',cap)-speedAt(due-.5,'infinite',cap),
-   slow,fast:cap,tail:Math.ceil(2.24/slow/step)+1})
+   slow,fast:cap,tail:Math.ceil(2.24/slow/step)+1,
+   family:time.family||'',pattern:time.name||'',part:time.part||0,length:time.length||0,
+   slalom:time.name==='slalom'?time.part:0,split:false})
   stats.planned+=slots
-  if(time.exit){
-   linkedTurn(row,time.exit,time.kind==='slide')
-   quietUntil=due+.32+1.6
+  if(!slot){
+   if(time.pit<3)row.alternate=time.pit===1?0:sign
+   if(time.variant)row.alternate=time.variant==='bank'?0:sign
+   if(time.key==='P')row.alternate=time.sign
+   authored(row,{sign,...time})
+   if(row.exit)quietUntil=due+1.92
+   if(row.part===1)stats.families[row.pattern]=(stats.families[row.pattern]||0)+1
+   if(!movement)for(const h of row.hazards)if(h?.motion){
+    h.motion='';h.speed=0;h.path=''
+    row.motion=''
+   }
   }else{
    let [plan,target,alt]=slot
    // Keep the exit instruction exclusive. A moving warning needs a
@@ -346,11 +430,11 @@ export function course(seed,stats,options={}){
    if(due<quietUntil){
     plan=['','-L-','C-C','CLC'][size(plan)];target=0;alt=undefined
    }
-   if(!time.pit&&!time.rapid&&(afterMagnet||rewards&&due>=nextOffer)){
-    const choices=powerKeys.slice(0,rewards).filter(k=>(k!==last||rewards===1)&&(k!=='guard'||band>=2&&random()<.38))
+   if((afterMagnet||rewards&&due>=nextOffer)){
+    const choices=powerKeys.slice(0,rewards).filter(k=>(k!==last||rewards===1)&&(k!=='guard'||band>=2&&power()<.38))
     if(!afterMagnet&&choices.length){
      // Leave room for a four-beat challenge before the next free row.
-     row.offer=last=choose(choices);nextOffer=due+25+random()*8
+     row.offer=last=choices[Math.floor(power()*choices.length)];nextOffer=due+25+power()*6
     }
     afterMagnet=row.offer==='magnet'
     plan=size(plan)===3?'LCA':size(plan)===2?'L-C':'L--'
@@ -370,13 +454,20 @@ export function course(seed,stats,options={}){
    const direction=/[sjt]/.test(plan)?(++boxes%2?1:-1):sign
    row.alternate=alt===undefined?undefined:alt*sign||0
    layout(row,plan,target,sign,direction)
+   if(challenges&&band>=2&&row.motion==='roll'){
+    const h=row.hazards.find(o=>o?.motion==='roll'&&o.span===1)
+    if(h){
+     if(!h.lane&&index%3===0)h.path='diagonal'
+     else if(h.lane&&index%3===1){h.path='bank';h.direction=-h.lane}
+     else if(index%3===2)h.path='accelerate'
+    }
+   }
   }
   budget-=row.objects
   index+=slots
   return row
  }
- // Keep a linked turn or a four-beat run private until both joins
- // have passed. A failed group is replaced as a unit before any cue.
+ // Keep the whole pattern private until both joins have been tested.
  function certify(previous){
   for(const row of confirmed){
    row.exits=reachable(row,previous)
@@ -385,39 +476,43 @@ export function course(seed,stats,options={}){
   }
   return true
  }
+ function replaceGroup(first){
+  const last=confirmed.at(-1)
+  const times=first.original||[first.due]
+  const count=first.original?confirmed.length-1:1
+  const removed=confirmed.splice(0,count)
+  const restored=times.map((due,i)=>{
+   const r={...first,index:first.index+i,due,at:distanceAt(due,cap),gap:(times[i+1]??(first.original?last.due:due+first.gap))-due,
+    slots:1,groupEnd:i===times.length-1,alternate:undefined,rapid:0,slalom:0,split:false,
+    pattern:'',family:'',length:0,part:0,offer:'',pickups:Array.from({length:4},()=>({}))}
+   layout(r,i%2?'C-C':'CLC',0)
+   return r
+  })
+  for(const row of removed){budget+=row.objects;pool.push(row)}
+  for(const row of restored)budget-=row.objects
+  confirmed.unshift(...restored)
+  stats.substitutions+=restored.length
+ }
  function next(previous,origin){
   if(!confirmed.length){
    const first=build()
    confirmed.push(first)
-   const extra=first.exit?1:first.rapid?4:0
-   for(let i=0;i<extra;i++)confirmed.push(build())
+   for(let i=0;i<first.length;i++)confirmed.push(build())
    if(!certify(previous)){
     stats.rejected++
-    if(stats.replacements.length<12)stats.replacements.push({seed:original,index:first.index,due:first.due})
-    if(first.exit){
-     const [a,b]=first.original
-     // Restore both reserved beats if a turn fails either join.
-     const second={...first,index:first.index+1,due:b,at:distanceAt(b,cap),gap:confirmed[1].due-b,
-      slots:1,objects:3,pickups:Array.from({length:4},()=>({}))}
-     Object.assign(first,{slots:1,objects:first.objects-3,due:a,at:distanceAt(a,cap),gap:b-a,groupEnd:false})
-     confirmed.splice(1,0,second)
-    }
-    for(const row of confirmed){
-     const count=Math.min(row.objects,3)
-     row.alternate=undefined;row.offer='';row.rapid=0
-     budget+=row.objects-count
-     layout(row,['','-L-','C-C','CLC'][count],0)
-     stats.substitutions++
-    }
+    const key=first.pattern||'ordinary'
+    stats.fallbacks[key]=(stats.fallbacks[key]||0)+1
+    if(stats.replacements.length<12)stats.replacements.push({seed,index:first.index,due:first.due,key})
+    replaceGroup(first)
     if(!certify(previous))throw Error('No safe Lantern Run route at '+first.due)
    }
    for(const row of confirmed)trail(row)
   }
   const row=confirmed.shift()
-  if(row.exit||row.rapid===1)cleanGroup++
-  row.cleanGroup=cleanGroup
-  row.cleanEnd=(row.exit||row.rapid===4||!row.rapid&&row.groupEnd)?cleanGroup++:0
   row.at-=origin
+  if(row.part===1)cleanGroup++
+  row.cleanGroup=cleanGroup
+  row.cleanEnd=(row.length?row.part===row.length:row.groupEnd)?cleanGroup++:0
   return row
  }
  return {next,recycle:row=>pool.push(row)}

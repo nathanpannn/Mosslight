@@ -62,14 +62,24 @@ export const depth={cart:.94,log:.47,arch:.49}
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function hazardX(row,i,t){
  const h=row.hazards?.[i]
- if(h?.motion==='box')return Math.min(4.4,Math.max(-4.4,h.lane*laneWidth+h.direction*h.speed*t))
+ if(h?.path==='diagonal')return (h.lane-h.direction*(1-ease((t+.58)/.58)))*laneWidth
+ if(h?.path==='bank')return (h.lane-h.direction*1.15*(1-ease((t+1.18)/.6)))*laneWidth
+ if(h?.motion==='box')return Math.min(4.4,Math.max(-4.4,h.lane*laneWidth+h.direction*h.speed*(t-(h.delay||0))))
  if(h?.motion==='stop')return h.direction*laneWidth*(ease((t+1.45)/.85)-1)
  return (h?h.lane:i-1)*laneWidth
 }
 export const hazardY=(row,i,t)=>row.hazards?.[i]?.motion==='banner'?1.85*(1-ease((t+1.5)/.85)):0
+// Signed roll travel from this object's contact. The accelerating trunk
+// reaches its terminal speed at contact, then holds it.
+export function rollTravel(h,t){
+ const elapsed=t-(h.delay||0)
+ if(h.path!=='accelerate'||elapsed>=0)return h.speed*elapsed
+ const ramp=Math.max(-2,elapsed)
+ return h.speed*(elapsed+.19*ramp*(2*elapsed-ramp))
+}
 export function ahead(row,i,delta,t){
  const h=row.hazards?.[i]
- return delta+(h?.offset??(row.combo&&row.lanes[i]==='cart'&&h?.motion!=='box'?1.3:0))-(h?.motion==='roll'?h.speed*t:0)
+ return delta+(h?.offset??(row.combo&&row.lanes[i]==='cart'&&h?.motion!=='box'?1.3:0))-(h?.motion==='roll'?rollTravel(h,t):0)
 }
 export const until=(row,s)=>row.due===undefined?(row.at-s.local)/s.speed:row.due-s.time
 
@@ -82,6 +92,7 @@ export function contactLane(row,p,prevX,low,duck,before,after,t=0){
   if(!key||row.hazards&&!h)continue
   // A pit is an unsupported interval, including its trailing lip.
   // Its bounds are local to row.at and survive a road rebase.
+  if(h?.path==='bank'&&t+step<-.58)continue
   const pit=key==='pit'
   const z=pit?(h.far-h.near)*.5:h?.shape==='t'?.61:depth[key]
   const a=ahead(row,i,before,t),b=ahead(row,i,after,t+step)

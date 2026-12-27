@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {assembly} from './magic.js'
 import {rng} from './land.js'
-import {lift,crouch,laneWidth,impactTime,recoilAt,hazardX,hazardY,ahead,until} from './lanternRun.js'
+import {lift,crouch,laneWidth,impactTime,recoilAt,hazardX,hazardY,ahead,until,rollTravel} from './lanternRun.js'
 
 const {sin,cos,PI}=Math
 function paintTexture(w,h,paint){
@@ -272,6 +272,15 @@ function obstacle(kind,mat,tier){
    a.box(0xe66188,d*.24,0,0,.194,.56,.22)
    a.box(0xe4fffe,d*.24,.286,0,.21,.18,.23)
   }
+ }else if(kind==='trackL'||kind==='trackR'){
+  const d=kind==='trackR'?1:-1
+  for(let i=0;i<6;i++)a.box(gold,-d*laneWidth*i/6,.055,-i*.64,.20,.03,.46,0,d*.52)
+  for(const side of [-1,1])a.box(0xffeda0,side*.21,.06,0,.57,.04,.10,0,-side*.56)
+ }else if(kind==='gate'){
+  for(const side of [-1,1]){
+   a.box(0x6affce,side*.60,.042,0,.084,.03,1.25)
+   a.box(gold,side*.19,.054,-.08,.51,.04,.12,0,-side*.66)
+  }
  }else if(kind==='target'){
   for(let j=-3;j<=3;j++)a.box(j%2?0xffc347:ink,j*.243,.034,0,.23,.02,1.34,0,.21)
  }else if(kind.startsWith('pit')){
@@ -416,9 +425,9 @@ export function lanternScene(renderer,hero,quality,halo){
   const m=batches[name]=new T.InstancedMesh(model.geometry,model.material,count)
   m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m)
  }
- for(const key of ['cart','log','arch','light','roll1','roll2','roll3','roof','pit1','pit2','pit3','arrowL','arrowR','rail','j','s','t','P','H','S','banner','target','gold','guard','magnet'])batch(key,obstacle(key,mat,tier),32)
+ for(const key of ['cart','log','arch','light','roll1','roll2','roll3','roof','pit1','pit2','pit3','arrowL','arrowR','rail','j','s','t','P','H','S','banner','target','trackL','trackR','gate','gold','guard','magnet'])batch(key,obstacle(key,mat,tier),key==='light'?64:32)
  const haloMat=new T.MeshBasicMaterial({map:halo,color:0xff922e,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
- batch('glow',new T.Mesh(new T.PlaneGeometry(1,1),haloMat),64)
+ batch('glow',new T.Mesh(new T.PlaneGeometry(1,1),haloMat),96)
  function place(key,x,y,z,size=1,tilt=0,length=size){
   const b=batches[key]
   if(b.count===b.instanceMatrix.count)throw Error('Lantern Run pool overflow '+key)
@@ -597,13 +606,15 @@ export function lanternScene(renderer,hero,quality,halo){
   for(const row of s.rows){
    if(row.bypass)continue
    const z=s.local-row.at,eta=until(row,s)
+   if(row.slalom&&z<2)place('gate',row.lane*laneWidth,.02,z)
    for(let i=0;i<(row.hazards?.length??3);i++){
     const o=row.hazards?.[i],key=o?.key||row.lanes[i]
-    if(!key||row.hazards&&!o||z>=(row.exit||row.pit?8:3)||z< -50)continue
+    if(!key||row.hazards&&!o||z-(o?.offset||0)>=(row.exit||row.pit?8:3)||z< -50)continue
     const moving=key==='pit'?'pit':o?.motion
     let depth=-ahead(row,i,-z,-eta),size=1,tilt=0
     const x=hazardX(row,i,-eta),y=hazardY(row,i,-eta)
-    if(moving&&(!turn||row.index<turn.index)&&!row.hit&&eta<=2.4&&eta>.18){
+    const remaining=eta+(o?.delay||0)
+    if(moving&&(!turn||row.index<turn.index)&&!row.hit&&remaining<=2.4&&remaining>.18){
      if(nearest<0)nearest=row.index
      const near=row.index===nearest
      const sign=signs[o.id%64],side=o.direction<0?0:1
@@ -613,9 +624,9 @@ export function lanternScene(renderer,hero,quality,halo){
      // At maximum speed the log is 46.4 m away with 1.6 s left.
      // Keep the width marker in front of the far plane, clear of fog.
      const signZ=Math.max(-32,depth)
-     sign.position.set(o.lane*laneWidth,(moving==='banner'?4:2.88)+(near?0:1.32),signZ)
+     sign.position.set(o.lane*laneWidth,(moving==='banner'||row.split&&o.delay||row.pit&&moving==='box'?4.35:2.88)+(near?0:1.32),signZ)
      sign.scale.setScalar((back-signZ)*2*Math.tan(camera.fov*PI/360)*Math.max(.041,22/scene.userData.height)*(near?1:.81))
-     sign.material.opacity=Math.min(near?1:.7,(eta-.18)*6)
+     sign.material.opacity=Math.min(near?1:.7,(remaining-.18)*6)
     }
     if(key==='pit'){
      place('pit'+o.span,x,0,depth,1,0,(o.far-o.near)/4)
@@ -623,8 +634,8 @@ export function lanternScene(renderer,hero,quality,halo){
     }
     if(moving==='stop')place('target',0,.03,z)
     if(moving==='box'){
-     place(o.direction>0?'arrowR':'arrowL',0,.02,z)
-     if(o.shape==='s')place('rail',0,0,z)
+     place(o.direction>0?'arrowR':'arrowL',0,row.pit?.12:.02,depth)
+     if(o.shape==='s')place('rail',0,0,depth)
     }
     // The struck object clears away without disturbing adjacent lanes.
     if(row.index===hit?.row&&i===hit.lane){
@@ -635,9 +646,18 @@ export function lanternScene(renderer,hero,quality,halo){
      size=1-u*u
     }
     if(moving==='roll'){
-     const angle=tilt-eta*o.speed/.25
+     const angle=tilt+rollTravel(o,-eta)/.25
+     if(o.path||row.split){
+      const end=o.lane*laneWidth
+      if(o.path==='diagonal')place(o.direction>0?'trackR':'trackL',end,0,z)
+      else place('target',end,.01,z-(o.offset||0),.92)
+      if(o.path==='bank'&&eta>.5&&eta<2.5)for(let j=0;j<5;j++){
+       const sway=reduced?0:.14*sin(14*t+j)
+       place('guard',end-o.direction*(1.3+j*.15+sway),.35+j*.24+sway,z-1-j*.24,.34,j+sway)
+      }
+     }
      place('roll'+o.span,x,.25*(1-cos(angle)),depth-.25*sin(angle),size,angle)
-     for(let k=0;k<o.span;k++)place('contact',(i+k-1)*laneWidth,.011,depth,size*.76)
+     for(let k=0;k<o.span;k++)place('contact',x+(k-(o.span-1)/2)*laneWidth,.011,depth,size*.76)
     }else{
      const model=o?.shape==='roof'?'roof':moving==='box'||o&&'PHS'.includes(o.shape)?o.shape:moving==='banner'?'banner':key
      place(model,x,y,depth,size,tilt)
@@ -646,12 +666,15 @@ export function lanternScene(renderer,hero,quality,halo){
    }
    for(const q of row.pickups){
     if(row.hit||q.taken||z-q.offset>2.1||z-q.offset< -49)continue
-    const height=row.lanes[q.lane+1]
-    const arc=height==='pit'?.6+1.43*Math.max(0,1-(q.offset/(row.speed*.35))**2):0
-    const y=(arc||(row.exit?.54:q.offset===0?height==='log'?1.74:height==='arch'?.55:.87:.87))+(reduced?0:.041*sin(t*3+q.offset))
-    const x=q.lane*laneWidth
-    place(q.power||'light',x,y,z-q.offset)
-    place('glow',x,y,z-q.offset+.24,q.power?1.42:1.03)
+    for(let copy=0;copy<(q.other===undefined?1:2);copy++){
+     const lane=copy?q.other:q.lane,height=row.lanes[lane+1]
+     const u=q.time??(q.offset/s.speed)
+     const arc=height==='pit'||height==='log'?Math.max(0,1-(u/.35)**2):0
+     const y=(height==='arch'?.55:.82+arc*1.2)+(reduced?0:.041*sin(t*3+q.offset))
+     const x=lane*laneWidth
+     place(q.power||'light',x,y,z-q.offset)
+     place('glow',x,y,z-q.offset+.24,q.power?1.42:1.03)
+    }
    }
   }
   if(!reduced&&s.pickupTime!==undefined){

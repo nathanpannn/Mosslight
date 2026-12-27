@@ -30,7 +30,9 @@ In **Infinite**, stripes mark where a cart stops. A long arrow shows which way a
 
 Jump across both striped edges of a gap. Wait until you clear the far edge before swiping down. For a paired turn, enter the middle lane, swipe up to jump or down to slide, then swipe sideways towards the exit arrow. You can use the large buttons for both moves.
 
-Jump for the star to double base lantern points, the magnet to pull in nearby lanterns or the leaf to protect one heart. Your Classic, v0.8.0 and v0.8.1 records stay separate from your new Infinite best.
+Move twice on foot through the three slalom gates. Watch for split logs arriving at different times. For rapid sequences, land before the next jump or slide.
+
+Either marked trail keeps your chain going. Collect 20 consecutive lanterns for 2× points, 40 for 3×, 60 for 4× and 100 for 5×. A star adds 10 per lantern, a magnet pulls nearby lanterns and a leaf protects one heart. If a previous Infinite best is higher, it appears below your current one.
 
 ## Updating in the same browser
 

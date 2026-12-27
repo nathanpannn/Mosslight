@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {layout,linkedTurn,course,diagnostics,newRun,move,advance,runner,lift,crouch,step,collision,distanceAt} from '../src/lanternRun.js'
+import {patterns,layout,linkedTurn,course,diagnostics,newRun,move,advance,runner,lift,crouch,step,collision,distanceAt} from '../src/lanternRun.js'
 import {pilot} from './lanternPilot.js'
 
 const speeds=[7,9,11.5,13.5,15.5,17],lanes=[-1,0,1]
@@ -59,7 +59,7 @@ test('Pits require sustained lift across both edges at six speeds, including a l
 test('Linked turns need a sideways input at every entry, exit and display phase',()=>{
  for(const roof of [false,true]){
   let cases=0
-  for(const speed of speeds.slice(3))for(const exit of [-1,1]){
+  for(const speed of [10.875,11.5,12.5,13.5,15.5,17])for(const exit of [-1,1]){
    const row=linkedTurn(body(speed),exit,roof)
    if(roof)assert.equal(row.hazards[0].id,row.hazards[1].id)
    for(const lane of lanes)for(const fps of rates)for(const phase of phases)
@@ -73,22 +73,26 @@ test('Linked turns need a sideways input at every entry, exit and display phase'
     cases++
    }
   }
-  assert.equal(cases,3240)
+  assert.equal(cases,6480)
  }
 })
 
-test('Four rapid actions in one lane tolerate independently early and late presses',()=>{
- let cases=0
- for(const speed of speeds.slice(3)){
-  const rows=['WWW','AAA','III','WWW'].map((plan,i)=>layout({...body(speed,i),beat:[0,.9,1.85,2.8][i]},plan,0))
-  for(const lane of lanes)for(const fps of rates)for(const phase of phases)
-  for(const a of offsets)for(const b of offsets){
-   const inputs=[[-.35+a,'up'],[.50+b,'down'],[1.5+a,'up'],[2.45+b,'up']]
-   assert.equal(replay(rows,speed,fps,phase,lane,inputs,3.1),'')
-   cases++
+test('All rapid patterns tolerate early and late presses at every entry and frame phase',()=>{
+ for(const name of ['original','reverse','five','six']){
+  let cases=0
+  const [cost,notes,beats]=patterns[name]
+  assert.equal(cost,notes.length)
+  for(const speed of speeds.slice(2)){
+   const rows=[...notes].map((c,i)=>layout({...body(speed,i),beat:Math.round(beats[i]*120)*step},c.repeat(3),0))
+   for(const lane of lanes)for(const fps of rates)for(const phase of phases)
+   for(const a of offsets)for(const b of offsets){
+    const inputs=rows.map((row,i)=>[row.beat+(i%2?b:a)-(row.type==='arch'?.4:.35),row.type==='arch'?'down':'up'])
+    assert.equal(replay(rows,speed,fps,phase,lane,inputs,beats.at(-1)+.45),'')
+    cases++
+   }
   }
+  assert.equal(cases,1296)
  }
- assert.equal(cases,972)
 })
 
 test('A pit spans a rebase, takes one heart or guard and leaves a reachable exit',()=>{
@@ -111,49 +115,63 @@ test('A pit spans a rebase, takes one heart or guard and leaves a reachable exit
  }
 })
 
-test('New clock, gradual introductions, uninterrupted groups and mirrored turns',()=>{
- for(let seed=1;seed<=12;seed++){
-  const stats=diagnostics(),road=course(seed,stats),counts=speeds.map(()=>0)
-  let prev,exit,kind,lastPit=-Infinity,wide=false,rapid=0,first=0
+test('Teaching reservations, history, repeats and uninterrupted authored groups',()=>{
+ const seen=new Set(),paths=new Set()
+ let repeats=0
+ for(let seed=1;seed<=16;seed++){
+  const stats=diagnostics(),road=course(seed,stats),counts=speeds.map(()=>0),history=[],first={}
+  let prev,exit,streak=0,origin=0
   for(;;){
    const q=road.next(prev,0)
    if(q.due>=720)break
+   const slot=counts[q.band]
    counts[q.band]+=q.slots
    if(!prev)assert.ok(Math.abs(q.due-1.9)<1e-8)
    if(q.index<3)assert.equal(q.motion,'')
-   if(prev?.exit&&q.motion)assert.ok(q.due-prev.due>=1.92)
-   if(q.band===0&&q.motion==='roll')assert.equal(q.hazards.filter(h=>h?.motion==='roll').length,1)
-   if(q.band===0)assert.equal(q.pit,null)
-   if(q.band===1&&q.pit){
-    assert.equal(q.pit.span,1)
-    assert.ok(q.due-lastPit>=12)
-    lastPit=q.due;first++
+   for(const h of q.hazards)if(h?.path)paths.add(h.path)
+   if(prev?.exit&&q.motion&&!q.part)assert.ok(q.due-prev.due>=1.92)
+   const lesson=q.exit?(q.pit?'jump':'slide'):q.pit?'pit'+q.pit.span:q.rapid?'rapid':''
+   if(lesson)first[lesson]??=[q.band,slot]
+   if(q.part===1){
+    origin=q.due
+    assert.notEqual(history.at(-1),q.family)
+    assert.ok(history.filter(k=>k===q.family).length<2)
+    if(history.push(q.family)>4)history.shift()
+    seen.add(q.pattern)
    }
-   if(q.band===2&&q.pit?.span===3)wide=true
-   if(q.exit||q.rapid){
-    assert.ok(wide&&q.due>=180&&!q.offer)
-    assert.equal(q.alternate,undefined)
+   if(q.part){
+    assert.equal(q.offer,'')
+    assert.equal(Math.round(120*(q.due-origin)),Math.round(120*patterns[q.pattern][2][q.part-1]))
+    if(q.part>1)assert.equal(q.part,prev.part+1)
+    if(q.pattern==='five')assert.ok(q.due>=180)
+    if(q.pattern==='six')assert.ok(q.due>=300)
    }
-   if(q.exit||q.rapid===1){
-    const next=q.exit?q.type:'rapid'
-    assert.notEqual(next,kind);kind=next
+   if(q.split){
+    const pair=q.hazards.filter(Boolean)
+    assert.equal(new Set(pair.map(h=>h.id)).size,2)
+    assert.ok(pair[0].speed!==pair[1].speed)
+    assert.ok(q.hazards[1].delay>=.45&&q.hazards[1].delay<=.65)
    }
    if(q.exit){
-    if(exit)assert.equal(q.exit,-exit)
+    if(q.exit===exit)repeats++
+    streak=q.exit===exit?streak+1:1
+    assert.ok(streak<=3)
     exit=q.exit
     assert.ok(q.exits.every(p=>p.lane===exit))
    }
-   if(q.rapid){
-    if(q.rapid===1)rapid=q.due
-    assert.ok(Math.abs(q.due-rapid-[0,.9,1.85,2.8][q.rapid-1])<1e-7)
-   }
-   if(prev&&prev.band===5&&!q.rapid&&!prev.rapid&&!prev.exit&&!q.exit)assert.ok(q.due-prev.due<=1.11)
    prev=q
   }
-  assert.equal(first,2)
-  assert.deepEqual(counts,[20,45,75,108,171,240])
+  for(const [key,b,a,z] of [['pit1',0,10,12],['pit2',1,4,13],['pit3',1,23,30],['jump',1,36,43],['slide',2,8,21],['rapid',2,30,42]]){
+   const [band,index]=first[key]
+   assert.ok(band===b&&index>=a&&index<=z)
+  }
+  assert.deepEqual(counts.slice(0,5),[20,45,75,108,171])
+  assert.ok(Math.abs(counts[5]-240)<=1)
   assert.equal(stats.rejected,0)
  }
+ assert.deepEqual(seen,new Set(Object.keys(patterns)))
+ assert.deepEqual(paths,new Set(['bank','accelerate','diagonal']))
+ assert.ok(repeats>0)
 })
 
 test('A gate, pit and exit cannot stack penalties or award a clean group after one mistake',()=>{
@@ -174,9 +192,9 @@ test('A gate, pit and exit cannot stack penalties or award a clean group after o
 
 test('Boost timers never change the route, including a boost active across the first gate',()=>{
  for(const fps of rates)for(const effect of ['guard','magnet','gold']){
-  const s=newRun('infinite',19,{startAt:480}),driver=pilot(fps)
+  const s=newRun('infinite',19),driver=pilot(fps)
   let started=false
-  for(let i=0;i<fps*16;i++){
+  for(let i=0;i<fps*91;i++){
    const turn=s.rows.find(q=>q.exit)
    if(!started&&turn&&turn.due-s.time<1.7){
     s.effect=effect;s.expires=s.time+5;started=true

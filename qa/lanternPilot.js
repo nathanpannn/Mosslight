@@ -20,7 +20,7 @@ export function pilot(fps,{chase=true,delay=.30,miss=false}={}){
     }
     return
    }
-   if(delta&&!p.changing&&!p.used&&!bend&&left<=(row.exit?.92:row.pit?.70:.65)+1e-9)shift(delta)
+   if(delta&&!p.changing&&!p.used&&!bend&&left<=(row.exit?.92:row.slalom>1?.31:row.pit?.70:.65)+1e-9)shift(delta)
    if(key&&acted!==row.index&&left<=lead+1e-9){
     s.input(key==='arch'?'down':'up')
     acted=row.index

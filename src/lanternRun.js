@@ -1,16 +1,17 @@
+import {resolvePickup} from './lanternScore.js'
 // The original Infinite field stays readable by v0.7.1 on rollback.
 import {runner,move,advance,lift,crouch,step,laneWidth,impactTime,contactLane,ahead,hazardX,collision,until} from './lanternMotion.js'
 import {course,diagnostics,recoverable,speedAt,maxSpeed,distanceAt} from './lanternCourse.js'
 export * from './lanternMotion.js'
 export * from './lanternCourse.js'
 export const modes=['Festival','Practice','Infinite']
-export const recordKey=mode=>mode==='infinite'?'flight':mode
-export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,flight:0,lantern:false})
+export const recordKey=mode=>mode==='infinite'?'v083':mode
+export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,flight:0,v083:0,lantern:false})
 export function validRecords(r){
  const score=v=>Number.isSafeInteger(v)&&v>=0
  return r!==null&&typeof r==='object'&&typeof r.lantern==='boolean'&&
   modes.every(k=>score(r[k.toLowerCase()]))&&(r.rush===undefined||score(r.rush))&&(r.surge===undefined||score(r.surge))&&
-  (r.flight===undefined||score(r.flight))
+  (r.flight===undefined||score(r.flight))&&(r.v083===undefined||score(r.v083))
 }
 export function recordRun(r,run){
  const key=recordKey(run.mode)
@@ -90,9 +91,10 @@ function magnetCanReach(p,row,q){
 export function newRun(mode,seed=1,options={}){
  const infinite=mode==='infinite',start=infinite?options.startAt||0:0,cap=options.cap??maxSpeed
  const initial=distanceAt(start,cap),stats=diagnostics()
+ const chains=infinite&&options.chains!==false
  const road=infinite?course(seed,stats,options):null
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const state={mode,seed,stats,p:runner(),rows:[],score:0,hearts:3,metres:initial,lanterns:0,streak:0,time:start,slow:0,shield:0,hits:0,
+ const state={mode,seed,stats,p:runner(),rows:[],score:0,hearts:3,metres:initial,lanterns:0,streak:0,chain:0,bestChain:0,multiplier:1,lanternPoints:0,award:0,awardTime:-1,tierTime:-1,time:start,slow:0,shield:0,hits:0,
   effect:'',expires:0,landed:-10,flash:0,recoil:0,stepBack:0,impact:null,notice:'',noticeTime:0,finished:false,origin:initial,local:0,speed:speedAt(start,mode,cap)}
  // Minimum necessary moves over the trailing minute. A jump or slide
  // is one action, each lane change costs one. A crossing cart ends at
@@ -136,13 +138,18 @@ export function newRun(mode,seed=1,options={}){
  }
  function tell(text,seconds){state.notice=text;state.noticeTime=seconds}
  function collect(s,row,q){
-  const x=q.lane*laneWidth
+  const branch=q.other!==undefined&&Math.abs(s.p.x-q.other*laneWidth)<=.83
+  const x=(branch?q.other:q.lane)*laneWidth
   const direct=Math.abs(s.p.x-x)<=.83
   if(!direct&&(s.effect!=='magnet'||!magnetCanReach(s.p,row,q)))return
   if(q.power){
    if(s.effect||!direct)return
    s.effect=q.power;s.expires=s.time+(q.power==='guard'?8:5)
    stats.collected++
+   q.state='collected'
+  }else if(chains){
+   const points=resolvePickup(s,q,'collected')
+   stats.extra+=direct?(s.effect==='gold'?10:0):points
   }else{
    const gold=s.effect==='gold'?10:0
    const points=10+gold+Math.min(5,s.streak++)
@@ -164,6 +171,11 @@ export function newRun(mode,seed=1,options={}){
    return
   }
   row.hit=true
+  if(infinite)for(const q of row.pickups)if(!q.taken){
+   // A passed opportunity stays missed. Future beats removed by the
+   // collision, including the exit trail, have no effect on the chain.
+   resolvePickup(s,q,after+q.offset<-.47?'missed':'cancelled')
+  }
   if(!infinite){
    s.shield=1.65;s.slow=1.1
    tell(hit==='log'?'Jump over logs':hit==='arch'?'Slide under arches':'Dodge the carts',1.1)
@@ -180,6 +192,7 @@ export function newRun(mode,seed=1,options={}){
   // pose, including a pending input, has no recoverable route.
   const next=s.rows.find(q=>q.index>row.index)
   if(!s.finished&&next&&!recoverable(next,s)){
+   for(const q of next.pickups)if(!q.taken)resolvePickup(s,q,'cancelled')
    next.bypass=true;stats.bypassed++;broken=next.cleanGroup
   }
  }
@@ -218,13 +231,16 @@ export function newRun(mode,seed=1,options={}){
     }
    }
    if(!row.hit)for(const q of row.pickups){
-    if(!q.taken&&Math.abs(after+q.offset)<=.47)collect(s,row,q)
+    if(q.taken)continue
+    const z=after+q.offset
+    if(Math.abs(z)<=.47)collect(s,row,q)
+    if(infinite&&!q.taken&&z<-.47)resolvePickup(s,q,'missed')
    }
   }
   if(recent.length&&recent[0].time<=s.time-60)measure()
-  s.score=Math.floor(s.metres-initial)+bonus
+  s.score=Math.floor(s.metres-initial)+bonus+s.lanternPoints
   if(mode==='festival'&&ticks>=7200)s.finished=true
-  if(s.rows[0].at<s.local-9){
+  if(s.rows[0].at<s.local-(s.rows[0].split?15:9)){
    const oldRow=s.rows.shift()
    if(oldRow.cleanEnd&&oldRow.cleanEnd>broken)stats.clean++
    road?.recycle(oldRow)

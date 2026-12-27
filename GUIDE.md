@@ -119,21 +119,22 @@ Use **← / →** or **A / D** to move one lane. Jump a log with **↑** or **Sp
 
 * A striped patch shows where a cart stops. A long arrow across the road marks a crate that keeps moving. The sign hangs over the lane where the crate will cross your path. Jump a low crate, slide under a hanging one or dodge a tall stack.
 * A rolling log can cover one, two or all three lanes. Jump once to clear the whole trunk. You can steer in the air to line up the next move.
-* Gaps have striped edges and a bright far lip. Stay on solid ground or jump over **both** edges. Dropping early costs a heart. Start watching for narrow gaps after 30 seconds. Wider gaps arrive after 90 seconds.
-* After three minutes, look for paired arrows. Enter the centre lane, then **jump or slide first**. While the move is active, swipe or steer towards the exit arrow. You can change lanes under both beams without standing up. For a rapid sequence, jump the log, slide under the arch, jump the gap, then jump the next log. Let your feet touch down before pressing Slide.
+* Gaps have striped edges and a bright far lip. Stay on solid ground or jump over **both** edges. Dropping early costs a heart. The first gap appears about 16–19 seconds in. Wider gaps follow in the second minute. For two consecutive gaps, land on the strip between them and jump again.
+* In the second minute, look for paired arrows. Enter the centre lane, then **jump or slide first**. While the move is active, swipe or steer towards the exit arrow. You can change lanes under both beams without standing up. The exit can be on the same side twice. Let your feet touch down before pressing Slide.
+* Watch for a log rolling off the bank, a diagonal trail or a pair of logs arriving at different times. Take the open lane or jump over the first log. The cart slalom has three marked openings. Make two separate lane changes on foot. Later sequences can ask for up to six quick moves.
 * Losing a heart makes your runner stumble briefly. You can still steer, jump or slide as usual. The heart display shows the loss while the next prompt stays visible. A star on the results screen counts clean sequences without changing your score.
 
 At a bonus fork, jump the outside log for the item just beyond it. To skip the item, take the open lane or slide under the opposite arch. The timer pauses with the game. You can have one boost at a time.
 
 | Item | Effect |
 | --- | --- |
-| Golden lantern ★ | For 5 seconds each lantern gives 20 base points. Streak points and distance stay the same. |
+| Golden lantern ★ | Adds 10 points to each collected lantern for 5 seconds, at any multiplier. |
 | Firefly magnet | For 5 seconds pull in nearby lanterns up to one lane away. Barriers block the pull. |
-| Leaf guard | Protect one heart for up to 8 seconds. A hit breaks the leaf and ends the streak. |
+| Leaf guard | Protect one heart for up to 8 seconds. A hit breaks the leaf. |
 
-The denser course has its own best score. The menu and results keep previous records under **Classic Infinite**, **v0.8.0** and **v0.8.1**. All four records travel with your save.
+Each whole metre gives one point. A lantern starts at 10 points. Collect 20, 40, 60 or 100 in a row to earn **2×, 3×, 4× or 5×** lantern points, starting with that pickup. Take either marked trail at a fork. A missed lantern resets the chain. You keep your points. Skipping a boost or taking a hit has no direct effect on the chain.
 
-Each whole metre scores one point. Lanterns start at ten points each and a streak adds up to five more per lantern. A hit ends the streak. Infinite saves new records during play and on pause. If a save fails, use **Retry save** before leaving.
+**Best** shows your current Infinite record. If an earlier score is higher, **All-time best** appears just below it. Earlier scores travel with your save. Infinite saves new records during play and on pause. If a save fails, use **Retry save** before leaving.
 
 **Market** offers one order per two minutes of village play time. Deliver two matching garden crops or berries, or a single fish. A delivery earns coins, 3–5 spirit seeds and progress toward up to 10 Heart Tree growth. You can skip any day without losing anything.
 
@@ -195,7 +196,7 @@ Choose **Settings → Graphics → Season → Winter** to see the starlit fir an
 
 Watch for the goldfinch on the meadow path, butterflies on clear days and Totoro's little routines when you stand still. Rain, movement and flight change the poses. Close-up woodwork, bark, fern fronds, fur and paw pads add depth while distant trees keep their simpler geometry.
 
-Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. The default **Mix** alternates **Orchard at Dawn**, the current season’s theme and **Lantern Waltz**. Pick **Piano**, **Waltz** or **Seasons** to loop one selection. Find **Soundtrack** and **Music volume** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
+Open **Settings → Graphics → Season** to choose Autumn, Summer, Winter or Spring. Each has its own instrumental loop. The default **Mix** alternates **Orchard at Dawn**, the current season’s theme and **Lantern Waltz**. The seven-minute Piano arrangement changes on repeat. Lantern Run has its own tune that follows your speed. When you return, the valley song resumes where you left it. Pick **Piano**, **Waltz** or **Seasons** to loop one selection. Find **Soundtrack** and **Music volume** under **Controls** on a phone or **Controls & sound** on desktop. Choose **Adventure → Weather → Snow** in Winter for heavier snowfall.
 
 ## Settings
 

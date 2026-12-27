@@ -1,30 +1,27 @@
 # Mosslight review
 
-## Lantern Run checks for v0.8.2
+## Lantern Run checks for v0.8.3
 
-Run `npm test`, then run `node qa/lanternPacing.mjs 100 60` with the last argument set to 30, 60 and 120. Each rate uses the same 100 seeds, the 120 Hz controller, a guided route and a route that takes no boosts. Each trial lasts twelve minutes from the end of the countdown.
+Run `npm test` for the regression suite. Run `node qa/lanternPacing.mjs 100 60` at 30, 60 and 120 Hz by changing the last number. Each frequency replays 100 twelve-minute courses both with and without boosts. A third pass deliberately skips every ninth instruction.
 
 | Elapsed time | Speed at end | Slots/min | Median ordinary gap | Objects/min |
 | --- | ---: | ---: | ---: | ---: |
-| 0–30 s | 9 m/s | 40 | 1.44 s | 101.78 |
-| 30–90 s | 11.5 m/s | 45 | 1.33 s | 111.25 |
-| 90–180 s | 13.5 m/s | 50 | 1.20 s | 113.29 |
-| 3–5 min | 15.5 m/s | 54 | 1.11 s | 134.51 |
-| 5–8 min | 17 m/s | 57 | 1.05 s | 141.06 |
-| 8–12 min | 17 m/s | 60 | 0.98 s | 149.33 |
+| 0–30 s | 9 m/s | 40 | 1.44 s | 99.78 |
+| 30–90 s | 11.5 m/s | 45 | 1.33 s | 112.13 |
+| 90–180 s | 13.5 m/s | 50 | 1.20 s | 112.41 |
+| 3–5 min | 15.5 m/s | 54 | 1.11 s | 135.47 |
+| 5–8 min | 17 m/s | 57 | 1.05 s | 141.11 |
+| 8–12 min | 17 m/s | 60 | 0.99 s | 149.33 |
 
-The first obstacle arrives at 1.90 seconds. Each linked turn uses two scheduled slots and each rapid sequence uses four. A wide pit or log counts once. The two roof beams count as separate bodies with one collision ID. Pickups, scenery and bypassed rows do not count.
+The first contact is at 1.90 seconds. Linked turns and split logs each reserve two slots. A rapid pattern reserves one per move. A wide pit or trunk counts as one physical object. Two beams in the same roof count as two objects with a single penalty. A pattern straddling the twelve-minute cutoff can move one slot across it.
 
-All 600 runs finished without hits, rejected layouts, substitutions, bypasses or missed inputs. Each set of 100 runs delivered 55,778 ordinary rows, 2,539 linked turns and 1,261 four-move sequences. That covers 65,900 slots, 68,439 contact times and 162,161 physical objects. Skipping inputs every ninth row ended all 100 comparison runs at each frame rate, with median survival around 36 seconds.
+### Course and scoring checks
 
-The estimated minimum actions in minutes 1, 3, 4 and 12 averaged 48.31, 59.40, 71.53 and 81.33. The estimate counts lane changes, jumps and slides. Scripted inputs have exact timing information. These results demonstrate playable paths in the tested courses and cannot establish human reaction times.
-
-### Route checks
-
-- Validate the approach, all children and the following row before showing a linked challenge. Keep the active action, lateral position, queued move and Drop state between rows. Each advertised exit must work without boosts.
-- Test at least 10,000 joins per band, ordinary shapes at 201 speeds, 12,960 market replays, 648 pit cases, 6,480 linked turns and 972 rapid sequences. Include both mirrors, early and late inputs, an omitted turn and an early Drop.
-- Check a guard and an unprotected fall at a road rebase. Confirm the same gate cannot charge twice. Test active boosts on entry and unchanged Practice and Festival clocks.
-- Keep `infinite`, `rush`, `surge` and `flight` separate when saving, restarting, transferring and loading older profiles.
+- Run `node qa/lanternMatrix.mjs 60 1 1000` to replay seeds 1–1,000 at 60 Hz. The last two arguments are the first seed and count. Even seeds use the retry opener. Both drivers use public controls and wait 300 ms before the second swipe. Reproduce a failure with its seed and a count of 1.
+- Require all six bands, all three entry lanes at new groups, 10,000 validated joins per band and zero rejected patterns. The ordinary obstacle sweep covers 7–17 m/s in 0.05 m/s steps.
+- Exercise 648 pit cases, 12,960 linked turns and 1,296 cases for each of four rapid patterns. Check mirrored layouts, four input phases, early and late presses, wrong moves, recovery, active boosts and road rebasing.
+- Check every tier boundary, missed and cancelled lanterns, the shared beat at forks, guard breaks, Gold, magnet pulls, ties, a failed save and transfer of `infinite`, `rush`, `surge`, `flight` and `v083`.
+- Run two seven-minute cycles on a simulated audio clock with three trips to the minigame. Check tempo limits, warning attenuation, mute, decoding errors and the order of Mix. See [music notes](assets/MUSIC.md) for the source and tuning.
 
 ### Playtest and display checks
 
@@ -35,17 +32,20 @@ Build the local QA page with `node build.mjs --qa` and run `node qa/server.mjs`.
 - `#surfaces` captures the meadow with and without the HUD, the waterfall from above and at water level, the wet Orchard House path, the reading desk and the hearth in Ultra and Anime.
 - On a physical phone, compare the first four minutes on the same seeds, then repeat the cap run with sound off and the camera reduced. Verify the rolling log width, both pit edges and the exit lane before take-off. Record the first hit, missed cues, failed inputs and reason for retrying. Ask new and returning players to identify lane centres and flag any warning they could not read in time. Record device, preset, seed and run time for each issue.
 
-### Local verification for v0.8.2
+### Local verification for v0.8.3
 
-All 253 automated tests passed. Headless Edge passed 102 touch control checks, 80 cap checks and 50 Lantern Run checks. Each cap configuration finished the same 65-second excerpt with 3,775 points, 179 lanterns, three hearts and no missed scripted inputs. Checks included the jump and slide exit previews at least 1.6 seconds before contact. Desktop and emulated touch checks covered jumping, dropping, impact feedback, saving and reopening the menu.
+All 260 automated tests passed. The 1,000-seed run covered 1,318,014 slots and 4,998,092 collected lanterns across 2,000 runs. There were no hits, missed lanterns, blocked inputs or substitutions. The 100-seed pacing check passed at all three display rates. Each deliberately error-prone player lost all three hearts, with median survival of 36.1 seconds. These are scripted results.
+
+Headless Edge passed 102 touch checks, 80 cap checks and 56 Lantern Run checks. Across all five graphics presets, both layouts and both camera settings, the same 65-second replay ended with 10,995 points, 241 lanterns and three hearts. Both linked exit previews were readable at least 1.6 seconds before contact in that replay.
 
 | Sample | Intervals | Median | 95th percentile | Over 50 ms |
 | --- | ---: | ---: | ---: | ---: |
-| Cap replay, five presets, two layouts, normal and reduced | 60 each | 8.3–8.4 ms | 8.5–8.7 ms | 0 |
-| Desktop file, 1280 × 720 opening | 60 | 8.3 ms | 8.5 ms | 0 |
-| Mobile file, 390 × 844 emulated touch opening | 60 | 8.3 ms | 8.5 ms | 0 |
+| Cap replay, 20 configurations | 60 each | 8.3 ms | 8.4–8.5 ms | 0 |
+| Desktop file, 1280 × 720 opening | 60 | 8.3 ms | 8.4 ms | 0 |
+| Mobile file, 390 × 844 emulated touch opening | 60 | 8.3 ms | 8.4 ms | 0 |
+| Mobile file, 844 × 390 emulated touch opening | 60 | 8.3 ms | 8.4 ms | 0 |
 
-In portrait Performance and Anime with normal camera motion, both builds had a median interval of 8.3 ms on this laptop. The 95th percentile was 8.5 ms for v0.8.1 and 8.6 ms for v0.8.2. These are short browser samples. Physical phone testing and human difficulty feedback remain outstanding.
+Edge’s offline audio renderer checked 24-second excerpts of the piano transition and the run at 7, 11.5 and 17 m/s. All four stayed below clipping. Physical phone benchmarks, human difficulty reports and a full listening session remain outstanding.
 
 The benchmark tables below describe the original v0.7.0 builds.
 
@@ -325,4 +325,3 @@ source, drawing buffer and WebGL errors at every stop. Ultra and Anime
 also save comparison images. Use `/#postcards` to exercise all four seasons,
 a blank gallery, a full estate and the close-and-return path. This route
 uses an in-memory gallery to protect player photographs.
-
