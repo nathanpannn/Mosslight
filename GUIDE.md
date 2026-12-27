@@ -115,14 +115,14 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 
 Use **← / →** or **A / D** to move one lane. Jump a log with **↑** or **Space** and slide under a teal arch with **↓** or **S**. Change lanes once during either move. On touchscreens, swipe twice or use the large buttons. During a jump, the Slide button becomes **Drop**. Swipe down or press **↓** or **S** to land early. Press again after landing to slide. **Escape** pauses the run. Choose reduced camera motion in the mode menu or on pause.
 
-**Infinite** starts at 7 m/s and reaches 17 m/s after eight minutes. The first obstacle arrives 1.9 seconds after the countdown. The road gets busier even when your speed levels off. Watch the smaller **Next** hint to plan your landing. When the main cue says **twice**, make both lane changes on the ground.
+**Infinite** starts at 7 m/s and reaches 17 m/s after five and a half minutes. The first obstacle arrives 1.9 seconds after the countdown. The road gets busier even when your speed levels off. Watch the smaller **Next** hint to plan your landing. When the main cue says **twice**, make both lane changes on the ground.
 
 * A striped patch shows where a cart stops. A long arrow across the road marks a crate that keeps moving. The sign hangs over the lane where the crate will cross your path. Jump a low crate, slide under a hanging one or dodge a tall stack.
 * A rolling log can cover one, two or all three lanes. Jump once to clear the whole trunk. You can steer in the air to line up the next move.
 * Gaps have striped edges and a bright far lip. Stay on solid ground or jump over **both** edges. Dropping early costs a heart. The first gap appears about 16–19 seconds in. Wider gaps follow in the second minute. For two consecutive gaps, land on the strip between them and jump again.
-* In the second minute, look for paired arrows. Enter the centre lane, then **jump or slide first**. While the move is active, swipe or steer towards the exit arrow. You can change lanes under both beams without standing up. The exit can be on the same side twice. Let your feet touch down before pressing Slide.
+* Look for paired arrows about 25–40 seconds in. Enter the indicated lane, then **jump or slide first**. While the move is active, swipe or steer towards the exit arrow. You can change lanes under both beams without standing up. The exit can be on the same side twice. Let your feet touch down before pressing Slide.
 * Watch for a log rolling off the bank, a diagonal trail or a pair of logs arriving at different times. Take the open lane or jump over the first log. The cart slalom has three marked openings. Make two separate lane changes on foot. Later sequences can ask for up to six quick moves.
-* Losing a heart makes your runner stumble briefly. You can still steer, jump or slide as usual. The heart display shows the loss while the next prompt stays visible. A star on the results screen counts clean sequences without changing your score.
+* Losing a heart makes your runner stumble briefly. You can still steer, jump or slide as usual. The heart display shows the loss while the next prompt stays visible. The results screen shows your last hit, accuracy, bonus points and longest stretch at 8×.
 
 At a bonus fork, jump the outside log for the item just beyond it. To skip the item, take the open lane or slide under the opposite arch. The timer pauses with the game. You can have one boost at a time.
 
@@ -132,7 +132,15 @@ At a bonus fork, jump the outside log for the item just beyond it. To skip the i
 | Firefly magnet | For 5 seconds pull in nearby lanterns up to one lane away. Barriers block the pull. |
 | Leaf guard | Protect one heart for up to 8 seconds. A hit breaks the leaf. |
 
-Each whole metre gives one point. A lantern starts at 10 points. Collect 20, 40, 60 or 100 in a row to earn **2×, 3×, 4× or 5×** lantern points, starting with that pickup. Take either marked trail at a fork. A missed lantern resets the chain. You keep your points. Skipping a boost or taking a hit has no direct effect on the chain.
+Each whole metre gives one point. A lantern starts at 10 points. Collect 20, 40, 60, 100, 200, 350 or 500 in a row to earn **2× through 8×** lantern points, starting with that pickup. Take either marked trail at a fork. Both sides count as the same beat. Optional diamonds are worth 25 points each, up to 75 at one fork. A lantern you pass stays visible until it leaves the view. A missed lantern resets the chain. You keep your points. Skipping a boost or taking a hit has no direct effect on the chain.
+
+Watch for the opening between closing gates and the marked lane beside charging carts. Slide under a sweeping branch or jump fallen bamboo. On a collapsing bridge, follow the intact strip. On a moving platform, jump and steer toward the marked landing. The symbol over a rotating or bouncing obstacle shows whether to jump or slide.
+
+**Daily** gives everyone the same course for the UTC date. A new date brings a new score to beat. An ongoing run keeps its original course. **Race best** follows your saved Infinite inputs on the same course. Hide the ghost from Pause. **Retry** in ordinary Infinite changes the opening.
+
+**Drills** let you rehearse at 70%, 85% or full speed. Try one experimental boost at a time. Time Blossom slows the road, Spirit Lantern protects one missed beat, Wind Leaf quickens new lane changes, Golden Rain adds diamonds, Heart Blossom returns a heart and Perfect Rhythm rewards well-timed moves. **Practice last section** rewinds to the approach to your last hit. These sessions do not change your records or rewards.
+
+Chains of 20, 100, 200 and 500 unlock a gilded lantern, a pennant, a homestead postcard frame and a star charm. Look for your decorations at the festival stand. Valley progress stays independent of Lantern Run.
 
 **Best** shows your current Infinite record. If an earlier score is higher, **All-time best** appears just below it. Earlier scores travel with your save. Infinite saves new records during play and on pause. If a save fails, use **Retry save** before leaving.
 

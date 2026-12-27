@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {patterns,layout,linkedTurn,course,diagnostics,newRun,move,advance,runner,lift,crouch,step,collision,distanceAt} from '../src/lanternRun.js'
+import {patterns,combinations,layout,linkedTurn,course,diagnostics,newRun,move,advance,runner,lift,crouch,step,collision,distanceAt} from '../src/lanternRun.js'
 import {pilot} from './lanternPilot.js'
 
 const speeds=[7,9,11.5,13.5,15.5,17],lanes=[-1,0,1]
@@ -131,7 +131,7 @@ test('Teaching reservations, history, repeats and uninterrupted authored groups'
    for(const h of q.hazards)if(h?.path)paths.add(h.path)
    if(prev?.exit&&q.motion&&!q.part)assert.ok(q.due-prev.due>=1.92)
    const lesson=q.exit?(q.pit?'jump':'slide'):q.pit?'pit'+q.pit.span:q.rapid?'rapid':''
-   if(lesson)first[lesson]??=[q.band,slot]
+   if(lesson)first[lesson]??=q.due
    if(q.part===1){
     origin=q.due
     assert.notEqual(history.at(-1),q.family)
@@ -143,8 +143,8 @@ test('Teaching reservations, history, repeats and uninterrupted authored groups'
     assert.equal(q.offer,'')
     assert.equal(Math.round(120*(q.due-origin)),Math.round(120*patterns[q.pattern][2][q.part-1]))
     if(q.part>1)assert.equal(q.part,prev.part+1)
-    if(q.pattern==='five')assert.ok(q.due>=180)
-    if(q.pattern==='six')assert.ok(q.due>=300)
+    if(q.pattern==='five')assert.ok(q.due>=90)
+    if(q.pattern==='six')assert.ok(q.due>=120)
    }
    if(q.split){
     const pair=q.hazards.filter(Boolean)
@@ -153,24 +153,28 @@ test('Teaching reservations, history, repeats and uninterrupted authored groups'
     assert.ok(q.hazards[1].delay>=.45&&q.hazards[1].delay<=.65)
    }
    if(q.exit){
-    if(q.exit===exit)repeats++
-    streak=q.exit===exit?streak+1:1
-    assert.ok(streak<=3)
-    exit=q.exit
-    assert.ok(q.exits.every(p=>p.lane===exit))
+    // Only the independent direction picker owns this limit. The turns
+    // inside a named sequence take their directions from its mirrored path.
+    if(!combinations[q.pattern]){
+     if(q.exit===exit)repeats++
+     streak=q.exit===exit?streak+1:1
+     assert.ok(streak<=3)
+     exit=q.exit
+    }
+    assert.ok(q.exits.every(p=>p.lane===q.destination))
    }
    prev=q
   }
-  for(const [key,b,a,z] of [['pit1',0,10,12],['pit2',1,4,13],['pit3',1,23,30],['jump',1,36,43],['slide',2,8,21],['rapid',2,30,42]]){
-   const [band,index]=first[key]
-   assert.ok(band===b&&index>=a&&index<=z)
-  }
+  const [early,later]=[first.jump,first.slide].sort((a,b)=>a-b)
+  assert.ok(early>=25&&early<=40&&later>=35&&later<=55&&later-early>=8)
+  assert.ok(first.rapid>=50&&first.rapid<=75)
+  assert.ok(first.pit1<30&&first.pit2<90&&first.pit3<100)
   assert.deepEqual(counts.slice(0,5),[20,45,75,108,171])
   assert.ok(Math.abs(counts[5]-240)<=1)
   assert.equal(stats.rejected,0)
  }
  assert.deepEqual(seen,new Set(Object.keys(patterns)))
- assert.deepEqual(paths,new Set(['bank','accelerate','diagonal']))
+ for(const path of ['bank','accelerate','diagonal','branch','gates','charge','bamboo','rotor','bounce','cargo','bridge','pad'])assert.ok(paths.has(path),path)
  assert.ok(repeats>0)
 })
 
@@ -201,7 +205,7 @@ test('Boost timers never change the route, including a boost active across the f
    }
    driver.play(s);s.tick(1/fps)
   }
-  assert.ok(started&&s.stats.linked===1)
+  assert.ok(started&&s.stats.linked>=2)
   assert.equal(s.hits+s.stats.bypassed+s.stats.missed,0)
   assert.equal(s.stats.clean>0,true)
  }

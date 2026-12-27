@@ -8,13 +8,22 @@ const label=card=>projects[card.kind]+' · Lot '+(card.lot+1)
 const title=card=>label(card)+' · '+seasons[card.season]
 const btn=(id,text,main=false)=>'<button type="button" data-pc="'+id+'"'+(main?' class="pc-main"':'')+'>'+text+'</button>'
 
-function mount(stage,card){
+function mount(stage,card,framed){
  const c=document.createElement('canvas'),w=stage.width,h=stage.height
  const pad=Math.max(8,Math.round(Math.min(w,h)*.036)),foot=Math.round(w*.096)
  c.width=w+pad*2;c.height=h+2*pad+foot
  const ctx=c.getContext('2d')
  ctx.fillStyle='#fff6dc';ctx.fillRect(0,0,c.width,c.height)
  ctx.drawImage(stage,pad,pad)
+ if(framed){
+  ctx.strokeStyle='#926127';ctx.lineWidth=pad*.14
+  ctx.strokeRect(pad*.73,pad*.73,w+.54*pad,h+.54*pad)
+  ctx.fillStyle='#ecad3c'
+  for(const x of [pad*.73,pad*1.27+w])for(const y of [pad*.73,pad*1.27+h]){
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4)
+   ctx.fillRect(-pad*.35,-pad*.35,pad*.7,pad*.7);ctx.restore()
+  }
+ }
  ctx.fillStyle='#274e3e';ctx.textBaseline='middle'
  ctx.font='700 '+Math.round(w*.043)+'px Fraunces, Georgia'
  const cy=h+pad*1.5+foot*.5
@@ -151,7 +160,7 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
   if(id==='frame')return pending?discard('frame'):frame()
   if(id==='reset'||id==='fit'){if(id==='reset')reset();else zoom=1;frame();return}
   if(id==='snap'&&!g.preparingMaps){
-   try{draw();pending={...card,angle,height,zoom,src:mount(stage,card)};preview(pending)}
+   try{draw();pending={...card,angle,height,zoom,src:mount(stage,card,g.village.s.fair?.run?.badges&4)};preview(pending)}
    catch{$('header small').textContent='Camera unavailable · Please try again'}
    return
   }

@@ -1,5 +1,27 @@
 # Mosslight review
 
+## Lantern Run checks for v0.8.4
+
+Run `npm test`, then `npm run build`, `node build.mjs --qa` and `node mobile/build.mjs --checks`. The following measurements apply to the v0.8.4 course and the local Windows laptop.
+
+### Course and input checks
+
+- Run `node qa/lanternMatrix.mjs 60 1 1000` at 30, 60 and 120 Hz by changing the first argument. Even seeds use the retry opening. Pass a failing seed and a count of 1 to reproduce it. Both routes completed all 6,000 twelve-minute scripted runs, with no hits, missed beats, rejected controls or course substitutions. Each frequency covered 1,318,086 slots and 4,803,422 lanterns. The node tests also check 10,000 joins in each difficulty band.
+- Run `node qa/lanternOpenings.mjs`. Across 1,000 fresh seeds, 462 first turns went left and 511 started with a jump. First turns arrived at 25.6–38.1 seconds, second turns at 39.3–54.1 and rapid sequences at 56.5–70.0. The minimum separation between introductions was 9.16 seconds. The route planner produced 154 distinct first-eight command sequences. The most frequent occurred 29 times.
+- Run `node qa/lanternWindows.mjs` to sweep both presses in simulation ticks, including 250–450 ms between actions, six speeds, mirrors, entry lanes and adjacent moves. The four numbers per sample are delay, minimum lead, maximum lead and remaining span after four ticks of margin on each side. With 300 ms between inputs, common usable spans were 150 ms for jump-turns, 183 ms for slide-turns, 100 ms for jump bends and 183 ms for slide bends. Slower follow-ups can miss the exit.
+- Run `node qa/lanternPacing.mjs 100 60`. The two guided routes kept all three hearts. Skipping every ninth instruction ended all 100 runs at a median of 38.0 seconds. The final minute averaged 92 minimum moves, just below the proposed 95–110 range. The timing and join checks take priority over increasing density. The new introductory budget is 49 objects in the first 30 seconds. Shared bodies count once.
+- Test both sides of equal forks, optional diamonds, missed lantern visibility, cancellation on a hit, the 500-chain total of 27,370 and old saves through v0.8.3. Daily uses UTC. Drills and last-section practice are unranked. Repeat at all three display rates to compare ghost and replay state, including queued inputs and road rebases.
+
+### Presentation and endurance
+
+Use the isolated `#playtest` session on the QA server. Hold the seed constant and change one option at a time. Set `course=old` to omit challenges, `tiers=old` to cap the multiplier at five, `scenery=old` for short scenery cycles, or `cues=old` to compare the previous action timings. Select trial boosts individually under Drills.
+
+Headless Edge passed 180 cap checks, 56 minigame checks and 102 mobile controls. The same replay crossed all five graphics presets in two layouts with normal and reduced motion. Each configuration contributed 60 warm frame intervals. Median intervals ranged from 8.3 to 8.4 ms, p95 from 8.5 to 8.6 ms and p99 from 8.5 to 25 ms. None exceeded 33.3 ms. Peak draw calls per configuration ranged from 44 to 45. The desktop, mobile portrait and mobile landscape offline openings each measured 8.5 ms p95.
+
+In a separate emulated portrait session, 20 retries held the initial geometry count steady. Two accelerated runs simulated 30 and 60 minutes with one rendered frame every six game seconds. Both completed without damage or missed lanterns. The larger sampled JS heap peak was 401 MiB for the full QA page. Texture count settled at 59 after the first tour. These are sampled observations. They do not measure sustained battery use or real phone frame times.
+
+For manual verification, compare matched seeds with new and returning players. Include reduced motion, muted play, phone speakers, headphones, and a low-power physical phone. Record the first missed cue, the input and pose timestamps, the first cleared turn and the time to 5×. Those human sessions and hardware measurements remain outstanding.
+
 ## Lantern Run checks for v0.8.3
 
 Run `npm test` for the regression suite. Run `node qa/lanternPacing.mjs 100 60` at 30, 60 and 120 Hz by changing the last number. Each frequency replays 100 twelve-minute courses both with and without boosts. A third pass deliberately skips every ninth instruction.

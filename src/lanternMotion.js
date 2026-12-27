@@ -27,7 +27,7 @@ export function move(p,key,queue=true){
  }else{
   const lane=p.lane+(key==='left'?-1:1)
   if(Math.abs(lane)>1||p.used)return false
-  p.from=p.x;p.lane=lane;p.changing=shift;p.used=!!p.action
+  p.from=p.x;p.lane=lane;p.changing=p.shiftTime=p.fastShift?.20:shift;p.used=!!p.action
  }
  return true
 }
@@ -43,7 +43,7 @@ export function advance(p){
  }
  if(p.changing){
   p.changing=Math.max(0,p.changing-step)
-  const t=1-p.changing/shift
+  const t=1-p.changing/(p.shiftTime||shift)
   p.x=p.from+(p.lane*laneWidth-p.from)*t*t*(3-2*t)
  }
  if(p.queued&&((p.queued.left-=step)<-1e-8||move(p,p.queued.key,false)))p.queued=null
@@ -62,13 +62,28 @@ export const depth={cart:.94,log:.47,arch:.49}
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function hazardX(row,i,t){
  const h=row.hazards?.[i]
+ if(h?.path==='branch')return (h.lane-h.direction*1.35*(1-ease((t+1.4)/1.24)))*laneWidth
+ if(h?.path==='gates')return h.lane*laneWidth+h.direction*2.5*(1-ease((t+1.25)/.8))
  if(h?.path==='diagonal')return (h.lane-h.direction*(1-ease((t+.58)/.58)))*laneWidth
  if(h?.path==='bank')return (h.lane-h.direction*1.15*(1-ease((t+1.18)/.6)))*laneWidth
  if(h?.motion==='box')return Math.min(4.4,Math.max(-4.4,h.lane*laneWidth+h.direction*h.speed*(t-(h.delay||0))))
  if(h?.motion==='stop')return h.direction*laneWidth*(ease((t+1.45)/.85)-1)
  return (h?h.lane:i-1)*laneWidth
 }
-export const hazardY=(row,i,t)=>row.hazards?.[i]?.motion==='banner'?1.85*(1-ease((t+1.5)/.85)):0
+export function hazardY(row,i,t){
+ const h=row.hazards?.[i]
+ if(h?.motion==='banner')return 1.85*(1-ease((t+1.5)/.85))
+ if(h?.path==='cargo')return 3.25*(1-ease((t+1.05)/.72))
+ if(h?.path==='bounce')return Math.abs(Math.sin(5.3*(t+.25)))*Math.min(1,Math.max(0,-t-.25))*2.1
+ return 0
+}
+// Approach motion ends before contact. The final angle stays locked through the sweep.
+export function hazardAngle(h,t){
+ if(h.path==='bamboo')return -h.direction*1.35*(1-ease((t+1.55)/1.22))
+ if(h.path==='rotor')return h.direction*Math.PI*(1-ease((t+1.7)/1.35))
+ if(h.path==='branch')return h.direction*.85*(1-ease((t+1.4)/1.24))
+ return 0
+}
 // Signed roll travel from this object's contact. The accelerating trunk
 // reaches its terminal speed at contact, then holds it.
 export function rollTravel(h,t){
@@ -79,6 +94,10 @@ export function rollTravel(h,t){
 }
 export function ahead(row,i,delta,t){
  const h=row.hazards?.[i]
+ if(h?.path==='charge'){
+  const ramp=Math.max(-1.55,Math.min(0,t))
+  return delta+(h.offset||0)-8*(t+.28*ramp*(2*t-ramp))
+ }
  return delta+(h?.offset??(row.combo&&row.lanes[i]==='cart'&&h?.motion!=='box'?1.3:0))-(h?.motion==='roll'?rollTravel(h,t):0)
 }
 export const until=(row,s)=>row.due===undefined?(row.at-s.local)/s.speed:row.due-s.time
@@ -93,6 +112,7 @@ export function contactLane(row,p,prevX,low,duck,before,after,t=0){
   // A pit is an unsupported interval, including its trailing lip.
   // Its bounds are local to row.at and survive a road rebase.
   if(h?.path==='bank'&&t+step<-.58)continue
+  if((h?.path==='bamboo'||h?.path==='bridge')&&t+step<-.32)continue
   const pit=key==='pit'
   const z=pit?(h.far-h.near)*.5:h?.shape==='t'?.61:depth[key]
   const a=ahead(row,i,before,t),b=ahead(row,i,after,t+step)

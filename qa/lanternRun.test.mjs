@@ -175,7 +175,7 @@ test('At least 10,000 validated joins per band from every lane, without relying 
     if(row.band!==band)break
     assert.ok(row.type&&row.due-prev.due>=(row.slalom>1?.55:.90)-1e-8)
     // Internal gates start at the only open lane from the prior gate.
-    assert.ok(reachable(row,prev,row.slalom>1?prev.exits:[-1,0,1].map(runner)))
+    assert.ok(reachable(row,prev,row.part>1?prev.exits:[-1,0,1].map(runner)))
     assert.ok(row.exits.every(p=>!p.changing&&!p.queued&&!p.drop&&Number.isFinite(p.age)))
     if(row.alternate!==undefined)assert.ok(row.exits.some(p=>p.lane===row.alternate))
     assert.equal(row.objects,row.hazards.filter(Boolean).length)
@@ -183,7 +183,7 @@ test('At least 10,000 validated joins per band from every lane, without relying 
      assert.equal(h.speed,[5,6,7,9,10,12][band]-(row.split&&h.delay?3:0))
      assert.ok(h.span<=(row.rapid?3:Math.max(1,band)))
     }
-    for(const q of row.pickups)assert.ok(q.lane===row.lane||q.lane===row.alternate||row.exit&&q.lane===row.exit)
+    for(const q of row.pickups)assert.ok(q.lane===row.lane||q.lane===row.alternate||row.exit&&q.lane===row.destination)
     types.add(row.motion||row.type);joins++
     road.recycle(prev);prev=row
    }

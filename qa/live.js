@@ -88,7 +88,7 @@ async function route(){
   const click=id=>document.querySelector('[data-lr="'+id+'"]').click()
   const lr=g.lantern,v=g.valley
   const saved=g.village.s.fair.run
-  Object.assign(saved,{flight:4000,surge:4000,v083:17})
+  Object.assign(saved,{flight:4000,surge:4000,v084:17})
   lr.open()
   check('Best and earlier tie',document.querySelector('[data-lr=infinite] em').textContent==='Best 17'&&document.querySelector('.lr-classic').textContent.includes('v0.8.2'))
   click('infinite');lr.frame(3)
@@ -98,9 +98,9 @@ async function route(){
   check('A live tie hides the earlier record',!old.textContent)
   app.runStore.flush=()=>false
   lr.pause()
-  check('Failed save retains live record',saved.v083===4000&&!document.querySelector('.lr-error').hidden)
+  check('Failed save retains live record',saved.v084===4000&&!document.querySelector('.lr-error').hidden)
   click('finish');click('menu')
-  check('Reopening after failure keeps one best',!document.querySelector('.lr-classic')&&saved.v083===4000)
+  check('Reopening after failure keeps one best',!document.querySelector('.lr-classic')&&saved.v084===4000)
   app.runStore.flush=()=>true;click('save')
   check('Retry save clears the warning',document.querySelector('.lr-error').hidden)
   click('exit')

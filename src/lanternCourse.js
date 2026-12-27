@@ -1,7 +1,7 @@
 import {runner,move,advance,lift,crouch,step,contactLane,jump,slide,shift} from './lanternMotion.js'
 
 export const maxSpeed=17
-const seconds=[0,30,90,180,300,480],speeds=[7,9,11.5,13.5,15.5,maxSpeed]
+const seconds=[0,30,90,180,300,480],knots=[0,30,90,180,300,330],speeds=[7,9,11.5,13.5,15.5,maxSpeed]
 export const rates=[40,45,50,54,57,60]
 const oldRates=[28.5,33,37.5,40.5,43.5,45]
 export const objectRates=[72,81.36,84.46,101.62,107.62,112.07].map((v,i)=>v*rates[i]/oldRates[i])
@@ -9,17 +9,17 @@ export const bandAt=t=>t<30?0:t<90?1:t<180?2:t<300?3:t<480?4:5
 export function speedAt(t,mode='infinite',cap=maxSpeed){
  if(mode==='practice')return 5.5
  if(mode==='festival')return 6+Math.min(3,t/20)
- const i=bandAt(t)
+ const i=t>=330?5:bandAt(t)
  if(i===5)return cap
  const start=Math.min(cap,speeds[i]),end=Math.min(cap,speeds[i+1])
- return start+(end-start)*(t-seconds[i])/(seconds[i+1]-seconds[i])
+ return start+(end-start)*(t-knots[i])/(knots[i+1]-knots[i])
 }
 // Exact area under the piecewise linear speed curve. Timings and absolute
 // distance stay in sync at transitions, on frame skips and after rebasing.
 export function distanceAt(t,cap=maxSpeed){
  let metres=0
- for(let i=0;i<seconds.length&&seconds[i]<t;i++){
-  const a=seconds[i],b=Math.min(t,seconds[i+1]??t)
+ for(let i=0;i<knots.length&&knots[i]<t;i++){
+  const a=knots[i],b=Math.min(t,knots[i+1]??t)
   metres+=(b-a)*(speedAt(a,'infinite',cap)+speedAt(b,'infinite',cap))*.5
  }
  return metres
@@ -43,17 +43,17 @@ function travel(row,n){
 }
 function turnRoute(row,entry,start,offset,reaction){
  const p=clonePose(entry),press=-42+offset,side=row.exit<0?'left':'right'
- const align=Math.max(start+reaction,-110+offset)
- if(start+reaction>press||p.lane&&align> -80)return false
+ const align=Math.max(start+reaction,(Math.abs(p.lane-row.lane)>1?-141:-110)+offset)
+ if(start+reaction>press||p.lane!==row.lane&&align> -76)return false
  for(let n=start;n<row.tail;n++){
-  if(n===align&&p.lane&&!move(p,p.lane>0?'left':'right'))return false
+  if(n>=align&&n<press&&p.lane!==row.lane&&!p.changing&&!p.used&&!move(p,p.lane>row.lane?'left':'right'))return false
   if(n===press&&!move(p,actions[row.type]))return false
-  if(n===press+24&&!move(p,side))return false
+  if(n===press+36&&!move(p,side))return false
   const x=p.x,h=lift(p),d=crouch(p)
   advance(p)
   if(n>=-56&&contactLane(row,p,x,h,d,travel(row,n),travel(row,n+1),n*step)>=0)return false
  }
- return p.lane===row.exit?p:false
+ return p.lane===row.destination?p:false
 }
 
 // Simulate from the previous rear face through the next rear face. Travel
@@ -99,7 +99,7 @@ export function reachable(row,previous,entries=previous?.exits||starts){
    }
   }
   // Also check off-route lane choices and joins between groups.
-  if(previous&&row.slalom<=1)for(const p of starts)if(!route(row,p,target,start))return false
+  if(previous&&row.part<=1)for(const p of starts)if(!route(row,p,target,start))return false
  }
  return exits
 }
@@ -112,8 +112,8 @@ export function recoverable(row,s){
  return false
 }
 
-export const powerNames={gold:'Golden lantern',magnet:'Firefly magnet',guard:'Leaf guard'}
-const powerKeys=Object.keys(powerNames)
+export const powerNames={gold:'Golden lantern',magnet:'Firefly magnet',guard:'Leaf guard',time:'Time Blossom',spirit:'Spirit Lantern',wind:'Wind Leaf',rain:'Golden Rain',heart:'Heart Blossom',rhythm:'Perfect Rhythm'}
+const powerKeys=['gold','magnet','guard']
 const heights={I:'pit',C:'cart',P:'cart',H:'cart',T:'cart',t:'cart',L:'log',R:'log',r:'log',W:'log',j:'log',A:'arch',B:'arch',S:'arch',s:'arch'}
 const motions={R:'roll',r:'roll',W:'roll',j:'box',t:'box',s:'box',B:'banner',T:'stop'}
 const rollSpeed=[5,6,7,9,10,12],boxSpeed=[0,0,8,8.7,9.4,10]
@@ -151,11 +151,11 @@ export function layout(row,plan,target,sign=1,direction=sign){
 }
 // Timed children share their parent row. Both roof beams share an ID,
 // but are separate physical bodies in the object budget.
-export function linkedTurn(row,exit,roof){
- layout(row,roof?'AAA':'III',0)
+export function linkedTurn(row,exit,roof,entry=0){
+ layout(row,roof?'AAA':'III',entry)
  const mid=distanceAt(row.due,row.cap)
  const position=t=>distanceAt(row.due+t,row.cap)-mid
- row.exit=exit;row.tail=44;row.motion='turn'
+ row.exit=exit;row.destination=entry+exit;row.tail=44;row.motion='turn'
  const children=[]
  function add(key,lane,t,id=children.length){
   const span=key==='arch'?3:1
@@ -164,14 +164,14 @@ export function linkedTurn(row,exit,roof){
  }
  if(roof){add('arch',0,-.105);add('arch',0,.105,0)}
  else children.push(row.pit)
- for(const lane of [-1,1])add('cart',lane,-.35)
- for(const lane of [-1,0,1])if(lane!==exit)add('cart',lane,.25)
+ for(const lane of [-1,0,1])if(lane!==entry)add('cart',lane,-.35)
+ for(const lane of [-1,0,1])if(lane!==row.destination)add('cart',lane,.25)
  row.objects=children.length;row.hazards=children
  return row
 }
 
 export function diagnostics(){
- return {lastMinute:{rows:0,actions:0},planned:0,lastOrdinary:null,ordinary:0,linked:0,rapid:0,contacts:0,slots:0,substitutions:0,rejected:0,replacements:[],crossed:0,objects:0,required:0,firstHit:null,
+ return {candidates:0,repeats:0,lastMinute:{rows:0,actions:0},planned:0,lastOrdinary:null,ordinary:0,linked:0,rapid:0,contacts:0,slots:0,substitutions:0,rejected:0,replacements:[],crossed:0,objects:0,required:0,firstHit:null,
   families:{},fallbacks:{},misses:0,cancelled:0,offers:0,collected:0,extra:0,prevented:0,bypassed:0,missed:0,clean:0}
 }
 // Each motif is mirrored as a unit. The second field is the guided
@@ -198,22 +198,42 @@ export const patterns={
  slalom:[3,'CCC',[0,.55,1.10]],relay:[2,'js',[0,1.05]],broken:[2,'II',[0,.97]],
  overlay:[1,'O',[0]],split:[2,'P',[0]],
  original:[4,'WAIW',[0,.90,1.85,2.80]],reverse:[4,'AWIA',[0,1,1.92,2.88]],
- five:[5,'WIAWA',[0,.92,1.90,2.90,3.86]],six:[6,'IAWAIW',[0,.98,1.98,2.94,3.94,4.86]]
+ five:[5,'WIAWA',[0,.92,1.90,2.90,3.86]],six:[6,'IAWAIW',[0,.98,1.98,2.94,3.94,4.86]],
+ branch:[1,'b',[0]],gates:[1,'g',[0]],charge:[1,'c',[0]],bamboo:[1,'f',[0]],
+ tunnel:[1,'t',[0]],rotor:[1,'r',[0]],bridge:[1,'d',[0]],bounce:[1,'o',[0]],
+ cargo:[2,'ke',[0,1.05]],platform:[2,'J',[0]],
+ market:[3,'JS',[0,1]],grove:[3,'SJ',[0,1]],runaway:[3,'JA',[0,1.05]],
+ crossing:[3,'JJ',[0,1]],forest:[4,'SJS',[0,1,2]],moving:[3,'Sv',[0,1.35]]
 }
+export const combinations={
+ market:[0,1,0],grove:[0,-1,0],runaway:[0,1],crossing:[0,-1,0],
+ forest:[0,1,0,-1],moving:[-1,0]
+}
+export const labels={branch:'Swinging branch',gates:'Closing gate',charge:'Charging cart',bamboo:'Falling bamboo',
+ tunnel:'Split tunnel',rotor:'Rotating barrier',bridge:'Collapsing bridge',bounce:'Bouncing log',cargo:'Falling cargo',platform:'Moving platform',
+ market:'Broken market',grove:'Bamboo turn',runaway:'Runaway cargo',crossing:'Double crossing',forest:'Forest gauntlet',moving:'Moving gate',
+ jump:'Jump turn',slide:'Slide turn',slalom:'Cart slalom',broken:'Repeat jumps',five:'Five moves',six:'Six moves'}
+const debut={branch:15,gates:20,bamboo:35,tunnel:40,charge:45,rotor:55,bridge:70,bounce:90,cargo:105,platform:120}
+const sequences=['original','reverse','five','six']
 function stream(seed,salt){
  let x=Math.imul(seed^salt,2654435761)>>>0
  x^=x>>>16
- return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
+ const draw=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
+ draw.save=()=>x;draw.load=v=>{x=v}
+ return draw
 }
-function schedule(startAt,phase,rate,clock,shape,challenges){
- const times=[],pending=[],history=[]
+function schedule(startAt,phase,rate,clock,shape,challenges,drill){
+ const times=[],pending=[],history=[],seen=new Set()
  const pick=a=>a[Math.floor(shape()*a.length)]
  const range=(a,b)=>a+Math.floor(shape()*(b-a+1))
- const lessons=[
-  [[10,12,'single'],[6,6,'diagonal'],[16,16,'bank']],
-  [[4,13,'pair'],[23,30,'wide'],[36,43,'jump'],[17,17,'accelerate'],[32,32,'split']],
-  [[8,21,'slide'],[30,42,'original']]
- ].map(entries=>new Map(entries.map(([a,b,key])=>[range(a,b),key])))
+ // Reserve whole lessons before filling spare slots. Keep the two turns
+ // on opposite sides of a band boundary only when both gates fit.
+ const first=shape()<.5?'jump':'slide'
+ const a=pick([16,17,18,20,21,22,23,24,25])
+ const b=range(Math.max(26,a+7),37)
+ const lessons=new Map([[6,'diagonal'],[10,'branch'],[11,'single'],[13,'gates'],[14,'bank'],
+  [b>=30?28:b+2,'pair'],[54,'wide'],[a,first],[b,first==='slide'?'jump':'slide'],[range(39,49),'original']])
+ if(startAt)lessons.clear()
  let previousSide=0,streak=0
  function exitSide(){
   const same=[.5,.5,.25,0][streak]
@@ -229,7 +249,7 @@ function schedule(startAt,phase,rate,clock,shape,challenges){
   for(let k=0;k<count;k++){
    const jitter=k&&k<count-1?(clock()-.5)*Math.max(0,Math.min(.20,mean-1)):0
    const due=begin+first+k*(end-begin-first-mean/2)/Math.max(1,count-1)+jitter
-   times.push({due:Math.round(due*120)*step,lesson:lessons[b]?.get(k)})
+   times.push({due:Math.round(due*120)*step,lesson:lessons.get(times.length)})
   }
  }
  let next=Math.round((startAt>=480?startAt+1.9:480.5)*120)
@@ -247,56 +267,76 @@ function schedule(startAt,phase,rate,clock,shape,challenges){
   }
   next+=Math.round(2400*scale)
  }
- let eligible=startAt>=180?startAt+8:Infinity,serial=0
+ let eligible=startAt?startAt+6:35,serial=0,rest=0,slot=0
+ const familyOf=name=>sequences.includes(name)?'rapid':name
+ function choice(t,space){
+  const choices=[]
+  for(const name of Object.keys(patterns)){
+   const family=familyOf(name),cost=patterns[name][0]
+   if(cost>space||history.at(-1)===family||history.filter(k=>k===family).length>=2)continue
+   if(t<(debut[name]??({five:90,six:120,overlay:120,forest:120,crossing:110,market:90,grove:95,runaway:110,moving:115,double:95,landing:85,slalom:85,relay:80,broken:75,split:55}[name]??75)))continue
+   let weight=seen.has(name)?1:1.5
+   if(history.includes(family))weight*=.5
+   if(!seen.has(name)&&debut[name]&&t>=debut[name]+8)weight*=2
+   if(combinations[name])weight*=1.7
+   choices.push({name,weight})
+  }
+  let roll=shape()*choices.reduce((n,c)=>n+c.weight,0)
+  return choices.find(c=>(roll-=c.weight)<0)?.name
+ }
  function reserve(){
-  if(times.length<10)cycle()
+  if(times.length<12)cycle()
   const first=times[0],b=bandAt(first.due)
-  if(!challenges){pending.push({due:times.shift().due});return}
-  let name=first.lesson,family=name
-  if(name&&!patterns[name]){
+  let name=challenges?first.lesson:null
+  if(drill&&slot===2)name=drill
+  if(!name&&challenges&&first.due>=eligible&&rest===0){
+   let space=1
+   while(space<6&&!times[space].lesson&&bandAt(times[space].due)===b)space++
+   name=drill?patterns[drill][0]<=space?drill:null:choice(first.due,space)
+  }
+  if(!name||!patterns[name]){
    const pit={single:1,pair:2,wide:3}[name]
    pending.push({due:times.shift().due,pit,variant:pit?'':name})
-   return
+   rest=Math.max(0,rest-1);slot++;return
   }
-  if(!name&&first.due>=eligible&&bandAt(times[5].due)===b){
-   const options={jump:['jump','landing'],slide:['slide'],rapid:['original','reverse'],slalom:['slalom'],relay:['relay'],broken:['broken'],split:['split']}
-   if(b>=3){options.paired=['double'];options.rapid.push('five')}
-   if(b>=4){options.overlay=['overlay'];options.rapid.push('six')}
-   const choices=Object.keys(options).filter(k=>history.at(-1)!==k&&history.filter(v=>v===k).length<2)
-   family=pick(choices)
-   name=pick(options[family])
-  }
-  if(!name){pending.push(times.shift());return}
-  if(name==='original')family='rapid'
-  history.push(family)
+  const family=familyOf(name)
+  seen.add(name);history.push(family)
   if(history.length>4)history.shift()
   const [cost,notes,beats]=patterns[name]
   const reserved=times.splice(0,cost).map(q=>q.due)
   const base=Math.round((reserved[0]+reserved.at(-1)-beats.at(-1))*60)
-  const sign=pick([-1,1]),id=++serial
+  const sign=pick([-1,1]),id=++serial,path=combinations[name]
   for(let j=0;j<notes.length;j++){
-   const due=(base+Math.round(beats[j]*120))*step,key=notes[j]
-   const slots=key==='J'||key==='S'||key==='P'?2:1
-   pending.push({id,due,slots,family,name,sign,key,part:j+1,length:notes.length,
-    rapid:family==='rapid'?j+1:0,exit:key==='J'||key==='S'?exitSide():0,
-    original:reserved,delay:key==='P'?range(54,78)*step:0})
+   const due=(base+Math.round(beats[j]*120))*step,key=notes[j],turn=key==='J'||key==='S'
+   const slots=path?1+(j===0?1:0):turn||key==='P'?2:1
+   const entry=turn&&path?path[j]*sign:0
+   const exit=turn?(path?path[j+1]*sign-entry:exitSide()):0
+   pending.push({id,due,slots,family,name,sign,key,part:j+1,length:notes.length,entry,
+    rapid:family==='rapid'?j+1:0,exit,original:reserved,delay:key==='P'?range(54,78)*step:0})
   }
-  if(name==='original'||Number.isFinite(eligible)){
-   const [min,max]=b<3?[16,22]:b===3?[13,18]:b===4?[10,15]:[8,13]
-   eligible=first.due+min+shape()*(max-min)
-  }
+  slot+=cost
+  rest=cost>2?2:1
+  eligible=first.due+(drill?3:Math.max(cost+2,6-b*.45+shape()*3))
  }
  function take(){
   if(!pending.length)reserve()
   return pending.shift()
  }
  let current=take()
- return ()=>{
+ const tick=()=>{
   const time=current
   current=take()
-  time.gap=current.due-time.due
-  return time
+  return {...time,gap:current.due-time.due}
  }
+ tick.save=()=>({times:times.slice(),pending:pending.slice(),history:history.slice(),seen:[...seen],current,
+  next,eligible,serial,rest,slot,previousSide,streak,clock:clock.save(),shape:shape.save()})
+ tick.load=o=>{
+  times.splice(0,times.length,...o.times);pending.splice(0,pending.length,...o.pending)
+  history.splice(0,history.length,...o.history);seen.clear();for(const k of o.seen)seen.add(k)
+  ;({current,next,eligible,serial,rest,slot,previousSide,streak}=o)
+  clock.load(o.clock);shape.load(o.shape)
+ }
+ return tick
 }
 function trail(row){
  // Each beat has one state, including when it has two visible branches.
@@ -307,11 +347,11 @@ function trail(row){
  if(row.exit)offsets=[-.36,-.19,.18,.34]
  for(let j=0;j<4;j++){
   const q=row.pickups[j]
-  q.lane=row.exit&&j>=2?row.exit:row.lane
+  q.lane=row.exit&&j>=2?row.destination:row.lane
   q.other=row.alternate
   q.time=offsets[j]
   q.offset=distanceAt(row.due+q.time,row.cap)-distanceAt(row.due,row.cap)
-  q.taken=false;q.power='';q.state='pending';q.id=row.index*4+j
+  q.pickedLane=undefined;q.taken=false;q.power='';q.state='pending';q.id=row.index*4+j
  }
  if(row.offer){row.pickups[3].power=row.offer;row.pickups[3].other=undefined}
 }
@@ -325,7 +365,44 @@ function authored(row,time){
   if(bank)row.hazards.find(h=>h?.motion==='roll').direction=sign
   return
  }
- if(time.exit)return linkedTurn(row,time.exit,key==='S')
+ if(time.exit){
+  linkedTurn(row,time.exit,key==='S',time.entry)
+  if(time.name==='platform')row.pit.path='pad'
+  if(time.name==='runaway')row.hazards.find(h=>h?.key==='cart').path='charge'
+  return
+ }
+ const gate=lane=>layout(row,['-CC','C-C','CC-'][lane+1],lane)
+ function shared(plan,path){
+  layout(row,plan,0,sign)
+  const h=row.hazards.find(Boolean)
+  h.path=path;h.lane=0;h.span=3;h.width=3.36
+  row.hazards=[h];row.objects=1;row.motion=path
+ }
+ switch(key){
+  case 'b':{
+   layout(row,'AA-',0,sign)
+   const h=row.hazards.find(Boolean)
+   h.path='branch';h.lane=-.5*sign;h.span=2;h.width=2.26
+   row.hazards=[h];row.objects=1;row.motion='branch';row.alternate=sign
+   return
+  }
+  case 'g':case 'c':case 'k':{
+   gate(time.name==='cargo'?0:sign)
+   const panels=row.hazards.filter(Boolean)
+   row.motion=key==='g'?'gates':'charge'
+   for(const [i,h] of panels.entries()){
+    h.path=row.motion;h.direction=i?1:-1
+    if(key==='g')h.id=panels[0].id
+   }
+   return
+  }
+  case 'f':shared('LLL','bamboo');return
+  case 't':layout(row,'LCA',-1,sign);row.alternate=sign;row.motion='tunnel';return
+  case 'r':case 'o':shared(time.id%2?'AAA':'LLL',key==='r'?'rotor':'bounce');return
+  case 'd':layout(row,'II-',1,sign);row.motion='bridge';row.pit.path='bridge';return
+  case 'e':layout(row,'CLC',0,sign);row.hazards[1].path='cargo';row.motion='cargo';return
+  case 'v':layout(row,'CCL',1,sign);row.combo=false;return
+ }
  if(key==='C'){
   const lane=(2-part)*sign
   return layout(row,['-CC','C-C','CC-'][lane+1],lane)
@@ -350,6 +427,8 @@ function authored(row,time){
 }
 function fixedCount(t){
  if(t.exit)return t.key==='S'?6:5
+ if('gck'.includes(t.key))return 2
+ if('tev'.includes(t.key))return 3
  if(t.variant||t.pit===1||'COP'.includes(t.key))return 2
  return t.key==='A'?3:1
 }
@@ -358,14 +437,30 @@ export function course(seed,stats,options={}){
  const phase=(seed>>>0)*.61803398875%1
  const random=stream(seed,0x481dd77),power=stream(seed,0x5eaf73),decor=stream(seed,0x77f215)
  const choose=a=>a[Math.floor(random()*a.length)]
- const clock=schedule(startAt,phase,rate,stream(seed,0x622aad),stream(seed,0x854d1b),challenges)
+ const clock=schedule(startAt,phase,rate,stream(seed,0x622aad),stream(seed,0x854d1b),challenges,options.drill)
  const opener=retry?choose([['AAA','-CC','LLL'],['LLL','AAA','-CC'],['-CC','LLL','AAA']]):['-CC','LLL','AAA']
+ // Give a mirrored repeat one quarter the usual chance at a new opening.
+ const decisions=[],openings=[]
+ const mirror=keys=>keys.replace(/[LR]/g,c=>c==='L'?'R':'L')
+ let expectedLane=0
+ function commands(lane,type,exit){
+  const delta=lane-expectedLane
+  return (delta<0?'L':'R').repeat(Math.abs(delta))+(type==='cart'?'':type==='arch'?'D':'U')+(exit?exit<0?'L':'R':'')
+ }
+ function repeats(keys){
+  return [...keys].some((_,i)=>{
+   const trace=decisions.join('')+keys.slice(0,i+1)
+   return trace.length>=8&&trace.slice(-4)===trace.slice(-8,-4)
+  })
+ }
  let index=0,last='',nextOffer=startAt+36+power()*8,afterMagnet=false
  let stretch=0,since=startAt,pattern=-1,boxes=0,budget=phase,group=0,sceneryAt=20+decor()*2
  let cleanGroup=1,quietUntil=0
  const pool=[],pending=[],confirmed=[]
  function groupPlan(){
-  const n=group++%2?7:8,sign=choose([-1,1]),times=[]
+  group++
+  const n=4+Math.floor(random()*7),times=[]
+  let sign=choose([-1,1])
   let fixed=0,remaining=0
   for(let i=0;i<n;i++){
    const time=clock(),band=bandAt(time.due)
@@ -377,20 +472,33 @@ export function course(seed,stats,options={}){
   let left=Math.floor(budget)-fixed
   pattern=(pattern+1+Math.floor(random()*(motifs.length-1)))%motifs.length
   const sequence=motifs[pattern].concat(motifs[(pattern+1)%4])
+  const proposal=()=>sequence.slice(0,4).map(([plan,l])=>{
+   const action=heights[plan[l+1]]
+   return (l*sign<0?'L':l*sign>0?'R':'')+(action==='arch'?'D':action==='log'?'U':'')
+  }).join('').slice(0,4)
+  for(let attempt=0;attempt<7;attempt++){
+   const opening=proposal()
+   if(!openings.includes(opening)&&(!openings.includes(mirror(opening))||random()<.25))break
+   if(attempt%2===0)sign=-sign
+   else sequence.splice(0,4,...choose(motifs).slice(0,4))
+  }
+  openings.push(proposal())
+  if(openings.length>2)openings.shift()
   for(const [i,time] of times.entries()){
    const band=bandAt(time.due)
    let slot
    if(!time.name&&!time.variant&&!time.pit){
     remaining--
     const min=Math.max(1,left-3*remaining),max=Math.min(3,left-remaining)
-    slot=sequence[i]
-    if(!band)slot=[['-CC',-1],['LLL',0],['AAA',0],['CC-',1],['CAL',0],['LCC',-1],['-CC',-1],['CAC',0]][i]
-    if(band===1)slot=[['R-C',-1,0],['CAC',0],['CCL',1],['-CC',-1],['ALA',0],['C-R',1,0],['CCA',1],['LCA',-1]][i]
+    slot=sequence[i%sequence.length]
+    if(!band)slot=[['-CC',-1],['LLL',0],['AAA',0],['CC-',1],['CAL',0],['LCC',-1],['-CC',-1],['CAC',0]][i%8]
+    if(band===1)slot=[['R-C',-1,0],['CAC',0],['CCL',1],['-CC',-1],['ALA',0],['C-R',1,0],['CCA',1],['LCA',-1]][i%8]
     const count=Math.max(1,Math.min(3,max,Math.max(min,size(slot[0]))))
     if(size(slot[0])!==count)slot=choose(fillers[count])
     if(!band&&count===2&&i>2)slot=choose([['CC-',1],['-CC',-1],['C-C',0]])
     if(!band&&count===1)slot=['-L-',0]
     if(!band&&group===1&&i<3)slot=[opener[i],opener[i]==='-CC'?-1:0]
+    else if(!band&&time.due<13)slot=choose([['-CC',-1],['CC-',1],['LLL',0],['AAA',0],['CLC',0],['C-C',0]])
     if(band===1&&count===2)slot=choose([['R-C',-1,0],['C-R',1,0],['-CC',-1],['CC-',1]])
     left-=size(slot[0])
    }
@@ -404,7 +512,7 @@ export function course(seed,stats,options={}){
   if(due-since>=sceneryAt){stretch=(stretch+1)%3;since=due;sceneryAt=20+decor()*2}
   const row=pool.pop()||{pickups:Array.from({length:4},()=>({}))}
   const slow=Math.min(cap,speeds[bandAt(due-.4)])
-  Object.assign(row,{at:distanceAt(due,cap),due,band,index,gap,stretch,offer:'',
+  Object.assign(row,{at:distanceAt(due,cap),due,band,index,gap,stretch,offer:'',destination:null,bonus:null,challenge:time.id||0,
    hit:false,crossed:false,bypass:false,announced:false,checkpoint:null,exits:null,group,groupEnd,
    slots,original:time.original,rapid:time.rapid||0,alternate:undefined,cap,speed:speedAt(due,'infinite',cap),
    acceleration:speedAt(due+.5,'infinite',cap)-speedAt(due-.5,'infinite',cap),
@@ -453,7 +561,20 @@ export function course(seed,stats,options={}){
    }
    const direction=/[sjt]/.test(plan)?(++boxes%2?1:-1):sign
    row.alternate=alt===undefined?undefined:alt*sign||0
+   if(challenges&&band>=1&&!row.offer&&alt===undefined&&due>=quietUntil&&
+    (!/[rWtTjs]/.test(plan)||band>=4&&size(plan)===1&&(band===5?index%5<3:index%3===0))&&random()<[0,.23,.46,.69,.91,.98][band]){
+    const lane=band>=4&&expectedLane&&random()<.85?-expectedLane:choose([-1,0,1].filter(l=>l!==expectedLane))
+    const cells=['C','C','C'];cells[lane*sign+1]=plan.includes('R')?'R':plan.includes('B')?'B':random()<.5?'L':'A'
+    plan=cells.join('');target=lane*sign
+   }
    layout(row,plan,target,sign,direction)
+   if(challenges&&!row.offer&&index>=3&&repeats(commands(row.lane,row.type,0))){
+    const alternatives=fillers[3].filter(([p,l])=>!/[RB]/.test(p)&&!repeats(commands(l*sign,heights[p[l+1]],0)))
+    if(alternatives.length){
+     const [p,l]=choose(alternatives)
+     row.alternate=undefined;layout(row,p,l,sign)
+    }
+   }
    if(challenges&&band>=2&&row.motion==='roll'){
     const h=row.hazards.find(o=>o?.motion==='roll'&&o.span===1)
     if(h){
@@ -463,6 +584,19 @@ export function course(seed,stats,options={}){
     }
    }
   }
+  if(!slot&&row.part===1&&row.pattern==='branch')row.combo=false
+  row.cleared=row.close=false;row.chosen=row.rewardTick=undefined
+  if(options.lab==='rain'){
+   row.bonus={lane:row.lane,quantity:1,points:25,taken:false,offset:row.speed*.20,rain:true}
+  }else if(row.alternate!==undefined&&band>=1&&!row.offer&&row.lanes[row.lane+1]&&rewards){
+   const quantity=1+Math.floor(power()*3)
+   row.bonus={lane:row.lane,quantity,points:25*quantity,taken:false,offset:row.speed*.205}
+  }
+  const inputs=commands(row.lane,row.type,row.exit)
+  if(repeats(inputs))stats.repeats++
+  decisions.push(...inputs)
+  if(decisions.length>20)decisions.splice(0,decisions.length-20)
+  expectedLane=row.exit?row.destination:row.lane
   budget-=row.objects
   index+=slots
   return row
@@ -484,7 +618,7 @@ export function course(seed,stats,options={}){
   const restored=times.map((due,i)=>{
    const r={...first,index:first.index+i,due,at:distanceAt(due,cap),gap:(times[i+1]??(first.original?last.due:due+first.gap))-due,
     slots:1,groupEnd:i===times.length-1,alternate:undefined,rapid:0,slalom:0,split:false,
-    pattern:'',family:'',length:0,part:0,offer:'',pickups:Array.from({length:4},()=>({}))}
+    pattern:'',family:'',length:0,part:0,offer:'',bonus:null,pickups:Array.from({length:4},()=>({}))}
    layout(r,i%2?'C-C':'CLC',0)
    return r
   })
@@ -498,7 +632,27 @@ export function course(seed,stats,options={}){
    const first=build()
    confirmed.push(first)
    for(let i=0;i<first.length;i++)confirmed.push(build())
-   if(!certify(previous)){
+   // The exit check must not expose just the first part of another group.
+   while(confirmed.at(-1).part===1&&confirmed.at(-1).length){
+    const n=confirmed.at(-1).length
+    for(let i=0;i<n;i++)confirmed.push(build())
+   }
+   let valid=certify(previous)
+   // Shift a tight group as a unit within its reservation. Never move
+   // the following row, or give the player immunity to certify a join.
+   if(!valid&&first.original&&confirmed.length===first.length+1){
+    const rows=confirmed.slice(0,-1),start=rows.map(q=>q.due)
+    for(const delta of [1,-1,2,-2,3,-3,4,-4]){
+     stats.candidates++
+     for(const [i,q] of rows.entries()){
+      q.due=start[i]+delta*step;q.at=distanceAt(q.due,cap);q.speed=speedAt(q.due,'infinite',cap)
+      if(q.exit)linkedTurn(q,q.exit,!q.pit,q.lane)
+     }
+     rows.at(-1).gap=confirmed.at(-1).due-rows.at(-1).due
+     if(certify(previous)){valid=true;break}
+    }
+   }
+   if(!valid){
     stats.rejected++
     const key=first.pattern||'ordinary'
     stats.fallbacks[key]=(stats.fallbacks[key]||0)+1
@@ -515,5 +669,16 @@ export function course(seed,stats,options={}){
   row.cleanEnd=(row.length?row.part===row.length:row.groupEnd)?cleanGroup++:0
   return row
  }
- return {next,recycle:row=>pool.push(row)}
+ function save(){
+  return {index,last,nextOffer,afterMagnet,stretch,since,pattern,boxes,budget,group,sceneryAt,cleanGroup,quietUntil,expectedLane,
+   decisions:decisions.slice(),openings:openings.slice(),pending:pending.slice(),confirmed:structuredClone(confirmed),random:random.save(),power:power.save(),decor:decor.save(),clock:clock.save()}
+ }
+ function load(o){
+  ;({index,last,nextOffer,afterMagnet,stretch,since,pattern,boxes,budget,group,sceneryAt,cleanGroup,quietUntil,expectedLane}=o)
+  openings.splice(0,openings.length,...o.openings)
+  decisions.splice(0,decisions.length,...o.decisions);pending.splice(0,pending.length,...o.pending)
+  confirmed.splice(0,confirmed.length,...structuredClone(o.confirmed))
+  random.load(o.random);power.load(o.power);decor.load(o.decor);clock.load(o.clock)
+ }
+ return {next,save,load,recycle:row=>pool.push(row)}
 }

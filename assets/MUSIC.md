@@ -6,4 +6,6 @@ The solo arrangement in [music.js](../src/music.js) lasts 126 bars in 4/4. Piano
 
 **Lantern Run** has a separate original score. Felt piano, flute, string, pluck, bass, brush and drum voices are generated at their playing pitches and cached in mono at 16 kHz. Only the intervals between notes follow speed. The cap cycle has three 32-bar variations and an eight-bar rest for the ensemble. Warnings lower the score by 4 dB for 250 ms.
 
+At each bar boundary the runner score samples the current landscape, upcoming turns and chain tier. A hit briefly lowers the accompaniment. A new best gets a short resolution that cancels on retry. Valley piano rotates its accompaniment and quiet passages, with a lighter bass at night. Leaving Lantern Run restores the valley playback position.
+
 The desktop, touch and offline builds share the [recording order](../src/soundFiles.js). The new voices are code, so the recording indices are unchanged.

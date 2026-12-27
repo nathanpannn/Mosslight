@@ -2,7 +2,7 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.3](release/0.8.3.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.4](release/0.8.4.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
@@ -30,7 +30,9 @@ Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Pr
 
 Swipe, tap the on-screen arrows or use your keyboard. Change lanes during a jump or slide with a second swipe to the left or right. To land early, swipe down in midair or press **↓**. Press down again once you’re on the ground to slide.
 
-**New in v0.8.3** · Infinite brings turns into the second minute. Weave through cart gates, time a pair of rolling logs and follow either lantern trail at a fork. Collect 20 in a row for 2× lantern points and reach 100 for 5×. The music picks up speed with you.
+**New in v0.8.4** · Follow the lanterns from the village to a spirit festival. Your first jump-turn or slide-turn arrives in the opening minute. Pick either trail at a fork to keep your chain, or take the harder route for bonus diamonds. Reach 500 lanterns in a row for 8× points.
+
+Try the **Daily** course, race your best run or slow down a tricky sequence in **Drills**. After a hit, choose **Practice last section** on the results screen to try that stretch again.
 
 ## Homestead postcards
 

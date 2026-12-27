@@ -59,12 +59,13 @@ export function audioSystem(makeContext=()=>new AudioContext()){
  }
  function stopRun(){
   if(!ride)return
-  fade(ride.mix,0,.17)
+  for(const source of ride.ending||[])source.stop()
+  fade(ride.mix,0,.045)
   ride=null
  }
  // A trip to the minigame freezes the valley transport, even if the
  // player retries or changes mode. Effects always use their own gain.
- function run(event,g,speed=7,count=0){
+ function run(event,g,speed=7,count=0,state){
   if(!ctx)return
   const now=ctx.currentTime
   if((event==='menu'||event==='start')&&!away){
@@ -85,6 +86,9 @@ export function audioSystem(makeContext=()=>new AudioContext()){
    return
   }
   if(event==='menu'||event==='start')stopRun()
+  if(event==='best'&&ride?.seq&&ride.level&&!g.mute){
+   ride.seq.pause();ride.ending=ride.seq.ending();return
+  }
   if(event==='finish'&&ride){ride.seq?.pause();fade(ride.mix,0,.22);return}
   if(event==='start'){
    const mix=ctx.createGain(),duck=ctx.createGain()
@@ -108,7 +112,10 @@ export function audioSystem(makeContext=()=>new AudioContext()){
    return
   }
   ride.seq??=band.sequencer(ride.duck,true)
-  ride.seq.resume();ride.seq.tick(speed)
+  if(state?.impact&&ride.hit!==state.impact.at){
+   ride.hit=state.impact.at;fade(ride.duck,.46,.02);duckUntil=now+.35
+  }
+  ride.seq.resume();ride.seq.tick(speed,state)
  }
  function start(){
   if(!window.AudioContext)return
@@ -141,7 +148,7 @@ export function audioSystem(makeContext=()=>new AudioContext()){
  let prev=''
  function weather(g){
   if(!ctx||away)return
-  score?.keys?.tick()
+  score?.keys?.tick(undefined,g)
   const s=g.options.season,inside=!!(g.inside||g.valley?.zone),winter=s===2
   const time=ctx.currentTime,selection=g.options.soundtrack??3
   const level=Math.round(g.rain*64)/64,stamp=[level,inside,s,g.mode,g.options.music,selection].join('/')

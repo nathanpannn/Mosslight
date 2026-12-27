@@ -19,7 +19,7 @@ export async function rushReview(app,report,check,send,frame){
    if(document.querySelector('[data-lr=motion]').textContent.includes('Reduced')!==reduced)click('motion')
    click('resume');game.frame(3)
    const driver=pilot(60)
-   let last,paused=false
+   let last,paused=false,previews=0
    const frames=[]
    let maxCalls=0,maxTriangles=0
    for(let n=0;n<65*60&&!s.finished;n++){
@@ -31,7 +31,9 @@ export async function rushReview(app,report,check,send,frame){
      check(tag+' suspended slide',s.time===time&&s.score===score&&s.p.age===age)
      paused=true
     }
-    if(n===1663||n===3102){
+    const upcoming=s.rows.find(q=>q.exit&&q.due>s.time)
+    if(upcoming&&upcoming.due-s.time>=1.60&&upcoming.due-s.time<1.61667&&upcoming.part===1){
+     previews++
      game.frame(0)
      const turn=s.rows.find(q=>q.exit&&q.due>s.time)
      const hint=document.querySelector('.lr-preview').textContent
@@ -54,9 +56,9 @@ export async function rushReview(app,report,check,send,frame){
    const missed=s.stats.missed
    const outcome=[s.score,s.lanterns,s.hearts,s.stats.collected,s.stats.crossed,s.stats.lastMinute.actions].join('/')
    baseline??=outcome
-   check(tag+' replay',outcome===baseline&&s.hits===0&&s.stats.collected>0&&!s.stats.misses&&!missed&&frames.length===60)
+   check(tag+' replay',outcome===baseline&&s.hits===0&&s.stats.collected>0&&!s.stats.misses&&!missed&&previews>0&&frames.length===60)
    frames.sort((a,b)=>a-b)
-   report.samples.push({tag,outcome,missed,maxCalls,maxTriangles,p50:frames[29],p95:frames[56],over50:frames.filter(t=>t>50).length})
+   report.samples.push({tag,outcome,missed,maxCalls,maxTriangles,p50:frames[29],p95:frames[56],p99:frames[59],over33:frames.filter(t=>t>33.34).length,over50:frames.filter(t=>t>50).length})
   }
   game.pause();click('finish');click('exit')
  }
@@ -71,7 +73,11 @@ export function playtest({g,resize,draw,simulate}){
   cap:choose('cap',[17,15.5,12.5]),
   rate:choose('rate',[0,30,24]),
   movement:choose('motion',[3,2,1,0]),
-  rewards:choose('rewards',[3,2,1,0])
+  rewards:choose('rewards',[3,2,1,0]),
+  challenges:params.get('course')!=='old',
+  expanded:params.get('tiers')!=='old',
+  scenery:params.get('scenery')!=='old',
+  cues:params.get('cues')!=='old'
  }
  const seed=Number(params.get('seed'))||465
  g.options.quality=choose('quality',['balanced','performance','high','ultra','anime'])

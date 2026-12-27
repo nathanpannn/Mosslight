@@ -42,18 +42,21 @@ const answers=[
  [7,6,null,4,2,null,1,null],[0,null,null,2,0,null,null,null]
 ]
 const roots=[0,3,5,1,3,6,3,0]
-export function runBeat(n,speed,play){
+export function runBeat(n,speed,play,place=0,dense=false,high=false){
  const bar=Math.floor(n/8),i=n%8
  const cycle=bar%104,variation=Math.floor(cycle/32),rest=cycle>=96&&speed>=16.98
  const j=(bar+(variation===1?4:0))%8,root=roots[j]
- const melody=answers[j][i]
- const strings=speed>=13.5&&Math.floor(bar/16)%2
+ const melody=answers[(j+(place%3)*2)%8][i]
+ const strings=place===5||speed>=13.5&&Math.floor(bar/16)%2
  if(i===0||i===4&&!rest)play('felt',key(root+(i?4:0)),.087)
  if(i===2||i===6&&!rest)play('pluck',key(root+2+(variation===2?7:0)),.053)
  if(melody!=null&&(!rest||!i)&&(!i||speed>=9||i%2===0)){
   play(strings?'string':'flute',key(melody+7),.064)
  }
  if(rest)return
+ if(high&&i===3)play('felt',key(root+11),.028)
+ if(dense&&(i===3||i===7))play('drum',0,.042)
+ if(place&&i===6&&bar%2)play(place%2?'pluck':'felt',key(root+(place===6?11:7)),.03)
  if(speed>=9&&i%4===2)play('brush',0,.043)
  if(speed>=9&&bar>=8&&i===7&&j%2)play('pluck',key(root+4),.046)
  if(speed>=11.5){
@@ -71,7 +74,7 @@ const lines=[
  [[7,9,11,8],[9,7,4,5],[8,7,5,4],[3,4,2,0]],
  [[4,7,4],[5,3],[2,1,0],[0]]
 ]
-export function valleyBeat(n,pass,mix,play){
+export function valleyBeat(n,pass,mix,play,night=false){
  const bar=Math.floor(n/8),i=n%8
  if(bar<15||bar>=126)return
  const part=[32,51,69,92,114,126].findIndex(end=>bar<end)
@@ -79,7 +82,8 @@ export function valleyBeat(n,pass,mix,play){
  const local=bar-[15,32,51,69,92,114][part],phrase=local%4
  const root=bar>=122?0:roots[(local+(section===1?2:0))%8]
  const line=lines[section][phrase]
- const response=Math.floor(local/4)%3
+ const response=(Math.floor(local/4)+pass%3)%3
+ if(phrase===3&&local%12===11&&i>3)return
  const quiet=part===1||part===5
  const amp=(quiet?.138:part===4?.206:.172)*(1+.08*Math.sin(local*2.6))
  if(bar>=124){
@@ -87,7 +91,8 @@ export function valleyBeat(n,pass,mix,play){
   if(i===2&&bar===124)play('felt',key(mix?7:4),.069)
   return
  }
- if(i===0&&!(section===2&&phrase%2))play('felt',key(root-7),amp*.81)
+ if(i===0&&!(section===2&&phrase%2))play('felt',key(root-7),amp*(night?.56:.81))
+ if(night&&i===6&&phrase===0)play('felt',key(root+9),amp*.26)
  if(i===(response===1?2:3)&&phrase!==3)play('felt',key(root+(local%2?2:4)),amp*.49)
  if(response===2&&i===6&&!quiet&&phrase<3)play('felt',key(root+7),amp*.38)
  if(i===5&&section===4)play('felt',key(root+7),amp*.43)
@@ -108,11 +113,13 @@ export function instruments(ctx){
   source.buffer=cache.get(code);gain.gain.value=volume
   source.connect(gain).connect(bus)
   source.start(when)
+  return source
  }
  function sequencer(bus,run=false,pass=0,mix=false,offset=0){
   let bpm=run?84:72,slot=run?0:Math.max(120,Math.ceil(offset*2.4))
   let when=ctx.currentTime+(run?0:slot/2.4-offset),paused=false
-  function tick(speed){
+  let place=0,dense=false,high=false
+  function tick(speed,state){
    if(paused)return
    const now=ctx.currentTime
    // Skip unheard notes after tab suspension instead of playing a burst.
@@ -124,12 +131,21 @@ export function instruments(ctx){
     const play=(type,note,volume)=>voice(bus,type,note,volume,Math.max(now,when))
     if(run){
      bpm+=(tempo(speed)-bpm)*.25
-     runBeat(slot,speed,play)
-    }else valleyBeat(slot,pass,mix,play)
+     if(!(slot%8)){
+      place=state?.setting||0
+      dense=!!state?.rows?.some(q=>q.due>=state.time&&q.due-state.time<3&&(q.exit||q.rapid))
+      high=state?.multiplier>=6
+     }
+     runBeat(slot,speed,play,place,dense,high)
+    }else valleyBeat(slot,pass,mix,play,state?.mode===2)
     slot++;when+=30/bpm
    }
   }
-  return {tick,pause(){if(!paused){when-=ctx.currentTime;paused=true}},
+  function ending(){
+   const at=Math.max(ctx.currentTime,when)+slot%2*30/bpm
+   return [0,4,7].map((n,i)=>voice(bus,'felt',key(n),.085-i*.013,at+.07*i))
+  }
+  return {tick,ending,pause(){if(!paused){when-=ctx.currentTime;paused=true}},
    resume(){if(paused){when+=ctx.currentTime;paused=false}}}
  }
  return {sequencer,voice}

@@ -13,7 +13,7 @@ export function pilot(fps,{chase=true,delay=.30,miss=false}={}){
    const key=row.lanes[target+1],delta=target-p.lane
    const shift=d=>s.input(d<0?'left':'right')
    const bend=key&&row.combo&&Math.abs(delta)===1
-   const lead=row.exit||key==='pit'?.35:bend?.54:key==='arch'?.40:.36
+   const lead=row.exit?.37:key==='pit'?.35:bend?.54:key==='arch'?.40:.36
    if(row.exit&&acted===row.index){
     if(frame>=moveAt&&turned!==row.index){
      shift(row.exit);turned=row.index

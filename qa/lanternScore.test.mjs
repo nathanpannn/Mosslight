@@ -6,13 +6,13 @@ import {bestScores,resolvePickup,tier,chainTarget} from '../src/lanternScore.js'
 test('A tier starts on its threshold. Gold is additive and a miss leaves past points intact',()=>{
  const s=newRun('infinite')
  for(let n=1;n<=101;n++){
-  const expected=[20,40,60,100].filter(i=>i<=n).length+1
+  const expected=[20,40,60,100,200,350,500].filter(i=>i<=n).length+1
   const q={state:'pending'}
   assert.equal(resolvePickup(s,q,'collected'),expected*10)
   assert.equal(resolvePickup(s,q,'missed'),0)
   assert.equal(tier(n),expected)
   assert.equal(s.multiplier,expected)
-  assert.equal(chainTarget(n),[20,40,60,100].find(i=>i>n))
+  assert.equal(chainTarget(n),[20,40,60,100,200,350,500].find(i=>i>n))
   if(n===20)assert.equal(500+s.lanternPoints,710)
   if(n===100)assert.equal(s.lanternPoints,2840)
  }
@@ -49,7 +49,7 @@ test('Ties favour the current record, then the newest earlier version',()=>{
  recordRun(r,{mode:'infinite',score:12000})
  recordRun(r,{mode:'infinite',score:10})
  assert.deepEqual(bestScores(r),{current:12000,older:0,version:''})
- delete r.v083
+ delete r.v084
  assert.ok(validRecords(r))
  assert.equal(bestScores(r).older,9100)
 })
@@ -64,4 +64,17 @@ test('An impact cancels future pickups without charging a missed beat',()=>{
  assert.equal(s.multiplier,2)
  assert.ok(row.pickups.every(q=>q.state==='cancelled'))
  assert.equal(s.stats.cancelled,4)
+})
+
+test('A skipped optional gem preserves a 100-chain through Gold and a later miss starts from one',()=>{
+ const s=newRun('infinite')
+ s.chain=99;s.multiplier=4
+ const beat=state=>resolvePickup(s,{state:'pending'},state)
+ assert.equal(beat('collected'),50)
+ s.effect='gold'
+ assert.equal(beat('collected'),60)
+ beat('missed');s.effect=''
+ assert.equal(beat('collected'),10)
+ assert.equal(s.chain,1)
+ assert.equal(s.lanternPoints,120)
 })

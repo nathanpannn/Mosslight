@@ -1,20 +1,50 @@
-import {resolvePickup} from './lanternScore.js'
+import {resolvePickup,award} from './lanternScore.js'
 // The original Infinite field stays readable by v0.7.1 on rollback.
 import {runner,move,advance,lift,crouch,step,laneWidth,impactTime,contactLane,ahead,hazardX,collision,until} from './lanternMotion.js'
 import {course,diagnostics,recoverable,speedAt,maxSpeed,distanceAt} from './lanternCourse.js'
 export * from './lanternMotion.js'
 export * from './lanternCourse.js'
 export const modes=['Festival','Practice','Infinite']
-export const recordKey=mode=>mode==='infinite'?'v083':mode
-export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,flight:0,v083:0,lantern:false})
+export const revision=84
+export function seedFor(value){
+ let hash=2166136261
+ for(const c of String(value))hash=Math.imul(hash^c.charCodeAt(0),16777619)
+ return hash>>>0
+}
+export const dayKey=(date=new Date())=>date.toISOString().slice(0,10)
+export const dailySeed=day=>seedFor(revision+'/'+day)
+export const recordKey=mode=>mode==='infinite'?'v084':mode
+export const commandKeys=['left','right','up','down','clear']
+export function validGhost(g){
+ return !!g&&Number.isSafeInteger(g.revision)&&Number.isSafeInteger(g.seed)&&typeof g.retry==='boolean'&&
+  Number.isSafeInteger(g.end)&&g.end>0&&Array.isArray(g.commands)&&g.commands.length<=16000&&
+  g.commands.every((v,i,a)=>Array.isArray(v)&&v.length===2&&Number.isSafeInteger(v[0])&&v[0]>=0&&v[0]<=g.end&&
+   (!i||v[0]>=a[i-1][0])&&Number.isInteger(v[1])&&v[1]>=0&&v[1]<commandKeys.length)
+}
+export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,flight:0,v083:0,v084:0,badges:0,lantern:false})
 export function validRecords(r){
  const score=v=>Number.isSafeInteger(v)&&v>=0
  return r!==null&&typeof r==='object'&&typeof r.lantern==='boolean'&&
   modes.every(k=>score(r[k.toLowerCase()]))&&(r.rush===undefined||score(r.rush))&&(r.surge===undefined||score(r.surge))&&
-  (r.flight===undefined||score(r.flight))&&(r.v083===undefined||score(r.v083))
+  (r.flight===undefined||score(r.flight))&&(r.v083===undefined||score(r.v083))&&
+  (r.v084===undefined||score(r.v084))&&(r.badges===undefined||score(r.badges)&&r.badges<=15)&&
+  (r.daily===undefined||r.daily&&/^\d{4}-\d{2}-\d{2}$/.test(r.daily.day)&&score(r.daily.best))&&
+  (r.ghost===undefined||validGhost(r.ghost))
 }
 export function recordRun(r,run){
+ if(run.unranked)return false
+ if(run.day){
+  r.daily={day:run.day,best:Math.max(run.score,r.daily?.day===run.day?r.daily.best:0)}
+  return false
+ }
  const key=recordKey(run.mode)
+ if(run.mode==='infinite'){
+  if(run.score>=(r[key]??0)&&run.journal){
+   const g={revision,seed:run.seed,retry:run.retry,end:run.ticks,commands:run.journal.commands.slice()}
+   if(validGhost(g))r.ghost=g
+  }
+  for(const [i,n] of [20,100,200,500].entries())if(run.bestChain>=n)r.badges=(r.badges||0)|(1<<i)
+ }
  r[key]=Math.max(r[key]??0,run.score)
  if(run.mode==='festival'&&run.finished&&run.time>=60&&!r.lantern){r.lantern=true;return true}
  return false
@@ -90,11 +120,14 @@ function magnetCanReach(p,row,q){
 
 export function newRun(mode,seed=1,options={}){
  const infinite=mode==='infinite',start=infinite?options.startAt||0:0,cap=options.cap??maxSpeed
+ const journal=infinite&&options.record?{revision,commands:[],checkpoints:[]}:null
  const initial=distanceAt(start,cap),stats=diagnostics()
  const chains=infinite&&options.chains!==false
  const road=infinite?course(seed,stats,options):null
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const state={mode,seed,stats,p:runner(),rows:[],score:0,hearts:3,metres:initial,lanterns:0,streak:0,chain:0,bestChain:0,multiplier:1,lanternPoints:0,award:0,awardTime:-1,tierTime:-1,time:start,slow:0,shield:0,hits:0,
+ const state={mode,seed,scenery:options.scenery!==false,cues:options.cues!==false,stats,journal,ticks:0,retry:!!options.retry,day:options.day,unranked:!!(options.drill||options.lab||options.practice),
+  drill:options.drill,lab:options.lab,maxTier:options.expanded===false?5:8,bonusPoints:0,topTime:0,longestTop:0,combos:0,
+  near:-10,expired:-10,lastJump:-10,precision:0,p:runner(),rows:[],lastTrail:null,score:0,hearts:3,metres:initial,initial,goldPoints:0,lanterns:0,streak:0,chain:0,bestChain:0,multiplier:1,lanternPoints:0,award:0,awardTime:-1,tierTime:-1,time:start,slow:0,shield:0,hits:0,
   effect:'',expires:0,landed:-10,flash:0,recoil:0,stepBack:0,impact:null,notice:'',noticeTime:0,finished:false,origin:initial,local:0,speed:speedAt(start,mode,cap)}
  // Minimum necessary moves over the trailing minute. A jump or slide
  // is one action, each lane change costs one. A crossing cart ends at
@@ -102,7 +135,7 @@ export function newRun(mode,seed=1,options={}){
  const recent=[]
  function countRow(row){
   const costs=row.lanes.map(type=>type==='cart'?Infinity:type?1:0)
-  recent.push({time:state.time,costs,exit:row.exit,slots:row.slots})
+  recent.push({time:state.time,costs,exit:row.exit,entry:row.lane,end:row.destination,slots:row.slots})
   stats.slots+=row.slots
   if(row.exit)stats.linked++
   else if(row.rapid){if(row.rapid===1)stats.rapid++}
@@ -117,11 +150,11 @@ export function newRun(mode,seed=1,options={}){
   while(recent.length&&recent[0].time<=state.time-60)recent.shift()
   let moves=[0,0,0]
   let slots=0
-  for(const {costs,exit,slots:count} of recent){
+  for(const {costs,exit,entry,end,slots:count} of recent){
    slots+=count
    if(exit){
-    const cost=Math.min(moves[0]+1,moves[1],moves[2]+1)+2
-    moves=[Infinity,Infinity,Infinity];moves[exit+1]=cost
+    const cost=Math.min(...moves.map((n,i)=>n+Math.abs(i-1-entry)))+2
+    moves=[Infinity,Infinity,Infinity];moves[end+1]=cost
     continue
    }
    moves=costs.map((cost,i)=>cost+Math.min(moves[0]+i,moves[1]+Math.abs(i-1),moves[2]+2-i))
@@ -144,11 +177,12 @@ export function newRun(mode,seed=1,options={}){
   if(!direct&&(s.effect!=='magnet'||!magnetCanReach(s.p,row,q)))return
   if(q.power){
    if(s.effect||!direct)return
-   s.effect=q.power;s.expires=s.time+(q.power==='guard'?8:5)
+   s.effect=q.power;s.effectStart=s.time;s.expires=s.time+(q.power==='guard'?8:5)
    stats.collected++
    q.state='collected'
   }else if(chains){
    const points=resolvePickup(s,q,'collected')
+   if(s.effect==='gold')s.goldPoints+=10
    stats.extra+=direct?(s.effect==='gold'?10:0):points
   }else{
    const gold=s.effect==='gold'?10:0
@@ -156,6 +190,8 @@ export function newRun(mode,seed=1,options={}){
    bonus+=points;s.lanterns++
    stats.extra+=direct?gold:points
   }
+  q.pickedLane=branch?q.other:q.lane
+  if(!q.power&&row.bonus&&row.chosen===undefined&&direct)row.chosen=q.pickedLane
   q.taken=true;s.pickupTime=s.time;s.pickupX=x
  }
  function impact(s,row,i,after){
@@ -185,9 +221,14 @@ export function newRun(mode,seed=1,options={}){
   s.recoil=s.flash=impactTime;s.shield=.68;broken=row.cleanGroup
   const hazard=row.hazards[i]
   s.impact={pitEnd:hit==='pit'?row.due+.16:0,id:hazard.id,shape:hazard.shape,direction:hazard.direction,kind:hit,row:row.index,lane:i,guarded,z:-ahead(row,i,after,phase),
+   pattern:row.pattern,action:hit==='cart'?'Change lane':hit==='arch'?'Slide':'Jump',at:s.time,
    x:(s.p.x+hazardX(row,i,phase))/2,y:hit==='log'?.45:hit==='arch'?1.16:.94}
+  if(s.drill)s.drillEnd=s.time+.5
   if(guarded){stats.prevented++;s.effect='';s.expires=0}
   else if(!--s.hearts)s.finished=true
+  if(s.lab==='heart'&&!s.heartUsed&&s.time>=120&&s.hearts>0&&s.hearts<3){
+   s.heartUsed=true;s.hearts++;tell('Heart Blossom · +1 heart',1)
+  }
   // The stagger is cosmetic. Only retire a follow-up if the actual
   // pose, including a pending input, has no recoverable route.
   const next=s.rows.find(q=>q.index>row.index)
@@ -198,14 +239,23 @@ export function newRun(mode,seed=1,options={}){
  }
  function simulate(){
   const s=state,p=s.p
-  s.time=start+(++ticks)*step
+  s.ticks=++ticks
+  if(s.lab&&s.lab!=='heart'&&!s.trialUsed&&s.rows.some(r=>r.pattern===s.drill&&r.due-s.time<=1.65)){
+   s.trialUsed=true;s.effect=s.lab;s.effectStart=s.time
+   p.fastShift=s.lab==='wind'
+   s.expires=s.time+({time:2.4,wind:5,rain:6,spirit:15,rhythm:6}[s.lab]||5)
+  }
+  s.time=start+ticks*step
   s.slow=Math.max(0,s.slow-step);s.shield=Math.max(0,s.shield-step)
   recover(s,step)
   s.noticeTime=Math.max(0,s.noticeTime-step)
-  if(s.effect&&s.time>=s.expires)s.effect=''
+  if(s.effect&&s.time>=s.expires){s.effect='';s.expired=s.time;p.fastShift=false}
+  if(s.multiplier===8)s.longestTop=Math.max(s.longestTop,s.topTime+=step)
+  else s.topTime=0
   const x=p.x,h=lift(p),duck=crouch(p),old=s.local,drop=!!p.drop
   advance(p)
-  if(drop&&!p.drop)s.landed=s.time
+  if(p.action==='up'&&!p.age)s.lastJump=s.time
+  if((drop&&!p.drop)||(h>0&&!p.action))s.landed=s.time
   const speed=speedAt(s.time,mode,cap)*(s.slow>0?.67:1)
   s.local+=(infinite?(speed+s.speed)*.5:speed)*step
   s.speed=speed;s.metres=s.origin+s.local
@@ -223,7 +273,7 @@ export function newRun(mode,seed=1,options={}){
    }
    if(after>(row.exit?8:7))break
    if(!row.checkpoint&&mode==='practice')row.checkpoint={bonus,count:s.lanterns,lane:p.lane}
-   if(!s.shield&&!row.hit){
+   if(!row.hit&&!s.shield){
     const i=contactLane(row,p,x,h,duck,before,after,-eta-step)
     if(i>=0){
      impact(s,row,i,after)
@@ -236,31 +286,129 @@ export function newRun(mode,seed=1,options={}){
     if(Math.abs(z)<=.47)collect(s,row,q)
     if(infinite&&!q.taken&&z<-.47)resolvePickup(s,q,'missed')
    }
+   if(!infinite||row.hit)continue
+   const prize=row.bonus
+   if(prize&&!prize.taken&&(!prize.rain||s.effect==='rain'&&s.precision<6)&&Math.abs(after+prize.offset)<=.47&&
+    Math.abs(p.x-prize.lane*laneWidth)<=.83&&(row.alternate===undefined||row.chosen===prize.lane)){
+    prize.taken=true;if(prize.rain)s.precision++;s.bonusPoints+=prize.points;award(s,prize.points)
+    s.pickupTime=s.time;s.pickupX=prize.lane*laneWidth
+   }
+   if(!row.cleared&&eta<=-row.tail*step){
+    if(s.drill&&row.pattern===s.drill&&row.part===row.length)s.drillEnd=s.time+.47
+    row.cleared=true
+    if(row.close)s.near=s.time
+   }
+   if(Math.abs(eta)<.06&&!row.close)for(let j=0;j<row.hazards.length;j++){
+    const o=row.hazards[j]
+    if(!o)continue
+    const margin=Math.abs(p.x-hazardX(row,j,-eta))-o.width
+    if(margin>0&&margin<.20)row.close=true
+   }
   }
   if(recent.length&&recent[0].time<=s.time-60)measure()
-  s.score=Math.floor(s.metres-initial)+bonus+s.lanternPoints
-  if(mode==='festival'&&ticks>=7200)s.finished=true
+  s.score=Math.floor(s.metres-initial)+bonus+s.lanternPoints+s.bonusPoints
+  if(mode==='festival'&&ticks>=7200||s.drillEnd&&s.time>=s.drillEnd)s.finished=true
   if(s.rows[0].at<s.local-(s.rows[0].split?15:9)){
    const oldRow=s.rows.shift()
-   if(oldRow.cleanEnd&&oldRow.cleanEnd>broken)stats.clean++
-   road?.recycle(oldRow)
+   if(oldRow.cleanEnd&&oldRow.cleanEnd>broken){stats.clean++;if(oldRow.pattern) s.combos++}
+   // The last few lanterns may still be in the foreground. Keep one
+   // retired row for drawing only, outside the active course and scoring.
+   if(s.lastTrail)road?.recycle(s.lastTrail)
+   s.lastTrail=oldRow
   }
-  if(s.local>=256){s.local-=256;s.origin+=256;for(const row of s.rows)row.at-=256}
+  if(s.local>=256){
+   s.local-=256;s.origin+=256
+   for(const row of s.rows)row.at-=256
+   if(s.lastTrail)s.lastTrail.at-=256
+  }
   fill()
+  if(journal&&boundary(s)&&!s.finished)capture()
+ }
+ let lastGroup=-1
+ function boundary(s){
+  const row=s.rows.find(r=>!r.crossed)
+  if(!row||row.group===lastGroup&&row.part!==1)return false
+  if(lastGroup===row.group&&journal.checkpoints.at(-1)?.index===row.index)return false
+  lastGroup=row.group
+  return true
+ }
+ function capture(){
+  const {input,tick,journal,restore,ghost,...snapshot}=state
+  const points=journal.checkpoints
+  const index=state.rows.find(r=>!r.crossed)?.index
+  points.push({index,tick:ticks,offset:journal.commands.length,road:road.save(),snapshot:structuredClone(snapshot),
+   broken,bonus,recent:structuredClone(recent),mark:signature(state)})
+  while(points.length>2&&points[1].tick<ticks-1200)points.shift()
+ }
+ function restore(point){
+  const copy=structuredClone(point.snapshot)
+  Object.assign(stats,copy.stats)
+  Object.assign(state,copy,{stats,unranked:true,finished:false})
+  road.load(point.road);ticks=point.tick;broken=point.broken;bonus=point.bonus;fraction=0
+  recent.splice(0,recent.length,...structuredClone(point.recent))
  }
  fill()
+ if(journal)capture()
  return Object.assign(state,{
+  restore,
   input(key){
    if(state.finished)return false
+   if(journal)journal.commands.push([ticks,commandKeys.indexOf(key)])
+   if(key==='clear'){state.p.queued=null;return true}
    const prior=state.p.queued,accepted=move(state.p,key)
+   if(accepted&&key==='up')state.lastJump=state.time
+   if(accepted&&state.effect==='rhythm'&&state.precision<6){
+    const row=state.rows.find(r=>r.due>=state.time)
+    const lead=key==='up'?.35:key==='down'?.4:row?.exit?.92:.65
+    if(row&&Math.abs(row.due-state.time-lead)<=.045&&row.rewardTick!==ticks){
+     row.rewardTick=ticks;state.precision++;state.bonusPoints+=5;award(state,5)
+    }
+   }
    if(!accepted&&state.p.queued===prior)stats.missed++
    return accepted
   },
   tick(dt){
-   fraction+=dt
+   fraction+=dt*(state.effect==='time'?.8:1)
    while(fraction+1e-9>=step&&!state.finished){fraction-=step;simulate()}
   }
  })
+}
+
+function signature(s){
+ return JSON.stringify([s.ticks,s.p,s.hearts,s.score,s.chain,s.effect,s.rows.map(r=>[r.index,r.hit,r.bypass,r.lane,
+  r.hazards.map(h=>h?.id),r.pickups.map(q=>[q.id,q.state,q.pickedLane])])])
+}
+export function practiceLast(source){
+ const log=source.journal
+ if(log?.revision!==revision||!source.impact||!log.checkpoints.length)return
+ const goal=Math.max(0,Math.round((source.impact.at-7)*120))
+ const point=log.checkpoints.findLast(p=>p.tick<=goal)
+ if(!point)return
+ const run=newRun('infinite',source.seed,{retry:source.retry,practice:true})
+ run.restore(point)
+ let i=point.offset
+ const marks=new Map(log.checkpoints.map(p=>[p.tick,p.mark]))
+ while(run.ticks<goal&&!run.finished){
+  if(marks.has(run.ticks)&&marks.get(run.ticks)!==signature(run))return
+  while(log.commands[i]?.[0]===run.ticks)run.input(commandKeys[log.commands[i++][1]])
+  run.tick(step)
+ }
+ if(run.finished||marks.has(goal)&&marks.get(goal)!==signature(run))return
+ run.drillEnd=source.impact.at+1.2
+ run.notice=source.impact.action+' · '+source.impact.kind;run.noticeTime=1.5
+ return run
+}
+export function replayGhost(g){
+ if(!validGhost(g)||g.revision!==revision)return
+ const r=newRun('infinite',g.seed,{retry:g.retry})
+ let i=0
+ return tick=>{
+  while(r.ticks<tick&&r.ticks<g.end&&!r.finished){
+   while(g.commands[i]?.[0]===r.ticks)r.input(commandKeys[g.commands[i++][1]])
+   r.tick(step)
+  }
+  return tick<=g.end?r:undefined
+ }
 }
 
 export function recover(s,dt){

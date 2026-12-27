@@ -27,6 +27,16 @@ export function fairground({add,t,g,halo}){
  prize.box(red,0,-.54,0,.05,.26,.05)
  prize.box(cream,0,0,.286,.18,.18,.04,0,0,.785)
  const lantern=add(prize.done(),-2.38,2.38,10)
+ const pennant=assembly(),charm=assembly()
+ for(let j=0;j<6;j++)pennant.box(j%2?gold:red,0,-j*.12,0,.74-.108*j,.12,.06)
+ const banner=add(pennant.done(),2.38,2.64,10)
+ for(let j=0;j<5;j++){
+  const z=j*2*PI/5
+  charm.add(new T.ConeGeometry(.12,.27,4),gold,.17*sin(z),.17*cos(z),0,1,1,1,0,0,-z)
+ }
+ charm.ball(cream,0,0,0,.134,.134,.134)
+ const star=add(charm.done(),0,2.3,10)
+ const gilded=add(lantern.clone(),2.36,1.38,10)
  const seasons=[[],[],[],[]]
  function model(k,b,x=2.39,y=0,z=11.4){
   const o=add(b.done(),x,y,z);seasons[k].push(o);return o
@@ -95,6 +105,8 @@ export function fairground({add,t,g,halo}){
  flare.frustumCulled=false
  return ()=>{
   lantern.visible=!!f.run?.lantern
+  const mask=f.run?.badges||0
+  gilded.visible=!!(mask&1);banner.visible=!!(mask&2);star.visible=!!(mask&8)
   const k=g.options.season
   seasons.forEach((objects,j)=>objects.forEach(o=>{o.visible=k===j}))
   faces.forEach((o,i)=>{o.visible=k===0&&f.carved===i})
