@@ -54,7 +54,7 @@ export const guardian={key:'guardian',fresh,valid,create(t,s){
   }
   const near=v.zone==='village'&&Math.hypot(v.pos.x,v.pos.z+9)<=6
   return card(s.bloom?'Guardian of the Valley':'Prosperity · '+rank()+' / 7',s.bloom?'The Heart Tree will flower forever. The valley is yours to explore.':ready()?'Claim each seal for eight coins. Bring all seven to the Heart Tree.':'Grow the Heart Tree to Ancient Heart first · '+t.score()+' / 90. Earlier work counts.',
-   s.bloom?row(primary('view','Watch the blossom'),btn('postcard','Save tree postcard')):row(s.seals===127&&near?primary('bloom','Bring the blossom home'):primary('tree','Visit Heart Tree')))+
+   s.bloom?row(ctx.button('seasons:enter:8','Follow the pale roots'),primary('view','Watch the blossom'),btn('postcard','Save tree postcard')):row(s.seals===127&&near?primary('bloom','Bring the blossom home'):primary('tree','Visit Heart Tree')))+
    (!ready()?trail.growth(ctx):'')+goals().map(([name,n,max,hint],i)=>card((s.seals&(1<<i)?'✓ ':'')+name+' · '+Math.min(n,max)+' / '+max,hint,
     row(btn('activity:'+i,'Open activity'),s.seals&(1<<i)?'':btn('pin:'+(s.trail==='goal'+i?'':'goal'+i),s.trail==='goal'+i?'Unpin':'Pin goal'),ready()&&!(s.seals&(1<<i))?primary('seal:'+i,'Claim seal',n<max):''))).join('')+help
  }

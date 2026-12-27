@@ -2,15 +2,15 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.9](release/0.8.9.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.9.0](release/0.9.0.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
 **To play offline in a browser**, download [Mosslight.html for desktop](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight.html) or [Mosslight-Mobile.html for touch](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight-Mobile.html). Open the file in a browser with WebGL 2. If your phone shows a document preview, use the play link above.
 
-## New in v0.8.9 · A home worth returning to
+## New in v0.9.0 · Beyond the Heart Tree
 
-Arrange a reading corner by the fire or put your Lantern Run trophies on display. Save a room pattern, choose a shopfront and garden edge, then head outside to grow new flower colours, tend a hive and name your animals.
+After the Guardian blossom, follow the pale roots beneath the library. Bring water, wind, lantern light and echoes back to four sanctuaries in any order. You can also explore the old railway, underground forest, coast and canopy from **Stories → Explore side paths** before finishing the story.
 
 ## Your first walk
 
@@ -34,7 +34,7 @@ Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Pr
 
 Swipe, tap the on-screen arrows or use your keyboard. Change lanes during a jump or slide with a second swipe to the left or right. To land early, swipe down in midair or press **↓**. Press down again once you’re on the ground to slide.
 
-By default, after the first minute, the prompts and floating arrows disappear. Follow the lanterns and the markings on the road and obstacles. Grab a **Firefly magnet** to draw lanterns from all three lanes for five seconds.
+By default, prompts and floating arrows disappear after the first minute. Change this in **Settings → Adventure**. Follow the lanterns and the markings on the road and obstacles. Grab a **Firefly magnet** to draw lanterns from all three lanes for five seconds.
 
 Either trail at a fork keeps your chain going. Even when the magnet pulls in both copies, each pair counts once. Reach 500 lanterns in a row for 8× points.
 
@@ -52,7 +52,7 @@ The gallery holds 12 pictures per valley. **Complete backup** includes the print
 
 ## 💾 Updates and saves
 
-**Playing online?** Reload the same play link in your usual browser profile. Keep the site’s data and the game will load your progress automatically. You’ll start back in Sunbell Meadow.
+**Playing online?** Reload the same play link in your usual browser profile. Keep the site’s data and the game will load your progress automatically. You’ll resume at your last safe stop in the meadow, village or homestead.
 
 **Replacing an offline file?** Choose **Settings → Saves → Export Save** first. Close the game and replace the old file in the same folder with the same name. A renamed download or a new file address on a phone can open a separate save.
 

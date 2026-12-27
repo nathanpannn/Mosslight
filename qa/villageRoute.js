@@ -121,4 +121,13 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  key('U');act('lesson')
  check('All tutorial activities complete',t.guide.current()===''&&document.querySelector('.v-lesson h3')?.textContent==='All lessons complete')
  check('All tutorial marks exported',parseSave(exportSave(g)).valley.village.guide.marks.length===18)
+ v.close()
+ const beyond=k=>click('[data-act="field/seasons:'+k+'"]')
+ v.open('field:seasons');beyond('enter:6');await snap()
+ check('Coastal path on touch',v.zone==='sanctuary'&&t.sanctuaries.index===6)
+ key('E');beyond('go:0');await snap()
+ key('E');beyond('act:0');await snap()
+ check('Reach first shell',t.s.sanctuaries.at[6]===1)
+ key('Tab');await snap()
+ check('Exit preserves location',v.zone==='village'&&parseSave(exportSave(g)).valley.village.sanctuaries.at[6]===1)
 }

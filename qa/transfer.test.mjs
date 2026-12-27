@@ -474,3 +474,85 @@ test('Bonus yield, hive and time are unchanged when the bag is full',()=>{
  t.v.bag.flower--;assert.ok(t.estate.use(1));assert.equal(e.honey,1);assert.equal(t.v.bag.flower,999999)
  assert.ok(!t.estate.use(1));assert.equal(e.honey,1)
 })
+
+import {sanctuaries} from '../src/seasonsChapter.js'
+function orders(list){
+ return !list.length?[[]]:list.flatMap(i=>orders(list.filter(j=>j!==i)).map(p=>[i,...p]))
+}
+const actions=[[0,2],[0,1,1,2],[0,1,2],[2,0,1],[0,1,2],[2,1,0],[0,2,1],[0,1,2]]
+test('All 24 orders work from a legacy blossom, including mid-room saves and ceremony replays',()=>{
+ const paths=orders([0,1,2,3])
+ assert.equal(paths.length,24)
+ for(const path of paths){
+  const raw=storage()
+  let t=boot(raw).village
+  assert.ok(!t.sanctuaries.enter(8))
+  t.s.guardian.seals=127;t.s.guardian.bloom=true
+  delete t.s.sanctuaries;t.v.save()
+  t=boot(raw).village
+  const season=t.g.options.season
+  assert.ok(t.sanctuaries.enter(8)&&!t.sanctuaries.finish())
+  for(const i of path){
+   assert.ok(t.sanctuaries.enter(i))
+   assert.ok(!t.sanctuaries.use(1))
+   for(const [k,j] of actions[i].entries()){
+    if(k===1){
+     t=boot(raw).village
+     assert.ok(t.sanctuaries.enter(i))
+     assert.equal(t.s.sanctuaries.at[i],1)
+    }
+    const h=t.sanctuaries
+    h.moveTo(j)
+    assert.equal(h.use(j,[2,0,1][j]),!(i===1&&k===1))
+   }
+   assert.ok(t.sanctuaries.complete(i))
+   assert.ok(!t.sanctuaries.use(actions[i].at(-1)))
+   assert.equal(t.g.options.season,season)
+  }
+  t=boot(raw).village
+  assert.ok(t.sanctuaries.enter(8)&&t.sanctuaries.finish())
+  assert.ok(!t.sanctuaries.finish())
+  const record=structuredClone(t.s.sanctuaries)
+  t=boot(raw).village
+  assert.ok(t.sanctuaries.enter(8)&&t.sanctuaries.celebrate(true)&&!t.sanctuaries.finish())
+  assert.deepEqual(t.s.sanctuaries,record)
+  assert.equal(t.s.guardian.bloom,true)
+  assert.ok(t.sanctuaries.leave())
+ }
+})
+test('Quiet paths keep expedition progress and a dry escape, even when water rises',()=>{
+ const raw=storage(),t=boot(raw).village,h=t.sanctuaries
+ t.g.farm.wood=12
+ assert.ok(!t.build(31,'home'))
+ t.s.journeys.time[1]=122;t.s.journeys.steps[1]=1
+ assert.ok(t.journeys.enter(1))
+ const before=structuredClone(t.s.journeys)
+ for(const i of [4,5,6,7]){
+  assert.ok(h.enter(i))
+  for(const j of actions[i]){
+   h.moveTo(j)
+   if(i===6){t.g.clock.time=j===0?2:2.75;assert.equal(h.tide(),j!==0)}
+   if(i===7&&j===0){
+    assert.ok(h.glide(2));h.tick(.29);assert.ok(h.height>0)
+    t.g.speed=1;h.tick(.1);assert.equal(h.height,0);assert.equal(h.landing,0)
+   }
+   assert.ok(h.use(j))
+  }
+  assert.ok(h.complete(i)&&h.leave());assert.equal(t.v.zone,'expedition')
+  assert.deepEqual(t.s.journeys,before)
+ }
+ assert.ok(!h.enter(8))
+ const copy=boot(raw).village
+ assert.equal(Object.keys(copy.s.sanctuaries.entries).length,4)
+ assert.ok(!sanctuaries.valid({...copy.s.sanctuaries,receipt:true}))
+ assert.ok(!sanctuaries.valid({...copy.s.sanctuaries,at:Array(8).fill(99)}))
+})
+test('Missed bells reset the echo only, with no dependency on audio or game season',()=>{
+ const t=boot(storage()).village,h=t.sanctuaries
+ t.s.guardian.bloom=true;t.s.guardian.seals=127
+ assert.ok(h.enter(3))
+ h.moveTo(2);assert.ok(h.use(2));assert.ok(!h.use(2))
+ assert.equal(t.s.sanctuaries.at[3],0)
+ for(const j of [2,0,1]){h.moveTo(j);assert.ok(h.use(j))}
+ assert.equal(t.s.sanctuaries.panels,8)
+})

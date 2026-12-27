@@ -269,3 +269,13 @@ Use the same browser profile and address to keep local progress. Before replacin
 - Sit down, revisit a story at the bookcase, light the hearth or show off Lantern Run badges. Choose a workshop, café or stall frontage and a porch detail from the village plot.
 - Follow seven trades through new milestones at levels 5, 10 and 15. At the homestead, try flower crosses, make honey cakes, watch the pond and pick names for the animals.
 - Existing homes keep their positions and furnishings. Your valley and Lantern Run records travel with the same save.
+
+## 0.9.0 · Beyond the Heart Tree
+
+- **Returning Guardians** can start at **Stories → Beyond the Heart Tree** or open the chronicle in the tree library. The original blossom and its postcard are still there.
+- **Four sanctuaries** save after each step. Open water channels, turn silk vanes, match leaf shutters and repeat the bells. Look for the rings on the ice if you play without sound. You can retry freely or ask for another hint.
+- **Back in the valley**, look for a flower bank, a new updraft, maple roofs and a frost lantern. Each room has its own season. Your valley keeps your usual settings.
+- **Side paths** lead to the railway clock, a glowing forest behind the falls, the coastal lighthouse and a picnic above the trees. Ride the train or skip the trip. Use the lift for a direct route between canopy platforms. Field sketches keep the first visit even if you remove the photo.
+- **The Eternal Valley** opens once all four panels glow. Invite your neighbours or skip the ceremony. Visit the clearing across the ford to build on D5. Replaying the gathering keeps your reward and any home you have already built.
+- **Walks** let you choose which available neighbour to invite. Look for their local clues, from footprints in the snow to paper lanterns at a market stall.
+- **Lantern Run** has themed Daily scenery on the 1st, 8th, 15th and 22nd of each UTC month. Finishing the chapter adds four-colour roadside lanterns. The course, scoring rules and personal ghosts carry over. No minigame score is required for the new chapter.

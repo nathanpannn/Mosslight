@@ -86,6 +86,7 @@ export function makeValley(g,store){
   if(v.zone==='castle')return points.exit
  }
  function near(){
+  if(v.zone==='sanctuary')return g.village.sanctuaries.near()
   if(v.zone==='expedition')return g.village.journeys.near()
   if(v.zone==='estate')return g.village.estate.near()
   if(v.zone==='dwelling')return g.village.dwelling.near()
@@ -214,6 +215,7 @@ export function makeValley(g,store){
   g.message(areas[area]);return true
  }
  function leave(){
+  if(v.zone==='sanctuary')return g.village.sanctuaries.leave()
   if(v.zone==='dwelling')return g.village.dwelling.leave()
   if(v.zone==='village'&&g.village.route.mapped)return g.village.route.exit()
   if(v.zone==='loft'){g.village.enter();pos.set(0,0,-5.7);return true}
@@ -268,6 +270,7 @@ export function makeValley(g,store){
   }
  }
  function blocked(x,z){
+  if(v.zone==='sanctuary')return Math.hypot(x,z)>6.48
   if(v.zone==='estate')return g.village.estate.blocked(x,z)
   if(v.zone==='dwelling')return g.village.dwelling.blocked(x,z)
   if(v.zone==='loft')return Math.hypot(x,z)>6.55||z< -3.47

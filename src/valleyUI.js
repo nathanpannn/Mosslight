@@ -46,7 +46,7 @@ export function makeValleyUI(g){
   g.keys.clear();g.panel='valley';g.greeting=null
   if(!d.open){d.showModal();requestAnimationFrame(controller)}
   key=k;act=null;seq=[]
-  if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+b('back','Close book')+'</footer></section>')
+  if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+(g.village.s.guardian.bloom?b('field/seasons:enter:8','Follow the roots'):'')+b('back','Close book')+'</footer></section>')
   if(k==='room')return roomPage(sub==='plan'?'':sub)
   if(k.startsWith('field:'))return field(k.slice(6))
   if(k==='town')return townMenu(sub)
@@ -137,7 +137,7 @@ export function makeValleyUI(g){
   const pic=face>=0?artAt(face):''
   const title=act?.[1]||q.name
   let h=heading(who?who.name+' · '+'Level '+level(who.i):areas[q.area]||'The Living Valley',title)+'<section><div class="scene">'+pic+'<div>'
-  if(i>=0&&v.done(i)&&!act)h+='<p>'+g.village.walks.greeting(i)+'</p>'
+  if(i>=0&&v.done(i)&&!act)h+='<p>'+(g.village.sanctuaries.greet(i)||g.village.walks.greeting(i))+'</p>'
   if(i>=0)h+=hearts(i)+'<p class="line">'+people[i].routine[g.mode]+'</p>'
   if(act){
    const [,,line,mode,cost,yieldItems]=act
@@ -301,6 +301,7 @@ export function makeValleyUI(g){
    if(code==='Tab'||code==='Escape')v.leave()
    return true
   }
+  if(v.zone==='sanctuary'&&code==='KeyU'){open('field:seasons:look');return true}
   if(v.zone==='expedition'&&code==='KeyU'){open('field:journeys');return true}
   if(v.zone==='estate'&&code==='KeyU'){open('field:estate');return true}
   if(v.zone==='loft'&&code==='KeyU'){open('read');return true}

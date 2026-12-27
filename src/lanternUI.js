@@ -1,6 +1,6 @@
 import {bestScores,chainTarget,tier} from './lanternScore.js'
 import {lanternScene} from './lanternArt.js'
-import {finishStats,modes,newRun,stroke,recordRun,recordKey,until,powerNames,recover,labels,seedFor,dayKey,dailySeed,practiceLast,replayGhost,validGhost,revision} from './lanternRun.js'
+import {finishStats,modes,newRun,stroke,recordRun,recordKey,until,powerNames,recover,labels,seedFor,dayKey,dailyTheme,dailySeed,practiceLast,replayGhost,validGhost,revision} from './lanternRun.js'
 
 const actions={KeyW:'up',ArrowUp:'up',Space:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'}
 const rules=[
@@ -63,7 +63,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   sound.run?.('menu',g)
   show('<section><small>'+(fromFestival?'Woodland festival':'Minigames')+'</small><h1>Lantern Run</h1>'+
    '<div class="lr-modes">'+modes.map((m,i)=>btn(m.toLowerCase(),'<b>'+m+'</b>'+bestLabel(m.toLowerCase())+'<span>'+rules[i]+'</span>')).join('')+
-   '</div><footer class="lr-more">'+btn('daily','Daily · '+pretty(dailyBest(dayKey())))+btn('drills','Drills')+
+   '</div><footer class="lr-more">'+btn('daily','Daily · '+(dailyTheme(dayKey())?dailyTheme(dayKey())[0]+' · ':'')+pretty(dailyBest(dayKey())))+btn('drills','Drills')+
    (validGhost(records.ghost)&&records.ghost.revision===revision?btn('race','Race best'): '')+'</footer>'+
    '<p>Swipe or use arrows. Jump logs and gaps, slide under arches and steer toward the exit arrow. Down in midair lands you early. Diamonds are optional.</p>'+
    (records.badges?'<small>'+treasures(records.badges)+'</small>':'')+
@@ -149,6 +149,8 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   const last=s.impact
   show('<section><small>'+heading()+' · '+(newBest?'★ New best':s.unranked?'Unranked':'Run complete')+'</small><h1>'+pretty(s.score)+' points</h1>'+
    (s.unranked?'':bestLabel(s.mode,s.score)+'<p>'+(delta>0?'+':'')+pretty(delta)+' vs previous best</p>')+
+   (g.village.s.sanctuaries?.receipt?'<p class="valley-finish">✧ The Eternal Valley ✧</p>':'')+
+   (dailyTheme(s.day)?'<p>'+dailyTheme(s.day)[0]+' · '+s.day+' UTC</p>':'')+
    '<p>'+pretty(Math.floor(s.metres-s.initial))+' m · '+s.lanterns+' lanterns</p>'+
    (s.mode==='infinite'?'<p>Longest chain '+pretty(s.bestChain)+' · '+tier(s.bestChain)+'× peak · '+s.longestTop.toFixed(1)+' s at 8×<br>'+
     pretty(s.lanternPoints-s.goldPoints)+' lantern points · +'+pretty(s.bonusPoints+s.goldPoints)+' bonus · '+accuracy+' accuracy<br>'+
@@ -270,7 +272,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   // The world camera may have faded the shared coat in first person.
   const opacity=presence.value
   presence.value=1
-  try{scene.draw(run,reduced,run.time<hintUntil);dirty=false}finally{presence.value=opacity}
+  try{scene.draw(run,reduced,run.time<hintUntil,dailyTheme(run.day)?.[1],g.village.s.sanctuaries?.receipt);dirty=false}finally{presence.value=opacity}
  }
  function frame(dt){
   if(!phase)return false

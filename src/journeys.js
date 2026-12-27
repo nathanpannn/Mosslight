@@ -118,7 +118,7 @@ export const journeys={key:'journeys',fresh,valid,create(t,s){
   }
   s.decor=k;t.save();t.notice='Your homestead lantern glows with '+regions[k].ore+'.';return true
  }
- function page({row,btn,primary,card,close},op,a){
+ function page({row,btn,primary,card,close,button},op,a){
   const i=s.area,k=Number(a),r=regions[i],n=s.steps[i]
   if(op==='start'&&enter(k)){close();return}
   if(op==='leave'){close();v.leave();return}
@@ -132,6 +132,7 @@ export const journeys={key:'journeys',fresh,valid,create(t,s){
     (i===0&&!settled()||i===1&&!bite())?btn('resume','Resume and wait'):primary('take',r.act)
    html=card(r.title+' · '+n+' / 3',n===3?'Complete. Find your cap in the barber. Replay for another trail and a wind shortcut.':r.tip+(current()?' Take the mint arrows for a lift. Steer back to cancel.':''),
     row(n===3?primary('repeat','Other trail'):observed()?buttons:primary('resume','Keep exploring'),n<3?btn('retry','Retry checkpoint'):'',btn('leave','Return to valley')))
+   if(i===1&&button)html+=card('Shell trail','Your expedition will pause at the last checkpoint.',row(button('seasons:enter:6','Take the coastal path')))
    if(op==='resume'){close();return}
   }
   return html+card('Passage book','Follow the beacons. Your progress saves at each stop. Craft a lantern finish once, then switch it for free.')+

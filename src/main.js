@@ -92,6 +92,7 @@ export function boot(qa=false){
  const pool={mirrorVP:{value:new T.Matrix4()},mirrorMap:{value:null},mirrorPixel:{value:new T.Vector2()},mirrorOn:{value:0},planeY:{value:0}}
  const puddlePass=makeReflection(rain.root,pool,true)
  const indoors=new T.Scene(),house=makeHouse(indoors),insideKey=lightHouse(indoors,house)
+ g.chapterCue=(type,n)=>{if(!g.mute)sound.trigger(type,n)}
  connectHouse(g,house,store,n=>sound.trigger(n))
  makeFarm(g,store,(p,restore)=>{
   if(restore)magicFx.notify('restore',p)

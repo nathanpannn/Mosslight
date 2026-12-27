@@ -12,6 +12,9 @@ export function seedFor(value){
  return hash>>>0
 }
 export const dayKey=(date=new Date())=>date.toISOString().slice(0,10)
+// Four illustrated dates each month. A retry keeps the original UTC day.
+const themes={1:['Maple night',0xff8739],8:['Firefly fair',0xf9ee68],15:['Ice garden',0xa4e6ff],22:['Petal rain',0xffaecf]}
+export const dailyTheme=day=>day?themes[Number(day.slice(-2))]:undefined
 export const dailySeed=day=>seedFor(revision+'/'+day)
 export const recordKey=mode=>mode==='infinite'?'v084':mode
 export const commandKeys=['left','right','up','down','clear']

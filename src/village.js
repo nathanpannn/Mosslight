@@ -1,3 +1,4 @@
+import {sanctuaries} from './seasonsChapter.js'
 import {walksFeature} from './walks.js'
 import {journeys} from './journeys.js'
 import {guardian} from './guardian.js'
@@ -29,9 +30,9 @@ export const plans={
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
-export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide,wildlife,social,events,estate,skills,guardian,journeys,walksFeature]
+export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide,wildlife,social,events,estate,skills,guardian,journeys,walksFeature,sanctuaries]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
-const fits=(i,kind)=>lots[i]&&!lots[i].green&&(kind==='bridge')===lots[i].stream
+const fits=(i,kind,s)=>lots[i]&&(!lots[i].green||i===31&&s.sanctuaries?.receipt)&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})
 export function validVillage(s){
  if(!s||typeof s!=='object'||typeof s.claimed!=='boolean'||!whole(s.memory,999999)||
@@ -39,7 +40,7 @@ export function validVillage(s){
  const assigned=new Set()
  for(const [i,p] of s.plots.entries()){
   if(p===null)continue
-  if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind)||
+  if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind,s)||
    !whole(p.rank,3)||!p.rank||!whole(p.paint,3)||!Number.isInteger(p.guest)||p.guest< -1||p.guest>=people.length)return false
   if(p.front!==undefined&&(!whole(p.front,3)||p.kind!=='home'))return false
   if(p.porch!==undefined&&(!whole(p.porch,3)||!whole(p.offset,6)||p.kind!=='home'))return false
@@ -113,7 +114,7 @@ export function makeVillage(g){
   g.speed=0;g.heading=Math.PI
  }
  function build(i,kind){
-  if(!Object.hasOwn(plans,kind)||!fits(i,kind)||s.plots[i])return false
+  if(!Object.hasOwn(plans,kind)||!fits(i,kind,s)||s.plots[i])return false
   const cost=plans[kind][1]
   if(!v.pay({wood:cost}))return false
   s.plots[i]={kind,rank:1,paint:0,guest:-1}
@@ -129,7 +130,7 @@ export function makeVillage(g){
   }else if(act==='offset'&&p.porch&&whole(value,6))p.offset=value
   else if(act==='border'&&p.kind!=='bridge'&&whole(value,3))p.border=value
   else if(act==='finish'){
-   if(p.kind!=='home'||!validCode(value))return false
+   if(p.kind!=='home'||!validCode(value)||value[1]==='4'&&!(s.sanctuaries.panels&4))return false
    p.paint=Number(value[0])-1;p.trim=value.slice(1)
   }else if(act==='paint')p.paint=(p.paint+1)%colors.length
   else if(act==='upgrade'){
@@ -140,7 +141,7 @@ export function makeVillage(g){
    p.guest=value
   }else if(act==='release')p.guest=-1
   else if(act==='move'){
-   if(!fits(value,p.kind)||s.plots[value])return false
+   if(!fits(value,p.kind,s)||s.plots[value])return false
    s.plots[value]=p;s.plots[i]=null;approach(value)
   }else if(act==='clear'){
    if(p.guest!==-1)return false
@@ -158,7 +159,7 @@ export function makeVillage(g){
   for(const e of town.extras)if(e.targets)targets.push(...e.targets())
   for(const [i,l] of lots.entries()){
    const q=s.plots[i]
-   if(!l.green)targets.push({...l,key:'plot:'+i,name:q?plans[q.kind][0]:'Build · '+l.label,r:3.55})
+   if(!l.green||i===31&&s.sanctuaries.receipt)targets.push({...l,key:'plot:'+i,name:q?plans[q.kind][0]:'Build · '+l.label,r:3.55})
   }
   let win,rank=Infinity
   for(const q of targets){

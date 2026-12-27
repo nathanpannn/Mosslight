@@ -59,7 +59,9 @@ export async function afterAwakening({g,snap,check}){
   }
  }
  step('All seven restored',t.wildlife.count()===7)
- for(let i=0;i<8;i++){
+ // The habitat visits above leave us partway through a shuffled cycle.
+ // Seven remaining draws plus one whole cycle cover every starting offset.
+ for(let i=0;i<15&&s.events.seen!==255;i++){
   const e=t.events
   for(let j=0;j<3&&e.target();j++){
    const p=e.target()

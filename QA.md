@@ -359,3 +359,9 @@ uses an in-memory gallery to protect player photographs.
 Use `#living` on the QA page to exercise the post-shower invitation, reservation, minigame return, photo and cottage. Use `#overlooks` to capture the four landmark cameras at each preset. These render checks include portrait and landscape work. They do not establish frame times on a phone. Repeat the same routes on hardware for sustained timing, thermal and touch checks.
 
 Use `#homes` to build a furnished village home, change the frontage and garden edge, move furniture by a quarter metre, undo and reapply a pattern, light a fire and inspect the trophy shelf. Check the inventory again after moving and dismantling a home.
+
+## Beyond the Heart Tree
+
+Use `#seasons` on the QA build for eight playable rooms and the gathering. This route exercises the Guardian link, muted input, portrait and landscape rendering, the train, a removable photo, Lantern Run return, ceremony replay, the D5 plot, the original ending and two successive exits. The mobile village route uses the Visit and Exit controls to reach the coastal shell trail.
+
+The transfer tests run all 24 sanctuary orders from a saved blossom with no chapter record. They reload inside each puzzle, reload before and after the gathering, reject early completion, recover a missed glide and check the expedition timer across detours. The pacing route continues from a newly earned blossom through both spring channels and a brook walk. During manual review, check for a visible pulse at each bell while muted and compare seasonal settings on return.

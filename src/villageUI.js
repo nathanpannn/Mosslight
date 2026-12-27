@@ -24,10 +24,11 @@ export function villageMenu(g,{render,heading,close,action}){
   let html='<div class="v-map">'
   for(const l of lots){
    const p=s.plots[l.i],kind=p?.kind,water=l.stream
-   const act=l.green?'heart':from>=0?'move:'+from+':'+l.i:'plot:'+l.i
-   const icon=l.green?l.i===10?'♣':l.i===24?'≋':'·':p?plans[kind][2]:water?'≈':'+'
-   const text=l.green?'':p?plans[kind][0]:l.label
-   html+=btn(act,'<strong>'+icon+'</strong><small>'+text+'</small>',from>=0&&(l.green||p||water!==lots[from].stream),
+   const reserved=l.green&&!(l.i===31&&s.sanctuaries.receipt)
+   const act=reserved?'heart':from>=0?'move:'+from+':'+l.i:'plot:'+l.i
+   const icon=reserved?l.i===10?'♣':l.i===24?'≋':'·':p?plans[kind][2]:water?'≈':'+'
+   const text=reserved?'':p?plans[kind][0]:l.label
+   html+=btn(act,'<strong>'+icon+'</strong><small>'+text+'</small>',from>=0&&(reserved||p||water!==lots[from].stream),
     (water?'river ':'')+(p?'occupied ':'')+(p?.guest>=0?'lived':''))
   }
   return html+'</div>'

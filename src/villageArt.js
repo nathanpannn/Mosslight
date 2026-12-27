@@ -46,6 +46,8 @@ function trimmings(a,trim,c){
    rod(a,gold,[.5,5.29+.16*k,.54],[.76,5.29,.54],.064,.024)
    a.ball(0x669d78,-.45,5.29+.1*k,.54,.33,.124,.049,0,0,-k*.42)
   }
+ }else if(roof==='4'){
+  for(let j=-2;j<=2;j++)a.as('matte').add(new T.OctahedronGeometry(),j%2?0xf28630:0xe75822,Math.sin(j*.67)*.37,4.84+Math.cos(j*.67)*.41,1.62,.195,.59,.1,0,0,-j*.67)
  }else if(roof==='3'){
   a.box(ink,0,4.56,.31,1.03,.19,1.03)
   a.as('glass').box(amber,0,4.96,.31,.68,.68,.69)

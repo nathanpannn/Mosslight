@@ -63,6 +63,53 @@ async function route(){
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }
+ if(location.hash==='#seasons'){
+  const t=g.village,v=g.valley,h=t.sanctuaries,s=t.s.sanctuaries,season=g.options.season
+  g.mute=true;g.farm.wood=100;stageAt(0,48)
+  const act=k=>{const el=v.dialog.querySelector('[data-act="field/seasons:'+k+'"]:enabled');if(!el)throw Error('Missing '+k);el.click()}
+  check('Early gate closed',!h.enter(8))
+  t.enter();t.s.guardian.seals=127;t.s.guardian.bloom=true
+  for(let j=0;j<3;j++){v.steps[j]=stories[j].length;t.build(j,'home');t.change(j,'invite',j)}
+  v.open('field:guardian');act('enter:8')
+  const shot=async i=>{
+   hold(3);draw();await frame();draw()
+   check('Draw '+i,gl.getError()===gl.NO_ERROR&&renderer.info.render.calls>0)
+   report.frames.push({room:i,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})
+   await send('room'+i+'.jpg',await new Promise(resolve=>stage.toBlob(resolve,'image/jpeg',.88)))
+  }
+  for(const [i,seq] of [[0,[0,2]],[1,[0,1,1,2]],[2,[0,1,2]],[3,[2,0,1]],[4,[0,1,2]],[5,[2,1,0]],[6,[0,2,1]],[7,[0,1,2]]]){
+   g.options.quality=i%2?'performance':'high';resize(i%2?360:768,i%2?740:480)
+   if(i>0&&i<4){v.open('field:seasons');act('enter:8')}
+   v.open('field:seasons');act('enter:'+i)
+   await shot(i)
+   for(const j of seq){
+    h.moveTo(j);v.open('field:seasons:look')
+    act('act:'+j+(i===2?':'+[2,0,1][j]:''))
+   }
+   check('Discovery '+i,h.complete(i)&&g.options.season===season)
+   if(i===6){
+    v.open('field:seasons');act('print')
+    check('Optional photo',s.entries.coast.print?.startsWith('data:image/jpeg'))
+    act('erase:6');check('Keep sketch',s.entries.coast&&!s.entries.coast.print);v.close()
+   }
+   if(i===4){v.open('field:seasons');act('ride:2');h.tick(6);check('Coastal train',h.index===6)}
+  }
+  v.open('field:seasons');act('enter:8')
+  v.open('field:seasons');act('gather:play')
+  h.tick(5);await shot(8)
+  check('Celebration',s.receipt&&s.panels===15&&Object.keys(s.entries).length===8)
+  const receipt=JSON.stringify(s)
+  g.lantern.open();g.lantern.frame(.1);document.querySelector('#lantern [data-lr=exit]').click()
+  check('Minigame return',v.zone==='sanctuary'&&receipt===JSON.stringify(s))
+  v.open('field:seasons');act('gather:skip')
+  check('Replay',receipt===JSON.stringify(s)&&v.leave()&&v.zone==='village')
+  check('New clearing',t.build(31,'home')&&t.change(31,'finish','1411'))
+  hold(3);draw()
+  v.open('field:guardian');check('Original ending',v.dialog.innerText.includes('Watch the blossom'));v.close()
+  v.leave();hold(6);check('Exit returns outside the village',!v.zone)
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#homes'){
   const t=g.village,v=g.valley
   g.options.quality='balanced';resize(480,720);g.farm.wood=100
@@ -95,8 +142,13 @@ async function route(){
   g.options.quality='performance';resize(360,740);stageAt(0,48)
   v.steps[0]=stories[0].length;g.farm.wood=16
   check('Resident at home',t.build(0,'home')&&t.change(0,'invite',0))
+  v.steps[1]=stories[1].length
+  check('Second resident invited',t.build(1,'home')&&t.change(1,'invite',1))
   v.setCompany('hidden')
   g.rain=.6;t.tick(.1);g.rain=0;t.tick(.1)
+  v.open('field:walks')
+  const choose=j=>v.dialog.querySelector('[data-act="field/walks:friend:'+j+'"]').click()
+  choose(1);check('Select another walking companion',t.s.walks.friend===1);choose(0);v.close()
   check('Shower opens walk',t.s.walks.offer===0&&t.walks.accept())
   hold(2);check('Only one resident reserved',t.social.current.walk&&t.social.current.ids.length===1)
   check('Brook arrival',v.go(t.walks.target()))
@@ -113,6 +165,14 @@ async function route(){
   await send('cottage.jpg',await new Promise(resolve=>stage.toBlob(resolve,'image/jpeg',.85)))
   v.open('room')
   check('Friend remembers the walk',v.dialog.innerText.includes('brook'))
+  v.close();v.leave();v.leave()
+  for(let i=1;i<11;i++){
+   t.walks.tick(91)
+   check('Start local encounter '+i,t.walks.offer(i)&&t.walks.accept()&&v.go(t.walks.target()))
+   hold(2);draw()
+   check('Draw local clue '+i,gl.getError()===gl.NO_ERROR)
+   t.walks.release()
+  }
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }

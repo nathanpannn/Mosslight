@@ -1,3 +1,4 @@
+import {seasonRoom} from './seasonArt.js'
 import * as T from 'three'
 import {treetop} from './heart.js'
 import {fieldLife,hideaway} from './forestArt.js'
@@ -372,13 +373,13 @@ export function valleyArt(scene,g,hero,halo,party,grains){
  const marker=glow(),gear=cog(),decor=[]
  function room(dt,camera){
   const zone=v.zone,wide=zone==='castle',time=g.time
-  if(zone==='expedition'||zone==='estate'||zone==='dwelling'||zone==='loft'||g.village.forest.room()){
+  if(zone==='sanctuary'||zone==='expedition'||zone==='estate'||zone==='dwelling'||zone==='loft'||g.village.forest.room()){
    const region=g.village.s.journeys.area
-   const place=worlds[zone==='expedition'?zone+region+g.village.journeys.variant(region):zone]??=zone==='expedition'?crossing(g,region,hero):zone==='estate'?estateArt(g,grains):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
+   const place=worlds[zone==='expedition'?zone+region+g.village.journeys.variant(region):zone]??=zone==='sanctuary'?seasonRoom(g):zone==='expedition'?crossing(g,region,hero):zone==='estate'?estateArt(g,grains):zone==='dwelling'?dwellingArt(g,grains,halo):zone==='loft'?treetop(g):hideaway(g,zone,halo)
    current=place.world
    if(hero.root.parent!==current)current.add(hero.root,...party.friends.map(f=>f.root))
    hero.root.scale.setScalar(zone==='dwelling'?.76:1);hero.root.position.copy(v.pos)
-   hero.root.position.y=.04
+   hero.root.position.y=.04+(zone==='sanctuary'?g.village.sanctuaries.height:0)
    if(g.seat&&(zone!=='dwelling'||g.seat.plot!==g.village.dwelling.plot()||g.speed>.1))g.seat=null
    if(g.seat){hero.root.position.set(g.seat.x,.48,g.seat.z);g.heading=g.seat.turn*Math.PI/2}
    hero.root.rotation.set(0,g.heading,0);g.vy=0;hero.update(dt,g);wear()

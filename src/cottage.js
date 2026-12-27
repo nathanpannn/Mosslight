@@ -1,8 +1,8 @@
 // Digits are stable across languages and builds. Only the last three need
 // storing, since paint already belongs to the village plot.
 export const cottageCode=p=>String(p.paint+1)+(p.trim??'111')
-export const validTrim=trim=>typeof trim==='string'&&/^[1-3]{3}$/.test(trim)
-export const validCode=code=>typeof code==='string'&&/^[1-4][1-3]{3}$/.test(code)
+export const validTrim=trim=>typeof trim==='string'&&/^[1-4][1-3]{2}$/.test(trim)
+export const validCode=code=>typeof code==='string'&&/^[1-4]{2}[1-3]{2}$/.test(code)
 
 function sketch(code){
  const [paint,roof,porch,garden]=code.split('').map(Number)
@@ -14,6 +14,7 @@ function sketch(code){
   '<path d="M89 135V87H119V135Z" fill="'+colour+'"/><circle cx="104" cy="101" r="7" fill="#ffdc7c"/>'
  for(const x of [51,131])art+='<g transform="translate('+x+' 95)"><rect width="26" height="27" fill="#ffc956"/><path d="M13 0V27 M0 13H26"/></g>'
  if(roof===2)art+='<path d="M104 35V9M86 15H122L113 8M122 15L113 22" fill="none"/><path d="M95 15Q82 -5 80 14Q84 21 95 15Z" fill="#d8ac4b"/>'
+ if(roof===4)art+='<path fill="#ed8b22" d="M104 61L79 41L94 43L92 28L101 35L104 14L111 35L120 26L116 44L130 41Z"/>'
  if(roof===3)art+='<path d="M92 36V15H116V36Z" fill="#ffd764"/><path d="M85 18L104 4L123 18Z" fill="'+colour+'"/><path d="M104 20V35"/>'
  if(porch===2)for(let i=-3;i<=3;i++)art+='<rect x="'+(98+i*12)+'" y="76" width="12" height="16" rx="3" fill="'+(i%2?'#fff6d6':colour)+'" stroke-width="1"/>'
  if(porch===2)art+='<g transform="translate(62 125)" stroke-width="1.5"><circle cy="1" r="5" fill="none"/><path fill="#427b72" d="M-6 2H6V14H-6L-16 1L-6 7Z"/></g>'
@@ -35,6 +36,7 @@ export function designer(t,ui,colors){
  return (op,i,a,b)=>{
   const p=s.plots[i]
   if(p?.kind!=='home')return
+  if(s.sanctuaries?.panels&4&&choices[1][1].length===3)choices[1][1].push('Maple')
   if(op==='decorate'){active=i;draft=cottageCode(p)}
   if(active!==i)return
   const focus='pick:'+i+':'+a+':'+b

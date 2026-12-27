@@ -503,9 +503,9 @@ export function makeHud(canvas,g){
   const v=g.valley,q=v.near(),flight=v.flight,storm=flight==='storm',mid=W/2
   const dest=storm?v.rings[v.ring]:v.goal()
   page(22,21,414,98,17)
-  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):v.zone==='dwelling'?g.village.dwelling.name():v.zone==='expedition'?g.village.journeys.title():areas[v.zone],41,47,24,moss,'bold','left',serif)
+  label(flight?(storm?'Five feathers   ·   '+v.ring+' / 5':'Ride the river dragon'):v.zone==='dwelling'?g.village.dwelling.name():v.zone==='sanctuary'?g.village.sanctuaries.title():v.zone==='expedition'?g.village.journeys.title():areas[v.zone],41,47,24,moss,'bold','left',serif)
   label(flight?'WASD   Fly     ·     Space   Rise     ·     Shift   Dive':(v.zone==='deep'?'WASD   Swim':'WASD   Walk')+'    ·    E   Interact    ·    Tab   Leave',41,78,16,ink)
-  const guide=v.zone==='expedition'?g.village.journeys.hint():v.zone==='dwelling'?'U   Decorate    ·    Walk out over the doormat':v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
+  const guide=v.zone==='sanctuary'?g.village.sanctuaries.hint():v.zone==='expedition'?g.village.journeys.hint():v.zone==='dwelling'?'U   Decorate    ·    Walk out over the doormat':v.zone==='loft'?'U   Read the chronicle':v.zone==='village'?'U   '+(g.village.guide.tip()?'Tutorial · '+g.village.guide.tip():'Village plan · '+g.village.stars()+' / 5 stars'):storm?'Fly through the gold rings':flight?'U   Explore Cloud Orchard':dest?'Find '+dest.name:v.step()?'Tab   Return for the next stop':'Explore at your own pace'
   const objective=!flight&&g.journal.enabled&&g.journal.guidance()
   const show=objective?.story&&!['village','estate','dwelling','expedition','loft'].includes(v.zone)
   label(show?objective.title:guide,41,101,15,rust)

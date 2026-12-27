@@ -550,7 +550,15 @@ export function lanternScene(renderer,hero,quality,halo,season=0){
   if(tier>=2)for(let k=0;k<3;k++)verge.add(new T.OctahedronGeometry(),bloom,x+.21*k,.48+k*.13,z+.17*k,.16,.16,.089,k,0,k)
  }
  const accents=verge.done()
- for(const grove of woods)grove.add(accents.clone())
+ const festival=new T.MeshStandardMaterial({roughness:.7})
+ const commemorative=assembly(mat,undefined,true)
+ for(const sign of [-1,1])for(let i=0;i<4;i++){
+  const x=sign*5.14,z=i*6-9
+  commemorative.box(0x602d25,x,1.05,z,.09,2.1,.09)
+  commemorative.add(new T.OctahedronGeometry(),[0xffabc9,0xffd668,0xf88934,0xb0e4fc][i],x,2.19,z,.31,.56,.31)
+ }
+ const finials=commemorative.done()
+ for(const grove of woods)grove.add(accents.clone(),finials.clone())
  const batches={},dummy=new T.Object3D()
  function batch(name,model,count){
   const m=batches[name]=new T.InstancedMesh(model.geometry,model.material,count)
@@ -657,7 +665,8 @@ export function lanternScene(renderer,hero,quality,halo,season=0){
   scene.background?.dispose()
   scene.background=skyline(aspect,.5-.5*Math.tan(tilt)/f,anime,screenHeight)
  }
- function draw(s,reduced,hints){
+ function draw(s,reduced,hints,theme,earned){
+  if(theme)festival.color.setHex(theme)
   const canvas=renderer.domElement
   resize(canvas.width/canvas.height)
   const {p,time:t,metres:m}=s,h=lift(p),duck=crouch(p),phase=m*1.46,step=sin(phase)
@@ -718,6 +727,8 @@ export function lanternScene(renderer,hero,quality,halo,season=0){
     wood.children[0].visible=id===1||id===5
     Object.assign(wood.userData,{tile,seed:s.seed,mode:s.mode})
    }
+   wood.children[1].material=theme?festival:mat
+   wood.children[2].visible=!!earned
    wood.position.z=offset-i*24
   }
   for(let i=0;i<3;i++)motes[i].position.set(.18*sin(t),.22*cos(t*.96),offset-24*i)
@@ -889,7 +900,7 @@ export function lanternScene(renderer,hero,quality,halo,season=0){
  function dispose(){
   scene.remove(body,...signs)
   for(const sign of signs)sign.material.dispose()
-  const owned=new Set([road,shade,...icons,moonlight,scene.background,...groves.map(o=>o?.geometry)])
+  const owned=new Set([festival,road,shade,...icons,moonlight,scene.background,...groves.map(o=>o?.geometry)])
   scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)owned.add(o.geometry);if(o.material)owned.add(o.material)})
   for(const object of owned)object?.dispose()
  }

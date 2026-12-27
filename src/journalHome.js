@@ -20,6 +20,7 @@ export function journalHome(g,{action,render,heading,close}){
   const watched=saved.watch.filter(i=>!v.done(i)).map(i=>action('track/'+i,people[i].name+' · '+v.step(i)[1])).join('')
   let html='<div class="desk-top"><article class="focus"><small>'+(pinned&&active?'Pinned trail':'Your walk')+'</small><h3>'+name+'</h3><p>'+line+'</p>'+row(action('back',active?'Follow trail':'Resume','main')+action('paths','Choose a path')+action('field/guardian','Open plan'))+'</article><div class="desk-grid">'+ids.slice(0,13).map(id=>tile(id)).join('')+'</div></div>'
   html+=row(action('minigames','Minigames','main')+action('companions','Little Totoros')+action('field/estate','Homestead')+action('field/wildlife','Living world')+(document.fullscreenEnabled?action('screen','Full screen'):''))
+  html+=row(action('field/seasons',s.guardian.bloom?'Beyond the Heart Tree':'Explore side paths'))
   if(s.walks.offer>=0)html+=row(action('field/walks',people[s.walks.friend].name+(s.walks.stage?' · Resume walk':' · Invitation'),'main'))
   if(watched)html+='<h3>Watching</h3>'+row(watched)
   if(saved.favourites.length)html+='<h3>Favourites</h3>'+row(saved.favourites.map(i=>tile(i,true)).join(''))

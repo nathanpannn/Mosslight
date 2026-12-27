@@ -305,7 +305,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   text(stories.querySelector('span'),inRoom?'Room':v.zone==='village'?'Village':dragon?'Cloud Orchard':'Stories')
   stories.setAttribute('aria-label',inRoom?'Decorate cottage':v.zone==='village'?'Village plan':dragon?'Visit Cloud Orchard':'The Living Valley')
   quest.disabled=!!(v.flight||f.placing)
-  text(place,inRoom?g.village.dwelling.name():v.zone==='expedition'?g.village.journeys.title():areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
+  text(place,inRoom?g.village.dwelling.name():v.zone==='sanctuary'?g.village.sanctuaries.title():v.zone==='expedition'?g.village.journeys.title():areas[v.zone]||v.district()||g.title);text(seeds,String(g.seeds))
   const seeking=g.inside&&['seek','won'].includes(t.state)
   const hints=g.journal.enabled||g.journal.override
   const guide=g.journal.guidance()
@@ -322,7 +322,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   lot.hidden=lotIndex<0||!g.village.s.estate.plots[lotIndex]
   if(!lot.hidden&&lot.dataset.index!==String(lotIndex))lot.dataset.index=lotIndex
   if(v.zone){
-   title=v.zone==='expedition'?g.village.journeys.hint():near?.name||v.goal()?.name||areas[v.zone]
+   title=v.zone==='sanctuary'?g.village.sanctuaries.hint():v.zone==='expedition'?g.village.journeys.hint():near?.name||v.goal()?.name||areas[v.zone]
    detail=inRoom?'Tap Room to decorate · Exit to return':near?.key.startsWith('enterHome:')?'Walk through the front door or tap Enter':near?'Tap Visit to interact':v.zone==='village'?(g.village.guide.tip()?'Village → Tutorial · '+g.village.guide.tip():'Tap Village to build or invite friends'):'Use the stick to explore · Exit to return'
   }else if(v.flight){
    title=dragon?'Riding Haku':'Ring '+(v.ring+1)+' / 5'
@@ -331,7 +331,7 @@ export function makeHud(hud,g,stage,interact,start,refresh,pointer){
   else if(near){title=near.name;detail='Tap Visit to interact'}
   else if(!g.inside&&guide.task==='fence'&&f.equipped&&f.slot===2)detail='Tap a post to join · Rotate to turn'
   else if(!g.inside&&g.journal.current?.[0]==='restore'&&g.drops.nearest(16))detail='Walk over the glowing drop to collect it'
-  const story=guide.story&&!v.flight&&!f.placing&&!seeking&&!g.rest&&!['village','estate','dwelling','expedition','loft'].includes(v.zone)
+  const story=guide.story&&!v.flight&&!f.placing&&!seeking&&!g.rest&&!['village','estate','dwelling','expedition','loft','sanctuary'].includes(v.zone)
   if(story){
    title=guide.title
    detail=guide.touch||guide.tip

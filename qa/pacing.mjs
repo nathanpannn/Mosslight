@@ -253,3 +253,27 @@ for(let j=0;j<7;j++)assert.ok(t.guardian.seal(j))
 tick(5);local(0,-5)
 assert.ok(t.guardian.blossom());assert.ok(mastery)
 log('Guardian bloom',Math.round((performance.now()-start)/1000),'wall seconds')
+
+assert.ok(t.sanctuaries.enter(0))
+// Interior controls use fixed screen axes. Walk from the doorway to both
+// channels without using the path buttons or setting the player position.
+for(const j of [0,2]){
+ for(let n=0;n<170;n++){
+  const x=(j===0?-4.35:4.35)-v.pos.x,z=.55-v.pos.z
+  if(Math.hypot(x,z)<1.55)break
+  tick(3,...(Math.abs(x)>.6?[x<0?'KeyA':'KeyD']:[]),...(Math.abs(z)>.6?[z<0?'KeyW':'KeyS']:[]))
+ }
+ assert.ok(t.sanctuaries.use(j),'Reach the water channel')
+}
+assert.ok(t.sanctuaries.leave()&&s.sanctuaries.panels===1)
+log('Spring stream restored',t.homes().length,'residents')
+while(v.zone)v.leave()
+if(s.walks.offer>=0)t.walks.release()
+if(s.walks.delay)tick(Math.ceil(s.walks.delay/dt)+1)
+assert.ok(t.walks.offer(0)&&t.walks.accept(),'Take a walk with an invited neighbour')
+for(let i=0;i<2;i++){
+ reach(t.walks.target(),2.66)
+ assert.ok(t.walks.share())
+}
+assert.ok(s.walks.seen&1)
+log('Brook memory',s.walks.visits,'walks')

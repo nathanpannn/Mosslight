@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newRun,records,recordRun,validRecords,dayKey,dailySeed,practiceLast,replayGhost,labels,speedAt,distanceAt,step} from '../src/lanternRun.js'
+import {newRun,records,recordRun,validRecords,dayKey,dailyTheme,dailySeed,practiceLast,replayGhost,labels,speedAt,distanceAt,step} from '../src/lanternRun.js'
 import {resolvePickup,bestScores} from '../src/lanternScore.js'
 import {settingAt} from '../src/lanternArt.js'
 import {pilot} from './lanternPilot.js'
@@ -73,4 +73,14 @@ test('Course speed integrates across every knot, independent of landscape',()=>{
  for(const t of [30,90,180,300,330,480,600])assert.ok(Math.abs((distanceAt(t+step)-distanceAt(t-step))/(step*2)-speedAt(t))<.0005)
  assert.equal(speedAt(330),17)
  assert.equal(new Set(Array.from({length:7},(_,i)=>settingAt(720+120*i,34853))).size,7)
+})
+
+test('Daily art is bound to the start date and leaves the course and score revision alone',()=>{
+ const day=dayKey(new Date('2026-12-22T23:59:59Z')),key=dailySeed(day)
+ const run=newRun('infinite',key,{day})
+ assert.equal(dailyTheme(run.day)[0],'Petal rain')
+ assert.equal(dailyTheme(dayKey(new Date('2026-12-23T00:00:00Z'))),undefined)
+ assert.equal(run.seed,key)
+ assert.equal(dailySeed(run.day),key)
+ assert.equal(dailyTheme(run.day)[0],'Petal rain')
 })
