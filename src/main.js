@@ -1,5 +1,6 @@
 import {lanternGame} from './lanternUI.js'
 import {scenePostcard} from './scenePostcard.js'
+import {openSlots} from './valleySlots.js'
 import {protect} from './autosave.js'
 import * as T from 'three'
 import {makePainter} from './anime.js'
@@ -77,8 +78,10 @@ export function boot(qa=false){
  const magicFx=magic(scene,terrain,items,halo),sound=audioSystem()
  let store=null
  if(!qa){try{store=window.localStorage}catch{}}
- if(!qa)store=protect(store)
+ const slots=!qa&&store?openSlots(store):null
+ if(!qa)store=protect(slots?.raw||store)
  const g=makePlay(terrain,items,solids,store,(name,data)=>{magicFx.notify(name,data);sound.trigger(name,data)})
+ g.slots=slots
  const understory=groundLife(scene,terrain,foliage.trees,items.concat(solids))
  const damp=wetSurfaces(scene)
  const rain=makeRain(scene,terrain,tex)
@@ -169,6 +172,8 @@ export function boot(qa=false){
  },!!lens)
  completeQuality=g.options.quality
  if(qa)g.clock.auto=false
+ else if(g.landmark==='village'&&g.village.s.claimed)g.village.enter()
+ else if(g.landmark==='estate'&&g.village.s.estate.rank)g.village.estate.enter()
  daylight(g,0)
  const prints=makeGuidance(g,scene,indoors,foliage.lane)
  const resizeFov=aspect=>Math.min(83,g.options.fov+(g.inside?13:0))+clamp((1.25-aspect)*16,0,14)
@@ -390,10 +395,11 @@ export function boot(qa=false){
    if(!['KeyO','KeyP','KeyA','KeyW','KeyS','KeyD','ShiftLeft','ShiftRight','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return
   }
   if(!g.panel&&e.code.startsWith('Arrow'))pointer.center()
-  if(!g.panel)keys.add(e.code)
-  interact(e.code)
+  const code=g.options.bindings?.[e.code]||e.code
+  if(!g.panel)keys.add(code)
+  interact(code)
  })
- window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('keyup',e=>keys.delete(g.options.bindings?.[e.code]||e.code))
  window.addEventListener('contextmenu',e=>e.preventDefault())
  let right=null,wheel=0
  function aimAt(e){

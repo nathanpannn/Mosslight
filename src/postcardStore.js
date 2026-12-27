@@ -1,11 +1,11 @@
 export const limit=12
 // The gallery is optional local media. Keep large images out of the save,
 // which needs to remain writable even on a device with limited storage.
-export function library(){
+export function library(id=''){
  let opening
  function database(){
   return opening??=new Promise((resolve,reject)=>{
-   const request=indexedDB.open('mosslight-postcards',1)
+   const request=indexedDB.open('mosslight-postcards'+(id?'-'+id:''),1)
    request.onupgradeneeded=()=>request.result.createObjectStore('prints',{keyPath:'id',autoIncrement:true})
    request.onerror=()=>reject(request.error)
    request.onblocked=()=>reject(Error('Busy'))

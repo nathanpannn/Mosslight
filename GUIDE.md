@@ -237,3 +237,13 @@ Play in one window at a time. If another window saves first, export your current
 You restart in Sunbell Meadow. Your farm, placed objects, uncollected drops, purchases, outfit, quests, photo journal, companions, best hide-and-seek time and preferences come with you. A round in progress and the exact position do not transfer. Importing a save from before the journal starts with an empty album.
 
 **Restore previous save** is available in the same tab after an import. Only one previous copy lives in this browser. Keep exported files for longer-term backups. There is no automatic sync between devices. The older v0.2.0 downloads predate this menu.
+
+## 0.8.6 · A clearer valley
+
+- **One journal.** Open Stories to resume your walk, check birthdays and collections, or search for a friend, dish or photo. Watch up to three stories without changing the active route.
+- **One friendship level.** After a story, gifts to a resident share the same request limit and experience in both menus. See the payout before spending an item.
+- **A 28-day calendar.** Birthday dates follow valley days. Requests still refresh every two minutes of village play. Choose calendar seasons under Graphics or keep your own season. Rest until morning or evening in a cottage.
+- **Named valleys and backups.** Settings → Saves keeps the original valley in place. Complete backup includes the journal and up to 12 local prints. Restoring it creates a new valley. Export Save remains a smaller progress file.
+- **Your controls.** Change menu text size or Lantern Run hints under Adventure. Keyboard swaps are under Controls. Drills keep guidance, and road markings always stay visible.
+
+Use the same browser profile and address to keep local progress. Before replacing an offline file, keep a backup. This version stores valleys locally.

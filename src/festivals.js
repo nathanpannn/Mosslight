@@ -75,6 +75,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
  function menu({show,card,row,btn,primary,close},op,a,b){
   if(op!=='fair')return false
   const k=season()
+  if(a==='season'){close();g.settings.open('season');return true}
   if(a==='run'){close();g.lantern.open(f.run);return true}
   if(a==='go'){close();v.pos.set(0,0,12.54);return true}
   if(a==='repeat'){close();v.pos.set(0,0,13.4);t.fireworks=g.time;return true}
@@ -93,7 +94,7 @@ export const festivals={key:'fair',fresh,valid,create(t,f){
    card('Christmas stall','Two coins per parcel.',row(...['Spiced tea','Woven cloth','Winter flowers'].map((name,i)=>btn('fair:shop:'+i,name,v.bag.coin<2))))
   if(k===3)html=card('Flower competition','Plant a wild garden on the village plan or bring one wildflower. Arrange a bouquet for this year’s judges.<br>Requested · '+order().map(i=>flowers[i]).join(' → ')+'<br>Yours · '+(f.bouquet.map(i=>flowers[i]).join(' → ')||'Empty'),
    row(...flowers.map((name,i)=>btn('fair:flower:'+i,name,!options()||f.bouquet.length>=3)),btn('fair:undo','Undo',!f.bouquet.length),btn('plan','Garden plan')))
-  show(names[k],card('Lantern Run','Festival · Practice · Infinite'+(f.run.lantern?' · Paper lantern earned':''),row(primary('fair:run','Play Lantern Run')))+'<p>Change seasons in Settings → Landscapes. Each celebration earns 10 coins and a stamp. Your unfinished events stay here.</p>'+
+  show(names[k],card('Lantern Run','Festival · Practice · Infinite'+(f.run.lantern?' · Paper lantern earned':''),row(primary('fair:run','Play Lantern Run')))+row(btn('fair:season','Graphics → Season'))+'<p>Each celebration earns 10 coins and a stamp. Your unfinished events stay here.</p>'+
    (ready()?row(primary('fair:finish',k===1?'Launch fireworks':'Celebrate & collect')):'')+html+
    card('Festival passport',names.map((name,j)=>(f.rounds[j]?'★ ':'☆ ')+name+' · '+f.rounds[j]).join('<br>'),
    row(btn('fair:go','Visit festival'),f.rounds[k]?btn('fair:repeat','Replay celebration'):'')),'fair')

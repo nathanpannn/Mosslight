@@ -141,7 +141,19 @@ export function makeValley(g,store){
   if(farm)g.farm.change()
   save();return true
  }
+ function giftOffer(i){
+  if(!people[i]||!steps[i])return null
+  const n=g.village?.neighbours,d=state.village?.neighbours?.[i]
+  if(done(i)&&n&&n.home(i)>=0&&d.xp<20){
+   return {resident:true,xp:Math.min(2,20-d.xp),coins:1,used:d.given===n.day()}
+  }
+  return {resident:false,xp:0,coins:2,used:gifts[i]>=3}
+ }
  function gift(i){
+  const offer=giftOffer(i)
+  if(!offer||offer.used)return false
+  if(offer.resident)return g.village.neighbours.help(i,'gift')
+  if(!roomFor({},{coin:2}))return false
   if(!steps[i]||gifts[i]>=3||!pay({[people[i].gift]:1},{coin:2}))return false
   gifts[i]++;save();return true
  }
@@ -366,7 +378,7 @@ export function makeValley(g,store){
    q.x=dest.x;q.z=dest.z;q.y=dest.y
   }
  }
- Object.assign(v,{safe,sync,blocked,buildings,peopleKeys,zones,unlocked,company,setCompany,step,done,ready,track,goal,near,visit,go,enter,leave,land,fly,move,tick,save,friends,count,missing,roomFor,pay,gift,complete})
+ Object.assign(v,{safe,sync,blocked,buildings,peopleKeys,zones,unlocked,company,setCompany,step,done,ready,track,goal,near,visit,go,enter,leave,land,fly,move,tick,save,friends,count,missing,roomFor,pay,gift,giftOffer,complete})
  tick(0)
  return v
 }

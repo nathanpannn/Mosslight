@@ -337,3 +337,54 @@ test('Lantern records survive an older profile, a lower score, restart and deskt
   assert.throws(()=>parseSave(JSON.stringify(bad)))
  }
 })
+
+import {openSlots,readArchive,makeArchive} from '../src/valleySlots.js'
+import {initCalendar,advanceTime,selectTime,sleepUntil} from '../src/clock.js'
+import {stories} from '../src/stories.js'
+test('An interrupted complete import never switches or overwrites the original valley',async()=>{
+ const progress=exportSave(boot(storage())),archive=await readArchive(makeArchive(progress,[]))
+ for(let i=0;i<=7;i++){
+  const raw=storage(),put=raw.setItem
+  let left=i
+  raw.setItem=(k,v)=>{if(!left--)throw Error('Quota');put(k,v)}
+  await assert.rejects(openSlots(raw).create('Copy',archive))
+  assert.equal(openSlots(raw).active,'original')
+  assert.equal(raw.map.size,0)
+ }
+ const raw=storage(),tab=openSlots(raw),other=openSlots(raw)
+ await tab.create('Imported',archive)
+ assert.throws(()=>other.raw.setItem('test','1'))
+ const next=openSlots(raw)
+ assert.equal(next.list.length,2)
+ assert.deepEqual(parseSave(exportSave(boot(next.raw),1)),{...parseSave(progress),savedAt:1})
+ next.select('original')
+ assert.equal(openSlots(raw).active,'original')
+ await assert.rejects(readArchive(makeArchive(progress,[{kind:1,season:0,lot:0,angle:0,height:2,zoom:1,src:'data:image/jpeg;base64,AAAA'}])))
+ await assert.rejects(readArchive(makeArchive(progress,Array(13).fill({}))))
+})
+test('The calendar advances in fixed light, never on pause or lighting changes, and sleep preserves timers',()=>{
+ const g=boot(storage());initCalendar(g)
+ const c=g.clock
+ c.time=23.99;c.date=6
+ g.options.autoSeasons=true
+ selectTime(g,1);g.panel='settings';advanceTime(g,60)
+ assert.equal(c.date,6);assert.equal(c.time,23.99)
+ g.panel='';advanceTime(g,1)
+ assert.equal(c.date,7);assert.equal(g.options.season,1);assert.equal(g.mode,1)
+ const before=g.village.s.clock
+ sleepUntil(g,18);sleepUntil(g,8);assert.equal(c.date,8);assert.equal(g.village.s.clock,before)
+})
+test('Both gift menus share a receipt, cap and birthday year on an established valley',()=>{
+ const raw=storage(),g=boot(raw),v=g.valley,t=g.village
+ initCalendar(g);g.clock.date=0
+ v.steps[0]=stories[0].length;g.farm.wood=10;v.bag.tea=20
+ assert.ok(t.build(0,'home')&&t.change(0,'invite',0))
+ assert.ok(v.gift(0));assert.ok(!t.neighbours.help(0,'gift'))
+ assert.equal(v.bag.tea,19);assert.equal(t.s.neighbours[0].xp,2)
+ assert.ok(t.neighbours.help(0,'celebrate'));t.s.clock+=720
+ assert.ok(!t.neighbours.help(0,'celebrate'))
+ v.bag.coin=999999;assert.ok(!v.gift(0));assert.equal(v.bag.tea,19)
+ v.save();g.save()
+ const next=boot(raw);assert.equal(next.village.neighbours.level(0),6)
+ assert.ok(!next.village.neighbours.help(0,'celebrate'))
+})

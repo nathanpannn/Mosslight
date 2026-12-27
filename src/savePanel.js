@@ -1,3 +1,4 @@
+import {slotPanel} from './valleySlots.js'
 import {exportSave,parseSave,installSave,recovery,maxBytes} from './saveFile.js'
 
 const arrow=(up)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v4h16v-4M12 3v12'+(up?'M7 8l5-5 5 5':'M7 10l5 5 5-5')+'"/></svg>'
@@ -14,11 +15,11 @@ export const saveMarkup=`
   </div>
   <input type="file" hidden accept=".json,application/json" aria-label="Choose a Mosslight save">
   <button type="button" class="save-undo" hidden>Restore previous save</button>
-  <div class="save-backups"></div>
+  <div class="save-backups"></div><div class="valley-slots"></div>
  </div>
  <div class="save-confirm" hidden>
   <h3></h3><div class="save-stats"></div>
-  <p>This replaces your progress and settings on this device. You’ll restart in Sunbell Meadow. You can restore the previous save from this tab.</p>
+  <p>This replaces your progress and settings on this device. You’ll restart at a safe entrance. You can restore the previous save from this tab.</p>
   <div class="save-buttons">
    <button type="button" class="save-cancel">Cancel</button>
    <button type="button" class="save-apply">Import &amp; reload</button>
@@ -32,6 +33,7 @@ export function savePanel(section,g,store){
  section.innerHTML=saveMarkup
  const el=q=>section.querySelector(q)
  const file=el('input'),confirm=el('.save-confirm'),notice=el('.save-notice')
+ const refreshSlots=slotPanel(el('.valley-slots'),g,store,show)
  let request=0,pending=null
  function show(message,error=false){
   notice.textContent=message
@@ -42,6 +44,7 @@ export function savePanel(section,g,store){
   request++;pending=null;file.value='';show('')
   confirm.hidden=true;el('.save-choices').hidden=false
   if(visible){
+   refreshSlots()
    el('.save-choices .save-stats').textContent=stats(g.progress(),g.farm)+'  ·  '+(g.album?.count||0)+' photos'
    el('.save-undo').hidden=!recovery(store)
    el('.save-health').textContent=store?.status||''

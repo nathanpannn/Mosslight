@@ -12,7 +12,7 @@ export function readProgress(store){
  let save
  try{save=JSON.parse(store?.getItem('mosslight.save.v1'))}catch{}
  const ints=(a,max)=>new Set(Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<max):[])
- return {clock:readClock(save,[0,1,2].includes(save?.mode)?save.mode:0),wardrobe:readWardrobe(save?.wardrobe),pending:save?.pending,found:!!save?.found,trail:ints(save?.trail,7),activated:ints(save?.awakened,5),harvested:ints(save?.valley===2?save?.broken:[],4096),seeds:clamp(Math.floor(Number(save?.seeds)||0),0,99999),mode:[0,1,2].includes(save?.mode)?save.mode:0,mute:!!save?.mute}
+ return {landmark:['village','estate'].includes(save?.landmark)?save.landmark:'meadow',clock:readClock(save,[0,1,2].includes(save?.mode)?save.mode:0),wardrobe:readWardrobe(save?.wardrobe),pending:save?.pending,found:!!save?.found,trail:ints(save?.trail,7),activated:ints(save?.awakened,5),harvested:ints(save?.valley===2?save?.broken:[],4096),seeds:clamp(Math.floor(Number(save?.seeds)||0),0,99999),mode:[0,1,2].includes(save?.mode)?save.mode:0,mute:!!save?.mute}
 }
 export const home={x:0,z:48,name:'Sunbell Meadow'}
 export function makePlay(terrain,items,solids,store,emit=()=>{}){
@@ -26,7 +26,7 @@ export function makePlay(terrain,items,solids,store,emit=()=>{}){
   swing:0,wave:0,slam:false,grace:.13,launch:0,buffer:0,shake:0,hit:0,wind:0,attention:null,marker:1,focus:1,unlock:false,walk:0,toast:'',toastTime:0,title:'Sunbell Meadow',panel:'',free:false,resetTimer:0,dirty:false,activeLift:-1}
  const drops=g.drops=makePickups(g,state.pending,emit)
  function progress(){
-  return {valley:2,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,clock:{...g.clock},seeds:g.seeds,mode:g.mode,mute:g.mute}
+  return {valley:2,landmark:g.landmark,found:g.found,trail:[...g.trail],awakened:[...g.activated],broken:[...g.harvested],pending:drops.serialize(),wardrobe:g.wardrobe,clock:{...g.clock},seeds:g.seeds,mode:g.mode,mute:g.mute}
  }
  function save(){
   try{store?.setItem('mosslight.save.v1',JSON.stringify(progress()))}catch{}

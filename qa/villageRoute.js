@@ -49,6 +49,7 @@ export async function villageRoute({g,click,key,snap,check,hold}){
  check('Cancel restores original look',document.querySelector('.v-style strong').textContent==='Design 1111')
  act('pick:16:0:2');act('pick:16:1:3');act('pick:16:2:2');act('pick:16:3:3');act('apply:16');await snap()
  check('View furnished cottage',!g.panel&&t.s.plots[16].trim==='323'&&t.s.plots[16].paint===1&&t.s.guide.marks.includes('style'))
+ g.clock.date=0 // Spring 1 is the first resident’s birthday, independent of request refreshes.
  key('U');act('friends');act('friend:0');act('friend:0:celebrate')
  check('Birthday party',t.s.neighbours[0].xp===3&&v.bag.coin===4)
  act('plan');act('plot:23');act('build:23:bridge');await snap()

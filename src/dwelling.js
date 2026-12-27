@@ -1,3 +1,4 @@
+import {sleepUntil,dateLabel} from './clock.js'
 import {furniture,spots,occupied,validLayout} from './cottageFurniture.js'
 import {workshop} from './workshop.js'
 import {lots} from './lots.js'
@@ -75,6 +76,7 @@ export function roomMenu(g,{render,heading,action,close}){
  function show(id=''){
   if(t.v.zone!=='dwelling')return
   const [op,a,b]=id.split(':')
+  if(op==='sleep'){sleepUntil(g,+a);close();g.message(dateLabel(g));return}
   if(op==='out'){close();h.leave();return}
   if(op==='walk'){close();return}
   if(op==='floor'){h.floor();id=''}
@@ -87,7 +89,7 @@ export function roomMenu(g,{render,heading,action,close}){
    btn('style:'+k+':'+n,'<i style="background:'+(colors[n]?'#'+colors[n].toString(16).padStart(6,'0'):'transparent')+'"></i>'+label,r.style[k]===n?'selected':'')).join('')+'</div></fieldset>').join('')
   render(heading(h.name(),'Room style')+'<section class="v-style c-room">'+
    '<div class="row">'+btn('furnish','Furniture','main')+btn('walk','View room')+(h.stairs()?btn('floor',h.upper?'Downstairs':'Up to loft'):'')+'</div><p>Free finishes save as you go. Open Furniture to craft or buy.</p>'+rows+
-   '<footer>'+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
+   '<p>Rest in the cottage · '+dateLabel(g)+'</p><div class="row">'+[8,18].map(h=>btn('sleep:'+h,(h===8?'Morning':'Evening')+(g.clock.time>=h?' · next day':' · today'))).join('')+'</div><footer>'+btn('out','Step outside')+'</footer></section>', 'room/'+(id||'walk'))
   const el=t.v.dialog.querySelector('.c-room')
   el.scrollTop=scroll
   for(const item of el.querySelectorAll('fieldset button'))item.setAttribute('aria-pressed',String(item.classList.contains('selected')))

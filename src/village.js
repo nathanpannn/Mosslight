@@ -159,6 +159,7 @@ export function makeVillage(g){
  }
  function tick(dt){
   route.goLocal()
+  if(dt>0&&!v.flight&&!g.inside&&['','village','estate'].includes(v.zone)&&g.landmark!==(v.zone||'meadow')){g.landmark=v.zone||'meadow';g.save()}
   if(s.claimed){
    const last=s.clock
    s.clock+=dt

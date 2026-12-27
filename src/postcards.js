@@ -41,7 +41,7 @@ export function homesteadCamera({g,camera,stage,draw,hero,party,qa,prepare}){
  document.body.append(dialog)
  let angle,height,zoom,card,current,original,drag,items=[],epoch=0,busy=false,active=false,raf
  let pending,selected,outline,restoreFocus
- const photos=qa?memoryLibrary():library()
+ const photos=qa?memoryLibrary():library(g.slots?.media)
  const $=sel=>dialog.querySelector(sel)
  function reset(){angle=-18;height=5.8;zoom=1}
  function position(world){

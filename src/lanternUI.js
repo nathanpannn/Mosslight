@@ -103,7 +103,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   reward=false;run=next;checkpoint=run.time+5;warned=-1
   // Drills and section replays start partway through the course. Count
   // their own play time. Pause and resume never restart this window.
-  hintUntil=(run.unranked?run.time:0)+60
+  hintUntil=run.unranked||g.options.hintsRun===1?Infinity:g.options.hintsRun===2?0:60
   run.badges=preBadges=records.badges||0
   ghost=options.race?replayGhost(options.race):null
   hidden=false;tempo=options.tempo||1
@@ -136,7 +136,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
  function pause(){
   if((phase!=='play'&&phase!=='ready')||run.finished)return
   save(true);sound.run?.('pause',g)
-  show('<section><small>'+heading()+' · '+pretty(run.score)+' points</small><h1>Paused</h1>'+bestLabel(run.mode,run.score)+'<p>Jump with ↑ or Space. Press ↓ or S to slide on the ground or drop straight down during a jump. Swipe sideways or use A / D to change lanes.</p>'+
+  show('<section><small>'+heading()+' · '+pretty(run.score)+' points</small><h1>Paused</h1><p>Hints · '+(run.unranked?'Drill guidance':[ 'First minute','Always','Off'][g.options.hintsRun||0])+' · Settings → Adventure</p>'+bestLabel(run.mode,run.score)+'<p>Jump with ↑ or Space. Press ↓ or S to slide on the ground or drop straight down during a jump. Swipe sideways or use A / D to change lanes.</p>'+
    (run.mode==='infinite'?'<p>Break the chain only by missing a lantern.<br>★ +10 per lantern · 5 s<br>⊃ Pull lanterns from all lanes · 5 s<br>❧ Block one hit · 8 s</p>':'')+
    '<footer>'+btn('resume','Resume',true)+(ghost?btn('hide',hidden?'Show ghost':'Hide ghost'):'')+motionButton()+btn('finish','Finish run')+'</footer></section>','pause')
  }

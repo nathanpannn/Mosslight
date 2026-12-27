@@ -35,7 +35,7 @@ export async function valleyRoute({g,party,simulate,check,snap,hold,key,stageAt}
    const [k,title,,mode]=a,q=v.points[k]
    if(v.zone&&v.zone!==q.area){key('Tab');if(v.zone&&v.zone!==q.area&&!q.area)key('Tab')}
    if(!v.zone){
-    key('U');click('visit/'+i);simulate(.016,true)
+    key('U');click('desk/stories');click('visit/'+i);simulate(.016,true)
     if(q.area){
      const gate=v.goal()
      if(!gate||v.near()!==gate)throw Error('Wrong entrance '+v.near()?.key+' instead of '+gate?.key+' for '+k)
@@ -72,14 +72,14 @@ export async function valleyRoute({g,party,simulate,check,snap,hold,key,stageAt}
   }
   check('Friendship rank 5 for story '+i,v.friends(i)===5)
   if(i===2){
-   key('U');click('dragon');hold(42,'KeyW');await snap('dragon')
+   key('U');click('desk/stories');click('dragon');hold(42,'KeyW');await snap('dragon')
    key('U');await snap('cloud')
    check('Dragon ride reaches Cloud Orchard',v.zone==='sky')
    key('Tab')
   }
  }
  if(v.zone)key('Tab')
- key('U');click('pack');click('goto/market');simulate(.02,true);key('E')
+ key('U');click('desk/stories');click('pack');click('goto/market');simulate(.02,true);key('E')
  const coins=v.bag.coin,wood=g.farm.wood
  click('buy/wood');click('sell/wood');key('Escape')
  check('Spirit market trades adjust both wallets and pack',v.bag.coin===coins-1&&g.farm.wood===wood)
@@ -88,7 +88,7 @@ export async function valleyRoute({g,party,simulate,check,snap,hold,key,stageAt}
  check('Replay overrides hidden companions for the next round',g.home.game.state==='seek'&&party.friends.some(q=>q.root.visible))
  g.home.leave()
  g.home.game.state='won';g.home.game.targets=[];g.panel=''
- key('U');click('peak');simulate(.02,true);key('E');click('begin');hold(24)
+ key('U');click('desk/stories');click('peak');simulate(.02,true);key('E');click('begin');hold(24)
  check('Awakening unlocks after all six endings',v.state.festival&&g.mode===2)
  g.pitch=-.05;await snap('festival')
  function gateArea(k){return v.zones[k]}

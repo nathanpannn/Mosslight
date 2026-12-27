@@ -1,11 +1,12 @@
 import {defaults,preferences} from './preferences.js'
 import {savePanel} from './savePanel.js'
-import {clockLabel,selectTime} from './clock.js'
+import {clockLabel,selectTime,initCalendar,syncSeason,dateLabel} from './clock.js'
 
 const groups=[
  ['Graphics',[
   ['quality','Graphics quality','Adjust detail and rendering resolution.',['performance','balanced','high','ultra','anime']],
   ['season','Season','Choose the season across the valley.',['autumn','summer','winter','spring']],
+  ['autoSeasons','Calendar seasons','Change season every seven valley days. Turn off to keep your own choice.'],
   ['reflections','Live reflections','Reflect the valley in lakes and puddles.'],
   ['fov','Field of view','A wider view shows more of the landscape.',[45,76,'°']]
  ]],
@@ -20,6 +21,8 @@ const groups=[
  ]],
  ['Adventure',[
   ['footprints','Guiding footprints','Show a path to the current objective.'],
+  ['hintsRun','Lantern Run hints','External prompts only. Drills keep guidance.',['first minute','always','off']],
+  ['textSize','Menu text','Scale reading text in menus.',['100%','125%','150%']],
   ['hints','Quest hints','Show the current chapter and next step.'],
   ['weather','Weather','Automatic weather changes as you play.',['auto','rain','clear']],
   ['mode','Time of day','Choose the light across the valley.',['morning','dusk','night','auto']]
@@ -47,7 +50,7 @@ function row([k,title,tip,values]){
 
 export function makeSettings(g,store,apply,hdr){
  const {options,save}=preferences(store)
- g.options=options;g.weather=options.weather
+ g.options=options;g.weather=options.weather;g.persistOptions=save;initCalendar(g)
  const panel=document.createElement('dialog')
  panel.id='settings';panel.setAttribute('aria-labelledby','settings-title')
  panel.innerHTML=`
@@ -61,6 +64,31 @@ export function makeSettings(g,store,apply,hdr){
   <footer><button type="button" class="reset">Reset section</button><span class="saved" role="status"></span><button type="button" class="done">Done</button></footer>`
  document.body.append(panel)
  const elem=q=>panel.querySelector(q)
+ const bindings=document.createElement('div')
+ elem('section[data-section="1"]').append(bindings)
+ function keys(){
+  bindings.innerHTML='<h3>Keyboard · select an action, then press a letter</h3>'
+  for(const [code,label] of Object.entries({KeyW:'Forward',KeyS:'Back',KeyA:'Left',KeyD:'Right',KeyU:'Journal',KeyE:'Interact',KeyP:'Photo',KeyM:'Map'})){
+   const map=options.bindings||{},key=Object.keys(map).find(k=>map[k]===code)||code
+   const button=document.createElement('button')
+   button.type='button';button.textContent=label+' · '+key.slice(3)
+   button.onclick=()=>{
+    button.textContent='Press A–Z'
+    button.onkeydown=e=>{
+     if(!/^Key[A-Z]$/.test(e.code)||e.ctrlKey||e.metaKey||e.altKey)return
+     e.preventDefault();e.stopPropagation()
+     const other=map[e.code]||e.code
+     if(key!==e.code&&confirm('Swap '+key.slice(3)+' and '+e.code.slice(3)+' for all valley actions?')){
+      options.bindings={...map,[e.code]:code,[key]:other};persist()
+     }
+     keys()
+    }
+    button.onblur=()=>{button.onkeydown=null;button.textContent=label+' · '+key.slice(3)}
+   }
+   bindings.append(button)
+  }
+ }
+ keys()
  const resetSave=savePanel(elem('section[aria-label=Saves]'),g,store)
  let tab=0
  function select(i){
@@ -80,10 +108,13 @@ export function makeSettings(g,store,apply,hdr){
   }
   elem('#note-quality').textContent={ultra:hdr?'Extended ground detail, finer bloom and reflections.':'Extended ground detail. HDR unavailable.',anime:hdr?'Painted skies, soft cel shading and fine outlines.':'Painted colours and soft shading without HDR.',high:'Full resolution, fine shadows and volumetric light.',balanced:'84% resolution with cinematic lighting.',performance:'67% resolution and simpler lighting.'}[options.quality]
  }
+ function scaleText(){document.body.dataset.reading=String(options.textSize)}
+ scaleText()
  function sync(){
+  scaleText()
   const current={...options,hints:g.journal.enabled,mute:g.mute,mode:g.clock.auto?3:g.mode,weather:g.weather}
   elem('#note-soundtrack').textContent=['Piano, seasonal music and waltz in turn.','Orchard at Dawn · piano and woodwinds.','Lantern Waltz · strings and piano.','A different theme for each season.'][options.soundtrack]
-  elem('#note-mode').textContent=g.clock.auto?'Valley time '+clockLabel(g)+' · A day lasts 24 minutes of play.':'Fixed light. Choose Auto for sunrise and moonlight.'
+  elem('#note-mode').textContent=g.clock.auto?'Valley time '+clockLabel(g)+' · A day lasts 24 minutes of play.':'Fixed light · '+dateLabel(g)+' · '+clockLabel(g)
   panel.querySelectorAll('input[name]').forEach(el=>{
    const v=current[el.name]
    if(el.type==='radio')el.checked=String(v)===el.value
@@ -110,6 +141,8 @@ export function makeSettings(g,store,apply,hdr){
   else if(k==='mute'){g.mute=v;g.save()}
   else if(Object.hasOwn(defaults,k)){
    options[k]=v
+   if(k==='season')options.autoSeasons=false
+   if(k==='autoSeasons')syncSeason(g)
    if(k==='weather'){g.weather=v;g.weatherTime=0}
    if(k==='volume'&&v&&g.mute){g.mute=false;g.save()}
   }
@@ -118,10 +151,11 @@ export function makeSettings(g,store,apply,hdr){
   if(panel.open)return
   g.keys.clear();g.panel='settings'
   if(document.pointerLockElement)document.exitPointerLock()
+  if(saves==='season')tab=0
   if(saves===true)tab=groups.findIndex(([name])=>name==='Saves')
   select(tab);sync()
   elem('.saved').textContent=store?.warning?'Check Saves':'Changes save automatically'
-  panel.showModal();elem('nav button[aria-pressed=true]').focus({preventScroll:true})
+  panel.showModal();if(saves==='season'){const s=elem('[name=season]:checked');s.focus();s.closest('.pref').scrollIntoView({block:'center'});return}elem('nav button[aria-pressed=true]').focus({preventScroll:true})
  }
  function close(){
   if(g.panel!=='settings'||g.loadingSave)return
@@ -142,6 +176,7 @@ export function makeSettings(g,store,apply,hdr){
  }
  elem('.done').onclick=elem('.close').onclick=close
  elem('.reset').onclick=()=>{
+  if(tab===1){delete options.bindings;keys()}
   for(const [k] of groups[tab][1])change(k,defaults[k]??{mode:3,mute:false,hints:true}[k])
   sync();persist();apply('reset')
  }

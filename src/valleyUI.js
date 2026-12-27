@@ -1,3 +1,4 @@
+import {journalHome} from './journalHome.js'
 import {roomMenu} from './dwelling.js'
 import {fieldMenu} from './fieldMenu.js'
 import {villageMenu} from './villageUI.js'
@@ -25,7 +26,9 @@ export function makeValleyUI(g){
  const townMenu=villageMenu(g,{render,heading,close,action})
  const artAt=i=>'<span class="cameo" data-photo="'+i+'"></span>'
  const variant=i=>i===3&&v.steps[3]>=5?7:i===2&&v.done(2)?6:i===5&&v.steps[5]===5?8:i
- const hearts=i=>'<span class="hearts">'+'♥'.repeat(v.friends(i))+'♡'.repeat(5-v.friends(i))+'</span>'
+ const desk=journalHome(g,{action,render,heading,close})
+ const level=i=>g.village.neighbours.level(i)
+ const hearts=i=>'<span class="hearts">♥ '+level(i)+'/10</span>'
  const supplies=()=>'<div class="supplies">'+Object.keys(resources).filter(k=>v.count(k)||k==='coin').map(k=>'<span>'+resources[k]+' <strong>'+v.count(k)+'</strong></span>').join('')+'</div>'
  function render(content,focus){
   clearInterval(timer)
@@ -41,14 +44,15 @@ export function makeValleyUI(g){
   if(k.startsWith('wild:'))return g.village.forest.observe(+k.slice(5))
   if(document.pointerLockElement)document.exitPointerLock()
   g.keys.clear();g.panel='valley';g.greeting=null
-  if(!d.open)d.showModal()
+  if(!d.open){d.showModal();requestAnimationFrame(controller)}
   key=k;act=null;seq=[]
   if(k==='read')return render(heading('Heart Tree library','The chronicle')+'<section><p>In the beginning there was a single seed. Then came the sound of a hammer, and a light in the first window.</p><p>Today, '+g.village.homes().length+' neighbours call the woodland home. They have planted '+g.village.list().length+' projects among these roots. Your tree remembers every one of its '+g.village.score()+' points of growth.</p><footer>'+b('back','Close book')+'</footer></section>')
   if(k==='room')return roomPage(sub==='plan'?'':sub)
   if(k.startsWith('field:'))return field(k.slice(6))
   if(k==='town')return townMenu(sub)
   if(k==='paths')return paths()
-  if(k==='book')return book()
+  if(k==='book')return desk.home()
+  if(k==='stories')return book()
   if(k==='companions')return friends()
   if(k==='pack')return pack()
   if(k==='market')return shop()
@@ -76,7 +80,7 @@ export function makeValleyUI(g){
  function book(){
   const saved=people.filter(p=>v.done(p.i)).length
   let html=heading('The Forgotten Spirits   ·   '+saved+' of 6 stories complete','The Living Valley')+'<section>'
-  html+='<div class="row">'+(!g.inside&&!v.zone?b('paths','Choose a path'):'')+b('minigames','Minigames')+
+  html+='<div class="row">'+action('book','Journal')+(!g.inside&&!v.zone?b('paths','Choose a path'):'')+b('minigames','Minigames')+
    (!g.inside&&!v.zone?'<span>'+(g.journal.enabled||g.journal.override?'Now · '+g.journal.guidance().title:'Free explore')+'</span>':'')+'</div>'
   html+='<div class="row">'+(!v.zone&&!g.inside?action('walkVillage','Walk to village')+b('village','Visit Woodland Village'):'')+(!g.inside&&(!v.zone||v.zone==='village')?action('field/wildlife','Living world','main'):'')+action('pack','Supplies & outfits')+action('companions','Little Totoros')+(v.done(2)&&!v.zone&&!g.inside?b('dragon','Ride Haku'):'')+(v.done(4)&&!g.inside?b('castle','Summon castle'):'')+(v.done(5)&&!g.inside?b('portals','Colour door'):'')+(s.active!==-1?action('pause','Return to valley guide'):'')+'</div>'
   html+='<p class="line">'+(g.inside?'Step outside Orchard House to travel.':s.festival?'The valley is awake. Open Living world for expeditions and the Guardian path.':v.ready()?'All six lights are shining. The mountain is calling.':'Choose a story. Follow the paw prints or travel straight to the next stop.')+'</p>'
@@ -90,8 +94,8 @@ export function makeValleyUI(g){
   html+='<div class="cards">'
   for(const p of people){
    const {i,name,title,home}=p,active=s.active===i
-   html+='<article class="'+(active?'focus':'')+'"><div class="pair">'+artAt(variant(i))+'<div><small>'+home+'</small><h3>'+name+'</h3>'+hearts(i)+'</div></div><strong>'+title+'</strong><p>'+(v.step(i)?.[1]||'Best friends · '+p.prize)+'</p><div class="row">'+
-   (v.done(i)?action('info/'+i,'Rewards'):action('track/'+i,active?'Tracking':'Track',active?'selected':''))+b('visit/'+i,'Visit',g.inside)+'</div></article>'
+   html+='<article class="'+(active?'focus':'')+'"><div class="pair">'+artAt(variant(i))+'<div><small>'+home+'</small><h3>'+name+'</h3>'+hearts(i)+'</div></div><strong>'+title+'</strong><p>'+(v.step(i)?.[1]||'Story complete · '+p.prize)+'</p><div class="row">'+
+   (!v.done(i)?action('watch/'+i,g.village.s.desk.watch.includes(i)?'Unwatch':'Watch'):'')+(v.done(i)?action('info/'+i,'Rewards'):action('track/'+i,active?'Tracking':'Track',active?'selected':''))+b('visit/'+i,'Visit',g.inside)+'</div></article>'
   }
   render(html+'</div></section>',next.story&&next.index===6?'peak':s.active>=0?'visit/'+s.active:'track/'+(next.index??0))
  }
@@ -132,7 +136,7 @@ export function makeValleyUI(g){
   const face=key==='storm'?8:who?variant(who.i):key==='castleGate'?10:key==='peak'?9:key==='dive'?6:-1
   const pic=face>=0?artAt(face):''
   const title=act?.[1]||q.name
-  let h=heading(who?who.name+' · '+levels[v.friends(who.i)]:areas[q.area]||'The Living Valley',title)+'<section><div class="scene">'+pic+'<div>'
+  let h=heading(who?who.name+' · '+'Level '+level(who.i):areas[q.area]||'The Living Valley',title)+'<section><div class="scene">'+pic+'<div>'
   if(i>=0)h+=hearts(i)+'<p class="line">'+people[i].routine[g.mode]+'</p>'
   if(act){
    const [,,line,mode,cost,yieldItems]=act
@@ -147,7 +151,8 @@ export function makeValleyUI(g){
    h+='<p>'+(v.done(i)?['The lanterns stay lit all night now. Will you have tea?','He unfolds a cloth. Six tiny lanterns are woven into its edge.','The river has its name again. Let’s fly!','Have you tried that ribbon in another colour?','You brought me a star. Now I can go anywhere!','I like it here. The door can stay open.'][i]:people[i].blurb)+'</p>'
    if(!v.done(i))h+=b('track/'+i,'Track · '+v.step(i)[1])
   }
-  if(i>=0&&v.steps[i]&&s.gifts[i]<3)h+='<p>'+action('gift/'+i,'Give '+resources[people[i].gift].toLowerCase()+' · +2 coins','',v.count(people[i].gift)<1)+'</p>'
+  const offer=i>=0&&v.giftOffer(i)
+  if(offer&&!offer.used)h+='<p>'+action('gift/'+i,'Give '+resources[people[i].gift].toLowerCase()+' · '+offer.coins+' coins'+(v.done(i)?' · '+offer.xp+' XP':''),'',v.count(people[i].gift)<1)+'</p>'
   h+='</div></div><footer>'
   if(v.zones[key]&&(!act||repeat)&&!(key==='bathgate'&&v.steps[0]<3))h+=b('enter/'+v.zones[key],'Enter '+areas[v.zones[key]])
   if(key==='bathgate'&&v.steps[0]<3&&!act)h+='<p>Meet Chihiro and restore the spring first.</p>'
@@ -184,7 +189,7 @@ export function makeValleyUI(g){
   close()
  }
  function info(i){
-  render(heading(people[i].name+' · Best friends','A gift to keep')+'<section><div class="scene">'+artAt(variant(i))+'<div>'+hearts(i)+'<p>'+people[i].prize+'</p><p>'+(v.ready()?'The mountain is ready for the lantern festival.':'Your friendship has restored a light to the valley.')+'</p>'+b('book','See stories')+'</div></div></section>')
+  render(heading(people[i].name+' · Level '+level(i),'A gift to keep')+'<section><div class="scene">'+artAt(variant(i))+'<div>'+hearts(i)+'<p>'+people[i].prize+'</p><p>'+(v.ready()?'The mountain is ready for the lantern festival.':'Your friendship has restored a light to the valley.')+'</p>'+b('book','See stories')+'</div></div></section>')
  }
  function puzzle(wrong=false){
   const [name,hint,labels,answer]=puzzles[act[3]]
@@ -198,10 +203,13 @@ export function makeValleyUI(g){
  function handle(id){
   const [name,val]=id.split('/'),i=Number(val)
   switch(name){
+   case 'desk':case 'watch':case 'star':case 'screen':return desk.handle(name,val,handle)
+   case 'stories':return open('stories')
+   case 'season':close();return g.settings.open('season')
    case 'minigames':close();return g.lantern.open()
    case 'paths':return open('paths')
    case 'path':
-    if(val==='stories')return open('book')
+    if(val==='stories')return open('stories')
     close()
     if(val==='photos')return g.photos.open()
     if(val==='garden'&&g.journal.marks.has('farm'))return g.satchel.open('garden')
@@ -256,6 +264,14 @@ export function makeValleyUI(g){
     d.querySelector('footer span').textContent='Almost! Try the next pass.';return
    }
   }
+ }
+ let padKey=''
+ function controller(){
+  if(!d.open){padKey='';return}
+  const pad=navigator.getGamepads?.()?.[0]
+  const key=pad&&[[0,'KeyE'],[1,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']].find(([id])=>pad.buttons[id]?.pressed)?.[1]
+  if(key&&key!==padKey)press(key)
+  padKey=key;requestAnimationFrame(controller)
  }
  d.addEventListener('click',e=>{const btn=e.target.closest('button');if(btn&&!btn.disabled)handle(btn.dataset.act)})
  d.addEventListener('cancel',e=>{e.preventDefault();close()})

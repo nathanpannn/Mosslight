@@ -2,11 +2,15 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.5](release/0.8.5.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.8.6](release/0.8.6.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
 **To play offline in a browser**, download [Mosslight.html for desktop](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight.html) or [Mosslight-Mobile.html for touch](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight-Mobile.html). Open the file in a browser with WebGL 2. If your phone shows a document preview, use the play link above.
+
+## New in v0.8.6 · A clearer valley
+
+Open **Stories** for your current trail, a searchable journal and the valley calendar. Watch up to three stories and pin favourites. Use **Settings → Saves → Complete backup** before moving your gallery to another device.
 
 ## Your first walk
 
@@ -30,7 +34,7 @@ Dodge carts, jump logs and slide under arches on a moonlit forest road. Try **Pr
 
 Swipe, tap the on-screen arrows or use your keyboard. Change lanes during a jump or slide with a second swipe to the left or right. To land early, swipe down in midair or press **↓**. Press down again once you’re on the ground to slide.
 
-**New in v0.8.5** · After the first minute, the prompts and floating arrows disappear. Follow the lanterns and the markings on the road and obstacles. Grab a **Firefly magnet** to draw lanterns from all three lanes for five seconds.
+By default, after the first minute, the prompts and floating arrows disappear. Follow the lanterns and the markings on the road and obstacles. Grab a **Firefly magnet** to draw lanterns from all three lanes for five seconds.
 
 Either trail at a fork keeps your chain going. Even when the magnet pulls in both copies, each pair counts once. Reach 500 lanterns in a row for 8× points.
 
@@ -42,7 +46,7 @@ Watch the hens and sheep walk over for a meal. Once they settle beside the feed,
 
 Open the homestead plan with **U** or tap **Stories** while visiting your estate. Select a built lot and choose **Take postcard**. Drag to orbit, then choose **Fit** to bring the whole lot back into view. Select **Snap → Save on device** to keep a local print. **Postcards** on the plan opens your gallery.
 
-The gallery holds 12 pictures on this device, separate from the seasonal journal and save transfer. If it fills up, your new shot stays in the preview while you make space or compare two prints. **Download JPG** keeps a copy outside the game.
+The gallery holds 12 pictures per valley. **Complete backup** includes the prints. **Export Save** includes progress and seasonal photos. If it fills up, your new shot stays in the preview while you make space or compare two prints. **Download JPG** keeps a copy outside the game.
 
 [Player guide and controls](GUIDE.md) · [Touch controls](mobile/README.md) · [Windows guide](desktop/README.md)
 

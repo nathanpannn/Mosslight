@@ -48,7 +48,7 @@ function mobile(path,source){
   replace('const scene=new T.Scene()',[
    'let store=null; if(!qa){try{store=mobileStore(window.localStorage)}catch{}}',
    'prepareDevice(renderer)',
-   "detail.set(preferences(store).options.quality==='ultra',false,1)",
+   "detail.set(preferences(store?openSlots(store).raw:null).options.quality==='ultra',false,1)",
    'const scene=new T.Scene()'
   ].join('\n'))
   replace('const settings=makeSettings','const quality=attachQuality(renderer,g,sky,insideKey,distant)\n const settings=makeSettings')
