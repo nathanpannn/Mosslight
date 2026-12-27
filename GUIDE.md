@@ -115,9 +115,13 @@ While in the village, tap **Village** or press **U** for the plan. Walk up to a 
 
 Use **← / →** or **A / D** to move one lane. Jump a log with **↑** or **Space** and slide under a teal arch with **↓** or **S**. Change lanes once during either move. On touchscreens, swipe twice or use the large buttons. During a jump, the Slide button becomes **Drop**. Swipe down or press **↓** or **S** to land early. Press again after landing to slide. **Escape** pauses the run. Choose reduced camera motion in the mode menu or on pause.
 
-**Infinite** starts at 7 m/s, reaches 13.5 m/s at three minutes and tops out at 17 m/s after eight minutes. Short groups alternate with longer gaps. Follow the arrows over moving hazards. A striped patch marks where a crossing cart will stop. When the cue says **twice**, make both lane changes on the ground. A burst marks the point of contact.
+**Infinite** starts at 7 m/s, reaches 13.5 m/s at three minutes and tops out at 17 m/s after eight minutes. At full speed, eleven quick rows alternate with four more widely spaced ones. The smaller **Next** hint shows the following lane. When the main cue says **twice**, make both lane changes on the ground.
 
-On a bonus fork the middle lane stays clear. Jump the outside log to take the item just beyond it. The timer pauses with the game. You can have one boost at a time.
+* A striped patch shows where a cart stops. A long arrow across the road marks a crate that keeps moving. The sign hangs over the lane where the crate will cross your path. Jump a low crate, slide under a hanging one or dodge a tall stack.
+* A rolling log can cover one, two or all three lanes. Jump once to clear the whole trunk. You can steer in the air to line up the next move.
+* Losing a heart makes your runner stumble briefly. You can still steer, jump or slide as usual. The heart display shows the loss while the next prompt stays visible. A star on the results screen counts clean sequences without changing your score.
+
+At a bonus fork, jump the outside log for the item just beyond it. To skip the item, take the open lane or slide under the opposite arch. The timer pauses with the game. You can have one boost at a time.
 
 | Item | Effect |
 | --- | --- |
@@ -125,7 +129,7 @@ On a bonus fork the middle lane stays clear. Jump the outside log to take the it
 | Firefly magnet | For 5 seconds pull in nearby lanterns up to one lane away. Barriers block the pull. |
 | Leaf guard | Protect one heart for up to 8 seconds. A hit breaks the leaf and ends the streak. |
 
-The menu keeps your old **Classic Infinite** score separate because the revised course awards points at a different pace. Both records travel with your save.
+The denser course has its own best score. The menu and results keep previous records under **Classic Infinite** and **v0.8.0**. All three records travel with your save.
 
 Each whole metre scores one point. Lanterns start at ten points each and a streak adds up to five more per lantern. A hit ends the streak. Infinite saves new records during play and on pause. If a save fails, use **Retry save** before leaving.
 

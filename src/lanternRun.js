@@ -1,15 +1,15 @@
 // The original Infinite field stays readable by v0.7.1 on rollback.
 import {runner,move,advance,lift,crouch,step,laneWidth,impactTime,contactLane,ahead,hazardX,collision,until} from './lanternMotion.js'
-import {course,diagnostics,speedAt,maxSpeed,distanceAt} from './lanternCourse.js'
+import {course,diagnostics,recoverable,speedAt,maxSpeed,distanceAt} from './lanternCourse.js'
 export * from './lanternMotion.js'
 export * from './lanternCourse.js'
 export const modes=['Festival','Practice','Infinite']
-export const recordKey=mode=>mode==='infinite'?'rush':mode
-export const records=()=>({festival:0,practice:0,infinite:0,rush:0,lantern:false})
+export const recordKey=mode=>mode==='infinite'?'surge':mode
+export const records=()=>({festival:0,practice:0,infinite:0,rush:0,surge:0,lantern:false})
 export function validRecords(r){
  const score=v=>Number.isSafeInteger(v)&&v>=0
  return r!==null&&typeof r==='object'&&typeof r.lantern==='boolean'&&
-  modes.every(k=>score(r[k.toLowerCase()]))&&(r.rush===undefined||score(r.rush))
+  modes.every(k=>score(r[k.toLowerCase()]))&&(r.rush===undefined||score(r.rush))&&(r.surge===undefined||score(r.surge))
 }
 export function recordRun(r,run){
  const key=recordKey(run.mode)
@@ -78,7 +78,7 @@ function section(index,time,mode,random,previous){
 function magnetCanReach(p,row,q){
  if(q.power||Math.abs(p.x-laneWidth*q.lane)>laneWidth+.01)return false
  // Do not pull through an occupied lane or across a moving cart's sweep.
- if(row.motion==='cross')return false
+ if(row.motion==='box'||row.motion==='stop')return false
  const from=Math.round(p.x/laneWidth)
  for(let i=Math.min(from,q.lane);i<=Math.max(from,q.lane);i++){
   if(row.lanes[i+1]&&Math.abs(q.offset)<1.6)return false
@@ -92,16 +92,13 @@ export function newRun(mode,seed=1,options={}){
  const road=infinite?course(seed,stats,options):null
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const state={mode,seed,stats,p:runner(),rows:[],score:0,hearts:3,metres:initial,lanterns:0,streak:0,time:start,slow:0,shield:0,hits:0,
-  effect:'',expires:0,landed:-10,flash:0,impact:null,notice:'',noticeTime:0,finished:false,origin:initial,local:0,speed:speedAt(start,mode,cap)}
+  effect:'',expires:0,landed:-10,flash:0,recoil:0,stepBack:0,impact:null,notice:'',noticeTime:0,finished:false,origin:initial,local:0,speed:speedAt(start,mode,cap)}
  // Minimum necessary moves over the trailing minute. A jump or slide
  // is one action, each lane change costs one. A crossing cart ends at
  // centre. Start with all lanes free so an optional detour costs nothing.
  const recent=[]
  function countRow(row){
-  const costs=row.lanes.map((type,i)=>{
-   if(row.motion==='cross')return i===1?Infinity:0
-   return type==='cart'?Infinity:type?1:0
-  })
+  const costs=row.lanes.map(type=>type==='cart'?Infinity:type?1:0)
   recent.push({time:state.time,costs})
   measure()
  }
@@ -114,7 +111,7 @@ export function newRun(mode,seed=1,options={}){
   stats.lastMinute.rows=recent.length
   stats.lastMinute.actions=Math.min(...moves)
  }
- let fraction=0,bonus=0,index=0,ticks=0
+ let broken=-1,fraction=0,bonus=0,index=0,ticks=0
  function fill(){
   const s=state
   if(road){
@@ -157,23 +154,25 @@ export function newRun(mode,seed=1,options={}){
    return
   }
   const guarded=s.effect==='guard'
-  s.flash=impactTime;s.shield=.68
-  s.impact={kind:hit,row:row.index,lane:i,guarded,z:-ahead(row,i,after,phase),
+  s.recoil=s.flash=impactTime;s.shield=.68;broken=row.group
+  const hazard=row.hazards[i]
+  s.impact={id:hazard.id,shape:hazard.shape,direction:hazard.direction,kind:hit,row:row.index,lane:i,guarded,z:-ahead(row,i,after,phase),
    x:(s.p.x+hazardX(row,i,phase))/2,y:hit==='log'?.45:hit==='arch'?1.16:.94}
   if(guarded){stats.prevented++;s.effect='';s.expires=0}
   else if(!--s.hearts)s.finished=true
-  // A very late hit may leave too little warning for a double shift.
-  // Clear that row completely, including its points and power-up.
+  // The stagger is cosmetic. Only retire a follow-up if the actual
+  // pose, including a pending input, has no recoverable route.
   const next=s.rows.find(q=>q.index>row.index)
-  if(!s.finished&&next&&until(next,s)<1.5){
-   next.bypass=true;stats.bypassed++
+  if(!s.finished&&next&&!recoverable(next,s)){
+   next.bypass=true;stats.bypassed++;broken=next.group
   }
  }
  function simulate(){
   const s=state,p=s.p
   s.time=start+(++ticks)*step
   s.slow=Math.max(0,s.slow-step);s.shield=Math.max(0,s.shield-step)
-  s.flash=Math.max(0,s.flash-step);s.noticeTime=Math.max(0,s.noticeTime-step)
+  recover(s,step)
+  s.noticeTime=Math.max(0,s.noticeTime-step)
   if(s.effect&&s.time>=s.expires)s.effect=''
   const x=p.x,h=lift(p),duck=crouch(p),old=s.local,drop=!!p.drop
   advance(p)
@@ -188,8 +187,9 @@ export function newRun(mode,seed=1,options={}){
    // extents (including the trailing carts) lie inside this interval.
    if(infinite&&eta>2.45)break
    if(row.offer&&!row.announced){stats.offers++;row.announced=true}
-   if(before>0&&after<=0&&row.type){
-    stats.crossed++;if(infinite)countRow(row)
+   if(!row.crossed&&(infinite?eta<=1e-9:before>0&&after<=0)&&row.type){
+    row.crossed=true
+    stats.crossed++;if(infinite){stats.objects+=row.objects;countRow(row)}
     if(row.lanes.every(Boolean))stats.required++
    }
    if(after>7)break
@@ -210,6 +210,7 @@ export function newRun(mode,seed=1,options={}){
   if(mode==='festival'&&ticks>=7200)s.finished=true
   if(s.rows[0].at<s.local-9){
    const oldRow=s.rows.shift()
+   if(oldRow.groupEnd&&oldRow.group>broken)stats.clean++
    road?.recycle(oldRow)
   }
   if(s.local>=256){s.local-=256;s.origin+=256;for(const row of s.rows)row.at-=256}
@@ -228,6 +229,13 @@ export function newRun(mode,seed=1,options={}){
    while(fraction+1e-9>=step&&!state.finished){fraction-=step;simulate()}
   }
  })
+}
+
+export function recover(s,dt){
+ s.flash=Math.max(0,s.flash-dt)
+ s.recoil=Math.max(0,s.recoil-dt)
+ if(s.recoil&&s.p.action==='up'&&!s.impact.guarded)s.stepBack=.14
+ else if(s.p.action!=='up')s.stepBack=Math.max(0,s.stepBack-dt)
 }
 
 // A bend needs fresh horizontal motion after a primarily vertical stroke.

@@ -2,7 +2,7 @@
 // and the active graphics preset. Each obstacle has a swept depth, not a
 // single test at the row centre.
 export const laneWidth=2.2,step=1/120,shift=.22,jump=.70,slide=.80,buffer=.12
-export const dropTime=.14,impactTime=.48
+export const dropTime=.14,impactTime=.42
 export function runner(lane=0){
  return {lane,x:lane*laneWidth,from:lane*laneWidth,age:0,action:'',drop:null,changing:0,used:false,queued:null}
 }
@@ -59,34 +59,48 @@ export const crouch=p=>p.action==='down'?Math.min(1,p.age/.065,(slide-p.age)/.07
 // Motion is expressed relative to the intended centre crossing, in seconds.
 // The renderer, validator and collision sweep share these paths.
 export const depth={cart:.94,log:.47,arch:.49}
-export const obstacleOffset=(row,key)=>row.combo&&key==='cart'?1.3:0
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function hazardX(row,i,t){
- return (i-1)*laneWidth+(row.motion==='cross'&&i===row.moving?row.direction*laneWidth*ease((t+1.45)/.85):0)
+ const h=row.hazards?.[i]
+ if(h?.motion==='box')return Math.min(4.4,Math.max(-4.4,h.lane*laneWidth+h.direction*h.speed*t))
+ if(h?.motion==='stop')return h.direction*laneWidth*(ease((t+1.45)/.85)-1)
+ return (h?h.lane:i-1)*laneWidth
 }
-export const hazardY=(row,i,t)=>row.motion==='banner'&&i===row.moving?1.85*(1-ease((t+1.5)/.85)):0
-export const ahead=(row,i,delta,t)=>delta+obstacleOffset(row,row.lanes[i])-(row.roll&&i===row.moving?row.roll*t:0)
+export const hazardY=(row,i,t)=>row.hazards?.[i]?.motion==='banner'?1.85*(1-ease((t+1.5)/.85)):0
+export function ahead(row,i,delta,t){
+ const h=row.hazards?.[i]
+ return delta+(row.combo&&row.lanes[i]==='cart'&&h?.motion!=='box'?1.3:0)-(h?.motion==='roll'?h.speed*t:0)
+}
 export const until=(row,s)=>row.due===undefined?(row.at-s.local)/s.speed:row.due-s.time
 
-// Sweep both axes over the same tick. A moving cart cannot snap its hitbox
-// to the destination, and the far face still counts during a drop.
+// Intersect entry and exit times on both axes. A shared trunk occupies
+// several lanes on the route map but has a single swept body and ID.
 export function contactLane(row,p,prevX,low,duck,before,after,t=0){
  let first=2,lane=-1
  for(let i=0;i<3;i++){
-  const key=row.lanes[i]
-  if(!key)continue
-  const z=depth[key],a=ahead(row,i,before,t),b=ahead(row,i,after,t+step)
+  const key=row.lanes[i],h=row.hazards?.[i]
+  if(!key||row.hazards&&!h)continue
+  const z=h?.shape==='t'?.61:depth[key],a=ahead(row,i,before,t),b=ahead(row,i,after,t+step)
   if(a< -z||b>z)continue
-  const x=prevX-hazardX(row,i,t),y=p.x-hazardX(row,i,t+step)
-  if(Math.min(x,y)>1.16||Math.max(x,y)<-1.16)continue
+  const x=prevX-hazardX(row,i,t),y=p.x-hazardX(row,i,t+step),w=h?.width??1.16
+  if(Math.min(x,y)>w||Math.max(x,y)<-w)continue
   if(key==='log'&&Math.min(low,lift(p))>=.48)continue
   if(key==='arch'&&Math.min(duck,crouch(p))+hazardY(row,i,t+step)>=.92)continue
-  const enter=Math.max(0,a>z?(a-z)/(a-b):0,Math.abs(x)>1.16?(Math.abs(x)-1.16)/Math.abs(y-x):0)
-  const leave=Math.min(1,b< -z?(a+z)/(a-b):1,Math.abs(y)>1.16?(1.16-Math.sign(y)*x)/Math.abs(y-x):1)
+  const enter=Math.max(0,a>z?(a-z)/(a-b):0,Math.abs(x)>w?(Math.abs(x)-w)/Math.abs(y-x):0)
+  const leave=Math.min(1,b< -z?(a+z)/(a-b):1,Math.abs(y)>w?(w-Math.sign(y)*x)/Math.abs(y-x):1)
   if(enter<=leave&&enter<first){first=enter;lane=i}
  }
  return lane
 }
 export function collision(row,p,prevX,low,duck,before,after,t){
  return row.lanes[contactLane(row,p,prevX,low,duck,before,after,t)]||''
+}
+
+// Visual recoil is measured in metres and never feeds back into physics.
+export function recoilAt(t){
+ if(t<=0||t>=impactTime)return 0
+ if(t<.055)return .03*ease(t/.055)
+ if(t<.145)return .03+.19*ease((t-.055)/.09)
+ if(t<.29)return .22-.135*ease((t-.145)/.145)
+ return .085*(1-ease((t-.29)/.13))
 }

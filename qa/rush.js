@@ -23,11 +23,11 @@ export async function rushReview(app,report,check,send,frame){
    for(let n=0;n<65*60&&!s.finished;n++){
     const row=s.rows.find(q=>q.due>s.time)
     const eta=row.due-s.time,d=row.lane-s.p.lane,combo=row.combo&&Math.abs(d)===1
-    if(row.type!=='cart'&&action!==row.index&&eta<=(combo?.49:.39)){
+    if(row.type!=='cart'&&action!==row.index&&eta<=(combo?.54:.39)){
      if(!s.input(row.type==='log'?'up':'down'))missed++
      action=row.index;shift=n+18
     }
-    if(d&&!s.p.changing&&(combo?action===row.index&&n>=shift:eta<=.96)){
+    if(d&&!s.p.changing&&(combo?action===row.index&&n>=shift:eta<=.68)){
      if(!s.input(d<0?'left':'right'))missed++
     }
     s.tick(1/60)

@@ -1,11 +1,11 @@
 import {lanternScene} from './lanternArt.js'
-import {modes,newRun,stroke,recordRun,recordKey,until,powerNames} from './lanternRun.js'
+import {modes,newRun,stroke,recordRun,recordKey,until,powerNames,recover} from './lanternRun.js'
 
 const actions={KeyW:'up',ArrowUp:'up',Space:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'}
 const rules=[
  'Run for 60 seconds. Finish once to earn a paper lantern.',
  'Miss a move and the game rewinds so you can try again.',
- 'Three hearts. Chase your best as the road gets faster.'
+ 'Three hearts. Watch for rolling logs and crossing crates.'
 ]
 const btn=(id,title,main=false)=>'<button type="button" data-lr="'+id+'" class="'+(main?'primary':'')+'">'+title+'</button>'
 const pad=[['left','Left','M15 4l-8 8 8 8'],['right','Right','M9 4l8 8-8 8'],['down','Slide','M4 8l8 8 8-8'],['up','Jump','M4 16l8-8 8 8']]
@@ -46,12 +46,16 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   if($('.lr-error'))$('.lr-error').hidden=!failed
  }
  const motionButton=()=>btn('motion','Camera motion · '+(reduced?'Reduced':'Normal'))
+ const history=()=>records.infinite||records.rush?'<p class="lr-classic">'+[
+  records.infinite?'Classic Infinite best · '+pretty(records.infinite):'',
+  records.rush?'v0.8.0 best · '+pretty(records.rush):''
+ ].filter(Boolean).join(' &nbsp; / &nbsp; ')+'</p>':''
  function menu(){
   sound.volume(false)
   show('<section><small>'+(fromFestival?'Woodland festival':'Minigames')+'</small><h1>Lantern Run</h1>'+
    '<div class="lr-modes">'+modes.map((m,i)=>btn(m.toLowerCase(),'<b>'+m+'</b><em>Best '+pretty(records[recordKey(m.toLowerCase())])+'</em><span>'+rules[i]+'</span>')).join('')+
-   '</div>'+(records.infinite?'<p class="lr-classic">Classic Infinite best · '+pretty(records.infinite)+'</p>':'')+
-   '<p>Swipe or use arrows. Jump logs, slide under arches and dodge carts. Down in midair lands you early.</p>'+
+   '</div>'+history()+
+   '<p>Swipe or use arrows. Jump logs, slide under arches and dodge carts. Jump low crates, duck hanging ones and avoid stacks. Down in midair lands you early.</p>'+
    '<footer>'+motionButton()+btn('exit',returnLabel())+'</footer></section>','menu')
  }
  function open(f){
@@ -86,8 +90,8 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   show('<header><div><small>'+title(run.mode)+'</small><b class="lr-score">0</b><span class="lr-best"></span></div>'+
    '<div class="lr-centre"><b class="lr-goal"></b><span class="lr-lights"></span></div>'+
    btn('pause','<svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>Pause')+'</header>'+
-   '<div class="lr-signs"><div class="lr-cue" role="status"></div><div class="lr-effect"></div></div><div class="lr-count"></div><nav>'+controls+'</nav>','ready')
-  ui=Object.fromEntries(['count','score','best','goal','lights','cue','effect'].map(key=>[key,$('.lr-'+key)]))
+   '<div class="lr-signs"><div class="lr-cue" role="status"></div><div class="lr-preview"></div><div class="lr-effect"></div></div><div class="lr-count"></div><nav>'+controls+'</nav>','ready')
+  ui=Object.fromEntries(['count','score','best','goal','lights','cue','preview','effect'].map(key=>[key,$('.lr-'+key)]))
   ui.down=$('[data-lr=down] span')
   hud()
  }
@@ -102,7 +106,8 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   run.finished=true;save(true);sound.volume(false)
   show('<section><small>'+title(run.mode)+' · '+(run.score>best?'★ New best':'Run complete')+'</small><h1>'+pretty(run.score)+' points</h1>'+
    '<p>Previous best '+pretty(best)+' · '+Math.floor(run.metres)+' m · '+run.lanterns+' lanterns</p>'+
-   (run.mode==='infinite'?'<p>'+run.stats.collected+' boosts · '+run.stats.extra+' bonus points · '+run.stats.prevented+' hits blocked</p>':'')+
+   (run.mode==='infinite'?'<p>'+run.stats.collected+' boosts · '+run.stats.extra+' bonus points · '+run.stats.prevented+' hits blocked</p>'+
+    (run.stats.clean?'<p>★ Clean sequences · '+run.stats.clean+'</p>':'')+history():'')+
    (reward?'<p>Paper lantern earned! Find it hanging on the festival stand.</p>':'')+
    '<footer>'+btn('retry','Retry',true)+btn('menu','Change mode')+btn('exit',returnLabel())+'</footer></section>','result')
  }
@@ -120,7 +125,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   put('best','Best '+pretty(Math.max(best,s.mode==='infinite'?s.score:0)))
   put('down',s.p.action==='up'?'Drop':'Slide')
   put('goal',s.mode==='infinite'?'♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts):s.mode==='festival'?Math.ceil(60-s.time)+' s':Math.floor(s.metres)+' m')
-  put('lights','◆ '+s.lanterns+'  ·  '+s.streak+' streak')
+  put('lights',s.impact&&s.recoil>0?s.impact.guarded?'Guard broke':'−1 ♥':'◆ '+s.lanterns+'  ·  '+s.streak+' streak')
   const next=s.rows.find(o=>!o.bypass&&!o.hit&&until(o,s)>=0)
   const left=next?until(next,s):Infinity
   const effect=s.effect
@@ -133,26 +138,32 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
   }
   let cue=''
   let go=false
-  if(s.impact&&s.flash>0)cue=s.impact.guarded?'Leaf guard broke':'−1 ♥  ·  '+({cart:'Cart',log:'Log',arch:'Arch'})[s.impact.kind]
-  else if(s.noticeTime>0)cue=s.notice
+  let preview=''
+  if(s.noticeTime>0)cue=s.notice
   else if(count>0)cue='Follow the gold lanterns'
-  else if(next?.type){
-   const {type,lane,combo}=next,dir=lane<s.p.lane?'← Left':lane>s.p.lane?'Right →':''
+  else if(next?.type&&left<2.4){
+   const here=s.p.lane,alternate=here===next.alternate
+   const lane=alternate?here:next.lane,type=next.lanes[lane+1]
+   const dir=lane<here?'← Left':lane>here?'Right →':'',across=Math.abs(lane-here)===2
    const action=type==='log'?'↑ Jump':type==='arch'?'↓ Slide':''
-   const timing=combo&&dir?.55:.49
-   const across=Math.abs(lane-s.p.lane)===2
-   if(left<2.4){
-    const cart=next.motion==='cross',safe=cart&&s.p.lane!==0
-    if(next.alternate!==undefined&&s.p.lane===0)cue='Centre clear · '+(lane<0?'←':'→')+' jump optional'
-    else if(safe)cue='Cart '+(next.direction<0?'←':'→')+' centre'
-    else if(across&&(combo||!action))cue=dir+' twice'
-    else if(action&&s.p.action===(type==='log'?'up':'down'))cue=combo?dir:''
-    else cue=action+(combo&&dir?' then ':'')+(combo||!action?dir:'')
-    if(next.motion==='roll'&&cue)cue='Roll · '+cue
-    if(next.motion==='banner'&&cue)cue='Banner · '+cue
-    go=left<(across||!action?1.04:timing)
+   const covered=action&&s.p.action===(type==='log'?'up':'down')&&left+s.p.age<(type==='log'?.59:.69)&&!s.p.drop
+   if(across&&(next.combo||!action))cue=dir+' twice'
+   else if(covered)cue=next.combo?dir:''
+   else if(alternate&&!action)cue='Stay · jump optional'
+   else cue=action+(next.combo&&dir?' then ':'')+(next.combo||!action?dir:'')
+   const moving=next.hazards?.find(o=>o?.motion)
+   if(moving&&cue){
+    const name=moving.motion==='box'?('Crate '+(moving.direction>0?'→':'←')):moving.motion==='stop'?'Cart':moving.motion==='roll'?'Roll':'Banner'
+    cue=name+' · '+cue
+   }
+   go=left<(across||!action?.69:next.combo&&dir?.55:.44)
+   const after=s.rows.find(o=>o.index>next.index&&!o.bypass)
+   if(s.mode==='infinite'&&after&&(left<1.4||next.alternate!==undefined)){
+    const direction=['Left','Centre','Right'][after.lane+1]
+    preview='Next · '+direction+(after.type==='log'?' ↑':after.type==='arch'?' ↓':'')
    }
   }
+  put('preview',preview)
   ui.cue.classList.toggle('go',go)
   put('cue',cue)
   dialog.classList.toggle('lr-hit',s.flash>0)
@@ -174,7 +185,7 @@ export function lanternGame(g,renderer,hero,halo,store,presence,sound){
     if(!count){phase='play';dialog.dataset.stage=phase}
    }else{
     // Leave the final contact visible before the result covers the road.
-    if(run.finished)run.flash=Math.max(0,run.flash-dt)
+    if(run.finished)recover(run,dt)
     else{
      run.tick(dt)
      if(run.finished&&run.mode==='infinite')save(true)

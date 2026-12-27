@@ -26,7 +26,9 @@ Use a WebGL 2 browser. If opening a downloaded file shows a document preview, us
 | Lantern Run | Tap **Stories** or the settings gear, then **Minigames**. Swipe up to jump, left or right to change lanes and down to slide. Down during a jump makes you land early. You can also tap the four arrows. Pause to reduce camera motion or end the run. |
 | Take pictures | Outdoors, tap the camera beside Items and select an assignment. Swipe to aim. Tap 1× to zoom, then Snap and Keep photo. Tap Download before keeping a shot for a full-sized copy. |
 
-In **Infinite**, watch the striped landing area for crossing carts. Swipe twice on the ground for a two-lane dodge. On a bonus fork, jump toward the item or stay in the clear middle lane. The star doubles base lantern points, the magnet attracts nearby lanterns and the leaf protects one heart. **Classic Infinite** keeps your previous record.
+In **Infinite**, stripes mark where a cart stops. A long arrow shows which way a crate crosses the road. Jump low crates and rolling logs, slide under hanging crates and dodge tall stacks. Swipe twice on the ground for a two-lane move. Check **Next** before choosing a route. You can still steer while your runner recovers from a hit.
+
+Jump for the star to double base lantern points, the magnet to pull in nearby lanterns or the leaf to protect one heart. Classic and v0.8.0 records stay separate from your new Infinite best.
 
 ## Updating in the same browser
 

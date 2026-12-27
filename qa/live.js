@@ -103,7 +103,7 @@ async function route(){
    check('Drop lands standing '+quality,!lr.run.p.action&&panel.querySelector('[data-lr=down]').textContent==='Slide')
    for(let i=0;i<250&&lr.run.hearts===3;i++)lr.run.tick(1/60)
    lr.frame(.01)
-   check('First contact '+quality,lr.run.hearts===2&&panel.classList.contains('lr-hit')&&panel.querySelector('.lr-cue').textContent.includes('−1'))
+   check('First contact '+quality,lr.run.hearts===2&&panel.classList.contains('lr-hit')&&panel.querySelector('.lr-lights').textContent.includes('−1'))
    lr.run.tick(20);lr.frame(.01)
    check('Last contact '+quality,lr.run.hearts===0&&panel.dataset.stage==='play'&&panel.querySelector('.lr-goal').textContent==='♡♡♡')
    lr.frame(.5);click('exit')
