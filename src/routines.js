@@ -21,7 +21,7 @@ export function routeBetween(t,start,end){
  }
  return []
 }
-const names={seat:'Picnic bench',garden:'Wild garden',pond:'Lily pond',lamp:'Lantern walk'}
+const names={cafe:'Village café',workshop:'Workshop',stall:'Market hall',seat:'Picnic bench',garden:'Wild garden',pond:'Lily pond',lamp:'Lantern walk'}
 const preferences=['garden','seat','pond','garden','lamp','lamp']
 export function villageDay(t){
  const cache=new Map()

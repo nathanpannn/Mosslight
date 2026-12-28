@@ -68,6 +68,7 @@ export function makeValley(g,store){
  const peopleKeys=['chihiro','noface','haku','sophie','calcifer','howl']
  const zones={bathgate:'bath',cabin:'cottage',dive:'deep',castleGate:'castle'}
  function available(k){
+  if((k==='calcifer'||k==='howl')&&g.village?.walks?.reserved===peopleKeys.indexOf(k))return false
   if(k==='patient')return steps[0]<7
   if(k==='peak')return ready()&&(!state.festival||v.arrived===points.peak&&g.time<v.arriveUntil+20)
   if(k==='cabin')return steps[1]>=3
@@ -95,6 +96,7 @@ export function makeValley(g,store){
   if(v.zone==='castle'&&g.village?.social?.hearth()&&g.village.s.social.shared!==g.village.social.current.round)
    return {...points.calcifer,key:'field:social:meet',name:'Share hearth supper'}
   if(g.inside||v.flight||g.free||g.rest||g.farm.placing)return
+  if(!v.zone&&g.village?.walks?.outside())return g.village.walks.target()
   let win,rank=Infinity
   const p=v.zone?pos:g.p,priority=goal()
   for(const q of Object.values(points)){
@@ -159,7 +161,7 @@ export function makeValley(g,store){
   gifts[i]++;save();return true
  }
  function reset(){
-  g.seat=null;g.greeting=null;g.rest=g.free=g.swim=g.glide=g.slam=false;g.grounded=true;g.v.set(0,0,0)
+  g.walkSeat=null;g.seat=null;g.greeting=null;g.rest=g.free=g.swim=g.glide=g.slam=false;g.grounded=true;g.v.set(0,0,0)
   g.keys.clear();g.arm=null;g.aim=g.launch=g.speed=g.swing=g.buffer=g.shake=g.groupPhoto=0;g.pitch=.20;g.heading=Math.PI
   g.warpCount++;g.activeLift=-1;g.neighbor=-1;g.farm.pin=null
  }
@@ -174,25 +176,25 @@ export function makeValley(g,store){
   let best=-Infinity,target
   // Frame both characters side by side. Test the full camera boom before
   // choosing which side of the visitor the player should arrive on.
-  const castle=q.key==='castleGate'
+  const castle=q.key==='castleGate',walk=q.key==='field:walks:meet'
   for(let j=0;j<20;j++){
    const a=j*Math.PI/10,x=q.x+Math.sin(a)*2.41,z=q.z+Math.cos(a)*2.41,u=safe(x,z,.73,1)
-   if(!u||Math.abs(u.y-q.y)>2.6)continue
-   for(const sign of [-1,1]){
+   if(!u||Math.abs(u.y-q.y)>2.6||walk&&u.y<.24)continue
+   for(const sign of walk?[0]:[-1,1]){
     const aim=-a+sign*.85
     let len=0
-    for(;len<(castle?11:7);len+=.44){
+    for(;len<(castle?11:walk?9:7);len+=.44){
      const x=u.x-Math.sin(aim)*len,z=u.z+Math.cos(aim)*len,y=u.y+1.9+(castle?-.105:.235)*len
      if(floor(x,z)>y-.4||g.touching({x,z,y},.53))break
     }
-    const score=len*3+Math.cos(a)*.74+Math.cos(aim)*1.2-1.8*Math.abs(q.y-u.y)
+    const score=len*3+Math.cos(a)*.74+Math.cos(aim)*(walk?6:1.2)-1.8*Math.abs(q.y-u.y)
     if(score>best){best=score;target={u,aim}}
    }
   }
   if(!land(target?.u.x??q.x,target?.u.z??q.z))return false
   g.aim=target?.aim||0;g.heading=Math.atan2(q.x-g.p.x,q.z-g.p.z)
   g.zoom=7.3;g.pitch=.236;g.toastTime=0
-  if(q.key==='field:walks:meet'){g.aim=Math.atan2(q.x-g.p.x,g.p.z-q.z);g.pitch=.18;g.zoom=8.8}
+  if(walk){g.aim=Math.atan2(q.x-g.p.x,g.p.z-q.z);g.pitch=.33;g.zoom=9.6}
   if(q.key==='peak'){g.aim=0;g.pitch=-.13;g.zoom=10}
   if(castle){g.pitch=-.105;g.zoom=10.8}
   v.arrived=q;v.arriveUntil=g.time+2

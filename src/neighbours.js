@@ -72,11 +72,13 @@ export const neighbours={key:'neighbours',fresh,valid,create(t,data){
    return true
   }
   if(home(i)<0)return menu({show,row,card,btn,primary,close},'friends')
-  if(b&&!help(i,b))t.notice='Try again with the supplies shown below.'
+  const busy=!!v.step()||t.social.away(i)
+  if(b==='talk')t.notice=busy?'Visit again after the current outing or story.':t.sanctuaries.greet(i)||t.walks.greeting(i)
+  else if(b&&!help(i,b))t.notice='Try again with the supplies shown below.'
   const p=people[i],d=data[i],[request,item]=task(i)
   const offer=(key,type,used)=>btn('friend:'+i+':'+type,used?'Done this round':(type==='gift'?'Give ':'Bring ')+resources[key]+' ('+v.count(key)+')',used||!v.count(key))
   show(p.name+' · '+level(i)+'/10','<p>'+('♥'.repeat(level(i))+'♡'.repeat(10-level(i)))+' · '+info(i)+'</p>'+
-   card('A day together','Today’s walk · '+at(i).visit+'. Help with a project to light the porch lanterns for the day.')+
+   card('A day together','Today’s walk · '+at(i).visit+'. Help with a project to light the porch lanterns for the day.',row(primary('friend:'+i+':talk',busy?'Away on a visit':'Talk',busy),btn('go:'+home(i),'Visit cottage'),btn('walk','Later')))+
    (birthday(i)?card('A birthday picnic','Sit together under the Heart Tree.',row(primary('friend:'+i+':celebrate',paid(i)?'Celebrated':'Share cake',paid(i)))):'')+
    card('Favourite gift',resources[p.gift]+' · '+Math.min(2,20-d.xp)+' XP · 1 coin',d.xp===20?'Mastered':row(offer(p.gift,'gift',d.given===day())))+
    card(request,'Today’s request · 1 friendship point and 3 coins',row(offer(item,'task',d.helped===day())))+

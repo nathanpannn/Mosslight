@@ -156,3 +156,6 @@ body:is([data-reading="1"],[data-reading="2"]) #valley .row button{flex:1 1 auto
 @media(max-width:480px){
  body:is([data-reading="1"],[data-reading="2"]) #valley .desk-top .row button{flex:1 1 100%}
 }
+
+#valley .v-map button.joined{background:#b8dcd2;border-color:#478377}
+#valley .v-recipes small{display:block;font-size:.84em;margin-top:.3em}

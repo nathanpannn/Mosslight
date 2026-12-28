@@ -22,8 +22,11 @@ export function figure(i,young=false,flying=false){
  const mask=part('Porcelain mask'),fire=part('Dancing flame')
  const sleeves=[part('Left sleeve'),part('Right sleeve')],feet=[part('Left foot'),part('Right foot')]
  const lean=upper?.rotation.x
- root.userData.pose=(time,walk=false,near=false,indoors=false)=>{
+ root.userData.pose=(time,walk=false,near=false,indoors=false,chat)=>{
   const t=time+.76*i,breath=sin(t*2.19),step=walk?sin(t*7):0
+  const gesture=chat?.speaker===i&&chat.until>time?sin(Math.PI*(chat.until-time)/1.4):0
+  root.rotation.x=gesture&&chat.gesture==='nod'?.16*gesture:0
+  root.rotation.z=gesture&&chat.gesture==='look'?.095*gesture:0
   const shut=(t+.44)%3.97<.117||(t+2.1)%9.83<.12
   if(mask){
    mask.rotation.y=.104*sin(.71*t)

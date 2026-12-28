@@ -4,7 +4,7 @@ import {assembly} from './magic.js'
 import {figure} from './visitors.js'
 import {rng,distance} from './land.js'
 import {villageOrigin,villageLane} from './villageMap.js'
-import {lots} from './lots.js'
+import {lots,wide} from './lots.js'
 import {joinery} from './finishes.js'
 const {sin,cos,PI}=Math
 export const wood=0x884126,grain=0xdf9b50,cream=0xffe4a0,ink=0x402e31,fern=0x4b893e,gold=0xffc545
@@ -101,8 +101,79 @@ function trimmings(a,trim,c){
   }
  }
 }
+// A single batch covers both lots. The centre is halfway between their
+// anchors. The customer side stays behind the collision line at z=2.48.
+function hall(a,p,level){
+ const workshop=p.kind==='workshop',cafe=p.kind==='cafe',accent=colours[p.paint]
+ const {box,cylinder,ball}=a
+ a.as('stone').box(0x876853,3.5,.16,0,11.32,.32,3.94)
+ box(0x623d2b,3.5,1.46,-1.54,11.08,2.58,.21)
+ for(let j=0;j<7;j++){
+  const x=-1.78+j*1.76
+  for(const z of [-1.67,1.6]){
+   box(wood,x,1.69,z,.19,3.22,.2)
+   if(level)box(ink,x,.48,z,.25,.22,.26)
+  }
+  if(j===6)continue
+  box(cream,x+.88,1.74,-1.398,1.55,2.62,.11)
+  if(workshop||cafe){
+   a.as('glass').box(amber,x+.88,1.91,-1.3,1.21,1.31,.12)
+   box(wood,x+.88,1.91,-1.18,.07,1.33,.12)
+   box(wood,x+.88,1.91,-1.18,1.21,.081,.12)
+  }
+ }
+ for(const d of [-1,1]){
+  a.as('stone').box(accent,3.5,3.63,d*1.04,11.92,.22,2.47,d*.402)
+  box(ink,3.5,3.08,d*2.2,12.03,.12,.18)
+  for(let k=0;k<10;k++)box(0x623d2b,-2.08+k*1.24,3.77,d*1.04,.083,.074,2.47,d*.402)
+ }
+ box(grain,3.5,4.19,0,12.01,.2,.24)
+ for(let i=0;i<24;i++){
+  const c=i%2?cream:cafe?0xd95443:workshop?0x399486:0x45649d
+  a.as('cloth').box(c,-2.25+i*.5,2.83,2.07,.501,.1,.97,.254)
+  a.as('cloth').box(c,-2.25+i*.5,2.58,2.52,.5,.38,.066)
+ }
+ for(let j=0;j<3;j++){
+  const x=-.04+j*3.54
+  if(workshop){
+   box(wood,x,.77,.9,2.79,.85,1.33);box(grain,x,1.26,.9,3.05,.17,1.47)
+   for(let k=-1;k<=1;k++){
+    rod(a,k?0xc48f5e:0x795334,[x+k*.61,1.61,.49],[x+k*.61,1.61,1.58],.267)
+    rod(a,cream,[x+k*.61,1.61,1.58],[x+k*.61,1.61,1.61],.21)
+   }
+   if(j===0)box(ink,x,4.38,-.9,.82,2.09,.81)
+  }else if(cafe){
+   cylinder(0x623d2b,x,.67,.85,.14,.85,.14)
+   cylinder(grain,x,1.12,.85,.96,.15,.96)
+   for(const d of [-1,1]){
+    cylinder(wood,x+d*1.25,.54,.92,.34,.53,.34)
+    a.as('cloth').cylinder(accent,x+d*1.25,.83,.92,.36,.14,.36)
+    cylinder(cream,x+d*.46,1.36,1,.175,.32,.175)
+    cylinder(0x753a1a,x+d*.46,1.53,1,.137,.016,.137)
+   }
+   ball(0xffab4f,x,1.32,1,.22,.16,.23)
+  }else{
+   box(grain,x,.72,1.13,3.02,.85,1.22)
+   for(let k=-2;k<=2;k++)for(let n=0;n<2;n++)bud(a,[0xe85d39,0x88c84e,0xf7bd37][j],x+.51*k,1.28+n*.23,.91+.41*n,.258)
+   for(const z of [.57,1.69])box(wood,x,1.14,z,3.1,.33,.12)
+  }
+ }
+ for(const x of [-1.78,8.78])lantern(a,x,2.02,1.99,.24,level)
+ box(ink,3.5,3.37,2.19,1.91,.92,.17)
+ if(workshop){
+  box(grain,3.48,3.32,2.32,.115,.77,.1,0,0,-.6);box(cream,3.65,3.6,2.34,.57,.26,.14,0,0,-.6)
+ }else if(cafe){
+  cylinder(cream,3.5,3.32,2.44,.27,.43,.27)
+  a.add(new T.TorusGeometry(.139,.045,5,12),cream,3.79,3.35,2.46,1,1,1)
+ }else for(let j=-1;j<=1;j++)bud(a,j?gold:0xe26244,3.5+j*.46,3.38,2.39,.226)
+ if(p.rank>1)for(const x of [.08,6.92])lantern(a,x,2.17,1.98,.213,level)
+ if(p.rank===3)for(const x of [-.06,7.06])a.as('brass').add(new T.ConeGeometry(.257,.61,5),gold,x,4.62,0,1,1,1)
+ return a.done()
+}
+
 export function project(p,material,level=0,painted=false){
  const a=assembly(material,'wood'),{box,ball,cylinder}=a,r=p.rank,c=colours[p.paint]
+ if(wide(p.kind))return hall(a,p,level)
  if(p.border){
   for(let j=-4;j<=4;j++){
    const x=j*.62
@@ -480,7 +551,7 @@ export function villageWorld(g,halo,grains){
    if(!p)continue
    if(!cache.has(key)){
     const design={...p}
-    cache.set(key,p.kind==='home'||p.kind==='bridge'||p.kind==='lamp'?
+    cache.set(key,wide(p.kind)||p.kind==='home'||p.kind==='bridge'||p.kind==='lamp'?
      models(1.54,(level,paint)=>project(design,solid,level,paint),true):project(design,solid))
    }
    const o=plots[i]=add(cache.get(key).clone(),lots[i].x,0,lots[i].z);o.name=key
@@ -527,8 +598,8 @@ export function villageWorld(g,halo,grains){
   }
   veilTree(covers(0,-9,scale*4.1,scale*11))
   for(const [i,o]of plots.entries())if(o){
-   const l=lots[i],tall=s.plots[i].kind==='home'||s.plots[i].kind==='seat'&&s.plots[i].rank===3
-   o.material=tall&&covers(l.x,l.z,3.06,s.plots[i].trim?.[0]==='3'?6.1:4.95)?veil:solid
+   const l=lots[i],hall=wide(s.plots[i].kind),tall=hall||s.plots[i].kind==='home'||s.plots[i].kind==='seat'&&s.plots[i].rank===3
+   o.material=tall&&covers(l.x+(hall?3.5:0),l.z,hall?6.1:3.06,s.plots[i].trim?.[0]==='3'?6.1:4.95)?veil:solid
   }
   for(const r of t.residents){
    const trip=t.neighbours.at(r.id),here=!t.social.away(r.id)
@@ -540,7 +611,7 @@ export function villageWorld(g,halo,grains){
    r.root.visible=fade>0
    r.root.scale.setScalar(Math.max(.01,fade))
    r.position.set(trip.x,.037+(1-fade)*.55,trip.z)
-   if(r.root.visible)r.root.userData.pose(n,trip.moving,distance(r.position,v.pos)<3)
+   if(r.root.visible)r.root.userData.pose(n,trip.moving,distance(r.position,v.pos)<3,false,g.conversation)
    const facing=trip.moving?trip.yaw:distance(r.position,v.pos)<3?Math.atan2(v.pos.x-trip.x,v.pos.z-trip.z):cos(n*.45+r.id)*.63
    const gap=facing-r.root.rotation.y
    r.root.rotation.y+=Math.atan2(sin(gap),cos(gap))*(1-Math.exp(-dt*9))

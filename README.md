@@ -2,15 +2,15 @@
 
 Play as Totoro in a valley that changes with the seasons. Follow paw prints through Sunbell Meadow, play hide-and-seek with Blue and White, and glide home from Dreaming Peak.
 
-🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.9.0](release/0.9.0.md)
+🍃 **[Play on your phone](https://nathanpannn.github.io/Mosslight/)** · [Download the latest release](https://github.com/nathanpannn/Mosslight/releases/latest) · [What’s new in v0.9.1](release/0.9.1.md)
 
 **On Windows**, download the file ending in `win-x64.exe` and double-click it to play. The app keeps your saves and checks for updates at startup. If you played before v0.5.0, you’ll need this one manual update.
 
 **To play offline in a browser**, download [Mosslight.html for desktop](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight.html) or [Mosslight-Mobile.html for touch](https://github.com/nathanpannn/Mosslight/releases/latest/download/Mosslight-Mobile.html). Open the file in a browser with WebGL 2. If your phone shows a document preview, use the play link above.
 
-## New in v0.9.0 · Beyond the Heart Tree
+## New in v0.9.1 · A walk with a friend
 
-After the Guardian blossom, follow the pale roots beneath the library. Bring water, wind, lantern light and echoes back to four sanctuaries in any order. You can also explore the old railway, underground forest, coast and canopy from **Stories → Explore side paths** before finishing the story.
+Open **Stories → Walks** to fish with a neighbour, follow fireflies or sit for a sunset portrait. Friends remember your choices and keep little souvenirs at home. In Woodland Village, choose two neighbouring plots to build a workshop, café or market hall.
 
 ## Your first walk
 

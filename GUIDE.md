@@ -279,3 +279,12 @@ Use the same browser profile and address to keep local progress. Before replacin
 - **The Eternal Valley** opens once all four panels glow. Invite your neighbours or skip the ceremony. Visit the clearing across the ford to build on D5. Replaying the gathering keeps your reward and any home you have already built.
 - **Walks** let you choose which available neighbour to invite. Look for their local clues, from footprints in the snow to paper lanterns at a market stall.
 - **Lantern Run** has themed Daily scenery on the 1st, 8th, 15th and 22nd of each UTC month. Finishing the chapter adds four-colour roadside lanterns. The course, scoring rules and personal ghosts carry over. No minigame score is required for the new chapter.
+
+## 0.9.1 · A walk with a friend
+
+- **Talk to a neighbour.** The six residents each have 48 lines and gestures. They notice the weather, your outfit, story outcomes and new buildings. Ask about a shared walk or visit their cottage to see what they kept.
+- **Take a walk together.** After finishing a resident’s story and inviting them to a cottage, open **Stories → Walks**. Choose from 11 local encounters and seven outings with a friend. You can pause a walk, resume it from the journal or end it early. Friends rest for 90 seconds of play between invitations.
+- **Follow the clues.** Stand still to gather fireflies, echo the kit’s calls, trace the stars or follow winter tracks. After three showers, a windfall can add a berry to your next harvest. Return to the night market catalogue for a snack or a porch pattern.
+- **Bring something home.** Time a catch, mend a locket, approve a wall colour or save a portrait. If you’re missing an ingredient, switch recipes. Your friend brings the dish to your next picnic. The shared diary keeps the last 36 visits and lets you remove cottage prints.
+- **Build across two plots.** Pick the left of two adjoining plots on the same bank. The workshop crafts furniture for shared storage, the café serves meals for two and the market hall uses the regular trader’s stock and prices. Either half opens the same building. Moving, upgrading and dismantling it affect both plots together.
+- **Keep playing locally.** Existing saves, cottage layouts, photos and Lantern Run records carry over. Use the same browser profile and address, or export your save before switching browsers or devices.

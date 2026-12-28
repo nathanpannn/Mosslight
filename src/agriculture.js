@@ -10,7 +10,7 @@ const four=a=>Array.isArray(a)&&a.length===4
 const batch=()=>[0,0,0,0]
 const goods=['Pole upgrade','Rich compost','Lunch basket']
 const prices=[8,12,16]
-const dishes=['Orchard tart','Fish stew','Harvest lunch']
+export const dishes=['Orchard tart','Fish stew','Harvest lunch']
 const effects=['Faster walking','Faster swimming','Faster growing']
 const buffs=['stride','swim','grow']
 const zeros=()=>({beds:[null,null,null,null],harvest:batch(),caught:batch(),crafted:0,buffs:[0,0,0],casts:0,meals:0,yields:0})
@@ -152,7 +152,7 @@ export const agriculture={
    }
    return true
   }
-  return {plant,pick,tick,trade,deliver,cook,active,consume,crop,reel,castAt:now=>{cast=now},menu,
+  return {plant,pick,tick,trade,deliver,cook,active,consume,crop,reel,broad,castAt:now=>{cast=now},menu,
    points:()=>Math.min(12,f.yields+f.meals+f.caught.filter(Boolean).length)+Math.min(10,Math.floor(f.orders/2)),
    targets:()=>[{key:'farm',name:'Kitchen garden',x:2.5,z:-1,r:3},{key:'market',name:'Market',x:-2.6,z:-1,r:2.8},{key:'fish',name:'Fish the brook',x:0,z:6.3}],
    blocksVillage:(x,z)=>Math.abs(x+2.6)<1.46&&Math.abs(z+1)<1.23||Math.abs(x-2.5)<1.06&&Math.abs(z+1)<3.45}

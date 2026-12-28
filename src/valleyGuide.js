@@ -1,4 +1,4 @@
-import {lots} from './lots.js'
+import {lots,owner} from './lots.js'
 import {gate} from './villageMap.js'
 import {selectTime} from './clock.js'
 const choices=['estate','wildlife','town:friends','estate','town:nature','town:fair','events']
@@ -63,7 +63,7 @@ export function valleyGuide(t,s,goals){
   return op==='intro'?intro:intro+day
  }
  function growth({card}){
-  const w=g.farm.wood,plots=t.s.plots,open=plots.filter((p,i)=>!p&&!lots[i].green&&!lots[i].stream).length
+  const w=g.farm.wood,plots=t.s.plots,open=plots.filter((p,i)=>!p&&owner(plots,i)===i&&!lots[i].green&&!lots[i].stream).length
   const upgrades=plots.filter(p=>p&&p.rank<3).map(p=>3*p.rank).sort((a,b)=>a-b)
   const lines=[
    open&&w?'Build a path · 1 wood for 2 growth':'Collect logs or trade a coin for wood in the market',

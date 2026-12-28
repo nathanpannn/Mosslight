@@ -227,11 +227,14 @@ export function makeFarm(g,store,burst=()=>{}){
   }else if(id==='water'){
    b.water=true;announce('Watered   ·   Growing twice as fast',b)
   }else if(id==='pick'){
+   const walks=g.village?.s.walks,amount=walks?.bonus?4:3
+   if(f.fruit[b.crop]+amount>99999||f.seeds[b.crop]>=99999){g.message('Make room for fruit and seeds first.');return false}
+   if(walks?.bonus){walks.bonus=false;g.valley.save()}
    g.village?.skills?.earn('farming',5)
    const other=(b.crop+1)%3,bonus=g.village?.skills?.master('farming')?Math.min(2,99999-f.seeds[other]):0
    if(bonus>0)f.seeds[other]+=bonus
-   f.fruit[b.crop]+=3;f.seeds[b.crop]++;f.picked=true;f.chosen=b.crop;highlight(6+b.crop)
-   announce('+3 '+crops[b.crop].fruit.toLowerCase()+'   ·   +1 seed'+(bonus>0?'   ·   +'+bonus+' '+crops[other].name+' seeds':''),b)
+   f.fruit[b.crop]+=amount;f.seeds[b.crop]++;f.picked=true;f.chosen=b.crop;highlight(6+b.crop)
+   announce('+'+amount+' '+crops[b.crop].fruit.toLowerCase()+'   ·   +1 seed'+(bonus>0?'   ·   +'+bonus+' '+crops[other].name+' seeds':''),b)
    b.crop=-1;b.age=0;b.water=false
    if(f.pin===b)f.pin=null
   }else if(id==='unfence'){

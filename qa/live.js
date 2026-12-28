@@ -137,6 +137,87 @@ async function route(){
   await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
   return
  }
+ if(location.hash==='#streets'){
+  const t=g.village,v=g.valley,s=t.s.walks,w=t.walks
+  const click=id=>{
+   const b=v.dialog.querySelector('[data-act="'+id+'"]:enabled')
+   if(!b)throw Error('No enabled '+id+' in '+v.dialog.innerText.slice(-430))
+   b.click()
+  }
+  const action=id=>click('field/walks:'+id)
+  const shot=async name=>{
+   hold(5);draw();await frame();draw()
+   check('Draw '+name,gl.getError()===gl.NO_ERROR)
+   await send(name+'.jpg',await new Promise(resolve=>stage.toBlob(resolve,'image/jpeg',.88)))
+  }
+  g.mute=true;g.options.quality='high';resize(900,540);stageAt(0,48)
+  for(let i=0;i<6;i++)v.steps[i]=stories[i].length
+  t.enter();g.farm.wood=200;v.bag.fish=5;v.bag.coin=12
+  for(const [i,kind] of [[0,'workshop'],[4,'cafe'],[7,'stall'],[11,'seat']]){
+   v.open('town','plot:'+i);click('town/build:'+i+':'+kind)
+   check(kind+' built',t.s.plots[i]?.kind===kind)
+   if(kind!=='seat'){
+    t.approach(i);hold(2)
+    check('Accessible '+kind,t.near()?.key==='plot:'+i)
+    await shot(kind)
+   }
+  }
+  for(let i=0;i<6;i++){
+   const j=[2,6,12,14,15,16][i]
+   check('Resident '+i,t.build(j,'home')&&t.change(j,'invite',i))
+  }
+  hold(3);draw()
+  v.open('town','plan');check('Both ends owned',v.dialog.querySelectorAll('[data-act="town/plot:0"]').length===2)
+  click('town/plot:0');click('town/bench:0');click('town/bench:0:chair')
+  check('Workbench storage',t.s.furniture?.chair===1)
+  v.open('town','plot:5');click('town/table:4')
+  const guest=[0,1,2,3,4,5].find(i=>!t.social.away(i))
+  click('town/table:4:'+guest+':1');check('Café and kitchen share ingredients',s.meals[guest]===1&&v.bag.fish===4)
+  v.open('town','friend:'+guest);click('town/friend:'+guest+':talk')
+  check('Speak with the cook',s.history[guest].length===1&&!!v.dialog.querySelector('.v-note'))
+  v.open('town','plot:8');click('town/market')
+  check('Market hall links to trade',v.dialog.innerText.includes('Market')||v.dialog.innerText.includes('market'))
+  v.close();v.leave();resize(360,740);g.options.quality='performance'
+  const route=['dye','photo','awning','sketch','pattern:0 pattern:0 pattern:1','photo','pattern:2 pattern:0 pattern:1','photo','pattern:1 pattern:0 pattern:1','pattern:0 pattern:0','photo','cast','choose:2','choose:2','apply:3','choose:1','choose:2','photo']
+  for(const [i,seq] of route.entries()){
+   if(s.offer>=0)w.release()
+   w.tick(91)
+   v.open('field:walks');action('choose:'+i)
+   const who=i===7?guest:[11,13].includes(i)?4:i%6
+   if(s.friend!==who)action('friend:'+who)
+   action('accept')
+   if(i===12)t.s.farmstead.harvest[0]=1
+   for(let step=1;step<=2;step++){
+    if(!w.outside())action('go')
+    else v.close()
+    hold(i===1?105:5);draw()
+    check('Reach '+i+' · '+step,!!w.outside()&&t.social.current.walk&&w.reserved===who)
+    check('Walk action '+i+' · '+step,['walkMeet','field:walks:meet'].includes(v.near()?.key))
+    if(step===2&&[1,7,11,16].includes(i))await shot('stop'+i)
+    v.open('field:walks:meet')
+    if(step===2&&i===17){
+     action('sit');await shot('sunset')
+     check('Pose for sunset print',!!g.walkSeat)
+     v.open('field:walks:meet')
+    }
+    if(step===1)action('share'+({12:':choose:0',13:':choose:1',14:':choose:3',16:':choose:2'}[i]||''))
+    else for(const part of seq.split(' '))action('share'+(part==='photo'?'':':'+part))
+   }
+   if(i===11){
+    check('Interactive meter',v.dialog.querySelector('.v-cast'))
+    await new Promise(resolve=>setTimeout(resolve,1190))
+    action('share:reel')
+   }
+   check('Completed route '+i,s.stage===0&&s.diary[0]?.what===i&&w.reserved===-1)
+   v.close()
+  }
+  v.open('field:walks');action('diary')
+  check('Diary kept all walks',s.diary.length===19&&v.dialog.innerText.includes('Willow Brook'))
+  v.close();t.enter();t.dwelling.enter(15);resize(860,540)
+  await shot('keepsakes')
+  await send('report.json',JSON.stringify(report,null,2));document.title='Mosslight · Finished'
+  return
+ }
  if(location.hash==='#living'){
   const t=g.village,v=g.valley
   g.options.quality='performance';resize(360,740);stageAt(0,48)

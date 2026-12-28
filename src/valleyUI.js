@@ -137,7 +137,8 @@ export function makeValleyUI(g){
   const pic=face>=0?artAt(face):''
   const title=act?.[1]||q.name
   let h=heading(who?who.name+' · '+'Level '+level(who.i):areas[q.area]||'The Living Valley',title)+'<section><div class="scene">'+pic+'<div>'
-  if(i>=0&&v.done(i)&&!act)h+='<p>'+(g.village.sanctuaries.greet(i)||g.village.walks.greeting(i))+'</p>'
+  const chat=i>=0&&v.done(i)&&!act&&!v.step()&&(g.village.sanctuaries.greet(i)||g.village.walks.greeting(i))
+  if(chat)h+='<p>'+chat+'</p>'
   if(i>=0)h+=hearts(i)+'<p class="line">'+people[i].routine[g.mode]+'</p>'
   if(act){
    const [,,line,mode,cost,yieldItems]=act
@@ -149,7 +150,7 @@ export function makeValleyUI(g){
    else if(options[mode])h+='<div class="row">'+options[mode].map((x,j)=>b('choose/'+j,x)).join('')+'</div>'
    else h+=b('begin',puzzles[mode]?'Try the puzzle':mode==='soar'?'Take flight':mode==='fish'?'Cast a line':mode==='meteor'?'Watch the stars':mode==='festival'?'Light the sky':mode==='finish'?'Seal this friendship':mode==='repair'?'Use materials':mode==='grow'?'Plant mint':mode==='harvest'?'Gather leaves':mode==='bathe'?'Offer a warm bath':mode==='gather'?title:'Continue',!!lack)
   }else if(i>=0){
-   h+='<p>'+(v.done(i)?['The lanterns stay lit all night now. Will you have tea?','He unfolds a cloth. Six tiny lanterns are woven into its edge.','The river has its name again. Let’s fly!','Have you tried that ribbon in another colour?','You brought me a star. Now I can go anywhere!','I like it here. The door can stay open.'][i]:people[i].blurb)+'</p>'
+   if(!chat)h+='<p>'+(v.done(i)?['The lanterns stay lit all night now. Will you have tea?','He unfolds a cloth. Six tiny lanterns are woven into its edge.','The river has its name again. Let’s fly!','Have you tried that ribbon in another colour?','You brought me a star. Now I can go anywhere!','I like it here. The door can stay open.'][i]:people[i].blurb)+'</p>'
    if(!v.done(i))h+=b('track/'+i,'Track · '+v.step(i)[1])
   }
   const offer=i>=0&&v.giftOffer(i)
@@ -174,6 +175,8 @@ export function makeValleyUI(g){
   if(key==='castleGate')h+='<p>Ring the bell to board. Follow the gold light to your next stop, then use Tab to return.</p>'
   if(key==='porch')h+='<p>From the brass balcony, you can see the paths running down to the bell in the hills.</p>'
   if(key==='peak'&&s.festival)h+='<p>Every light in the valley has found its way home. Come back to the summit for another festival whenever you like.</p>'
+  if(chat&&g.village.walks.memory(i)&&g.village.neighbours.home(i)>=0&&!g.village.social.away(i))
+   h+=action('cottageVisit/'+i,'Visit cottage')+action('back','Later')
   if(!act&&i===0&&v.done(0))h+=action('goto/market','Visit the market')
   h+=action('book','Stories')
   render(h+'</footer></section>',act?'begin':'enter/'+v.zones[key])
@@ -218,6 +221,11 @@ export function makeValleyUI(g){
     if(val!=='village')g.message(val==='free'?'Free explore · Choose a path to resume':g.journal.guidance().title)
     return
    case 'walkVillage':close();return g.select(7)
+   case 'cottageVisit':{
+    const t=g.village,home=t.neighbours.home(i)
+    if(home>=0&&t.enter()&&t.dwelling.enter(home))close()
+    return
+   }
    case 'village':close();if(g.village.enter())open('town');return
    case 'room':return roomPage(val)
    case 'field':return open('field:'+val)

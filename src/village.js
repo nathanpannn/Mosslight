@@ -18,21 +18,20 @@ import {distance} from './land.js'
 
 import {clearRoom,validStorage} from './cottageFurniture.js'
 import {makeDwelling,validRoom} from './dwelling.js'
-import {lots} from './lots.js'
+import {lots,wide,widePlans,owner,footprintFits,openStreets} from './lots.js'
 import {connectVillage} from './villageMap.js'
 import {validTrim,validCode} from './cottage.js'
 export {lots}
 export const plans={
  home:['Cottage',5,'⌂'],garden:['Wild garden',2,'✿'],pond:['Lily pond',3,'≈'],
  seat:['Picnic bench',2,'☕'],lamp:['Lantern walk',2,'☼'],path:['Stone path',1,'⋯'],
- bridge:['Footbridge',4,'≋']
+ bridge:['Footbridge',4,'≋'],...widePlans
 }
 export const colors=['Rose','Lagoon','Honey','Plum']
 export const ages=['Seedling','Sapling','Young tree','Great boughs','Ancient Heart']
 export const levels=[0,8,24,52,90]
 export const extensions=[agriculture,neighbours,forest,heart,festivals,villageGuide,wildlife,social,events,estate,skills,guardian,journeys,walksFeature,sanctuaries]
 const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
-const fits=(i,kind,s)=>lots[i]&&(!lots[i].green||i===31&&s.sanctuaries?.receipt)&&(kind==='bridge')===lots[i].stream
 const fresh=()=>({claimed:false,plots:Array(35).fill(null),memory:0,clock:0})
 export function validVillage(s){
  if(!s||typeof s!=='object'||typeof s.claimed!=='boolean'||!whole(s.memory,999999)||
@@ -40,7 +39,7 @@ export function validVillage(s){
  const assigned=new Set()
  for(const [i,p] of s.plots.entries()){
   if(p===null)continue
-  if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!fits(i,p.kind,s)||
+  if(!p||typeof p!=='object'||!Object.hasOwn(plans,p.kind)||!footprintFits(s,i,p.kind,i)||wide(p.kind)&&s.plots[i+1]!==null||
    !whole(p.rank,3)||!p.rank||!whole(p.paint,3)||!Number.isInteger(p.guest)||p.guest< -1||p.guest>=people.length)return false
   if(p.front!==undefined&&(!whole(p.front,3)||p.kind!=='home'))return false
   if(p.porch!==undefined&&(!whole(p.porch,3)||!whole(p.offset,6)||p.kind!=='home'))return false
@@ -90,16 +89,17 @@ export function makeVillage(g){
   v.pos.set(0,0,3.5);route.arrived();claim()
   return true
  }
- function blocked(x,z){
+ function blocked(x,z,plots=s.plots){
   if(Math.abs(x)>25.7||Math.abs(z)>18.8)return true
   if(z>5.58&&z<8.42){
    const index=Math.round(x/7)+24
-   if(Math.abs(x-lots[index].x)>1.31||index!==24&&!s.plots[index])return true
+   if(Math.abs(x-lots[index].x)>1.31||index!==24&&!plots[index])return true
   }
   if(Math.hypot(x,z+9)<1.85)return true
   for(const e of town.extras)if(e.blocksVillage?.(x,z))return true
-  for(const [i,p]of s.plots.entries()){
+  for(const [i,p]of plots.entries()){
    if(!p)continue
+   if(wide(p.kind)&&Math.abs(x-lots[i].x-3.5)<6.18&&Math.abs(z-lots[i].z)<2.48)return true
    const a=Math.abs(x-lots[i].x),b=Math.abs(z-lots[i].z)
    if(a>3.4||b>3.4)continue
    if(p.kind==='home'&&a<2.68&&b<2.31||p.kind==='pond'&&Math.hypot(a,b)<2.52||
@@ -108,19 +108,30 @@ export function makeVillage(g){
   return false
  }
  function approach(i){
+  i=owner(s.plots,i)
   const l=lots[i]
-  v.pos.set(l.x,0,l.z+(l.stream?2.64:3.07))
+  v.pos.set(l.x+(wide(s.plots[i]?.kind)?3.5:0),0,l.z+(l.stream?2.64:3.07))
   if(blocked(v.pos.x,v.pos.z))v.pos.set(0,0,3.5)
   g.speed=0;g.heading=Math.PI
  }
+ function canPlace(i,kind,from=-1){
+  if(!Object.hasOwn(plans,kind)||!footprintFits(s,i,kind,from))return false
+  if(!wide(kind)&&!s.plots.some(q=>wide(q?.kind)))return true
+  const next=s.plots.slice()
+  if(from>=0)next[from]=null
+  next[i]={kind}
+  return openStreets(next,blocked)
+ }
  function build(i,kind){
-  if(!Object.hasOwn(plans,kind)||!fits(i,kind,s)||s.plots[i])return false
+  if(!canPlace(i,kind))return false
   const cost=plans[kind][1]
   if(!v.pay({wood:cost}))return false
   s.plots[i]={kind,rank:1,paint:0,guest:-1}
   approach(i);save();return true
  }
  function change(i,act,value){
+  if(!Number.isInteger(i))return false
+  i=owner(s.plots,i)
   const p=s.plots[i]
   if(!p||v.zone==='dwelling')return false
   if(act==='front'&&p.kind==='home'&&whole(value,3)){
@@ -139,12 +150,15 @@ export function makeVillage(g){
   }else if(act==='invite'){
    if(p.kind!=='home'||p.guest!==-1||!whole(value,5)||!v.done(value)||homes().some(q=>q.guest===value))return false
    p.guest=value
-  }else if(act==='release')p.guest=-1
+  }else if(act==='release'){
+   if(p.guest>=0&&p.guest===s.walks.friend)town.walks.release()
+   p.guest=-1
+  }
   else if(act==='move'){
-   if(!fits(value,p.kind,s)||s.plots[value])return false
+   if(i===value||!canPlace(value,p.kind,i))return false
    s.plots[value]=p;s.plots[i]=null;approach(value)
   }else if(act==='clear'){
-   if(p.guest!==-1)return false
+   if(p.guest!==-1||wide(p.kind)&&!v.roomFor({},{wood:plans[p.kind][1]+[0,0,3,9][p.rank]}))return false
    clearRoom(s,p)
    s.plots[i]=null
    if(blocked(v.pos.x,v.pos.z))approach(i)
@@ -153,12 +167,18 @@ export function makeVillage(g){
   save();return true
  }
  function near(){
+  if(town.walks.outside())return {name:town.walks.target().name,key:'walkMeet',x:v.pos.x,z:v.pos.z}
   const door=town.dwelling.doorway(v.pos.x,v.pos.z)
   if(door>=0)return {name:'Enter cottage',key:'enterHome:'+door}
   const p=v.pos,targets=[{x:0,z:-9,name:'Heart Tree',key:'heart',r:4.7}]
   for(const e of town.extras)if(e.targets)targets.push(...e.targets())
   for(const [i,l] of lots.entries()){
-   const q=s.plots[i]
+   const anchor=owner(s.plots,i),q=s.plots[anchor]
+   if(wide(q?.kind)){
+    targets.push({...l,key:'plot:'+anchor,name:plans[q.kind][0],r:4.3})
+    if(i===anchor)targets.push({x:l.x+3.5,z:l.z+2.55,key:'plot:'+i,name:plans[q.kind][0],r:2.8})
+    continue
+   }
    if(!l.green||i===31&&s.sanctuaries.receipt)targets.push({...l,key:'plot:'+i,name:q?plans[q.kind][0]:'Build · '+l.label,r:3.55})
   }
   let win,rank=Infinity
@@ -178,7 +198,7 @@ export function makeVillage(g){
   }
   for(const e of town.extras)e.tick?.(dt)
  }
- Object.assign(town,{age,score,stars,save,enter,claim,route,near,blocked,approach,build,change,tick,list,homes})
+ Object.assign(town,{age,score,stars,save,enter,claim,route,near,blocked,approach,canPlace,build,change,tick,list,homes})
  for(const e of extensions){
   s[e.key]??=e.fresh()
   const feature=e.create(town,s[e.key])

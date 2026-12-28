@@ -46,6 +46,15 @@ export function occupied(layout,x,z){
  return false
 }
 
+export const timberFor=(t,item)=>t.skills?.master('crafting')?Math.max(1,item.wood-2):item.wood
+export function craftForStorage(t,kind){
+ if(!Object.hasOwn(furniture,kind)||t.v.zone!=='village'||!t.list().some(p=>p.kind==='workshop'))return false
+ const stock={...t.s.furniture,[kind]:(t.s.furniture?.[kind]||0)+1}
+ if(!validStorage({...t.s,furniture:stock}))return false
+ if(!t.v.pay({wood:timberFor(t,furniture[kind])}))return false
+ t.s.furniture=stock;t.skills.earn('crafting',6);t.save();return true
+}
+
 export function arrange(t,op,i,value){
  const {g,v,s,dwelling:h}=t
  if(v.zone!=='dwelling'||!h.plot()||!Number.isInteger(i)||!spots[i])return false
@@ -67,7 +76,7 @@ export function arrange(t,op,i,value){
    const total=(s.estate?.loft?.room?.layout?.filter(Boolean).length||0)+Object.values(s.furniture||{}).reduce((a,b)=>a+b,0)+(s.estate?.room?.layout?.filter(Boolean).length||0)+t.list().reduce((n,p)=>n+(p.room?.layout?.filter(Boolean).length||0),0)
    if(total>=9999)return false
    if(op==='craft'){
-    if(!v.pay({wood:t.skills?.master('crafting')?Math.max(1,item.wood-2):item.wood}))return false
+    if(!v.pay({wood:timberFor(t,item)}))return false
     t.skills?.earn('crafting',6)
    }else if(op==='buy'){
     if(!Number.isSafeInteger(g.seeds)||g.seeds<item.seeds)return false

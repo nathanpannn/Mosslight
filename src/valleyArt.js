@@ -293,6 +293,11 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   }
   village.world.visible=distance(g.p,village.world.position)<147
   if(village.world.visible)village.update(dt,camera)
+  if(g.walkSeat&&g.village.walks.outside()){
+   const chair=g.walkSeat
+   hero.root.position.copy(chair)
+   hero.root.rotation.y=Math.atan2(camera.position.x-chair.x,camera.position.z-chair.z)
+  }
   const pose=g.village.pose,u=pose?(time-pose.at)/2:1
   const anim=v.zone==='village'&&u<1&&g.speed<.1
   hero.root.rotation.x=anim&&pose.a==='bow'?Math.sin(Math.PI*u)*.61:0
@@ -315,7 +320,7 @@ export function valleyArt(scene,g,hero,halo,party,grains){
      sophie.visible=v.steps[3]>=5;q.elder.visible=!sophie.visible
     }
     const actor=i===3?(sophie.visible?sophie:q.elder):root
-    if(root.visible)actor.userData.pose(time,false,distance(q,g.p)<4)
+    if(root.visible)actor.userData.pose(time,false,distance(q,g.p)<4,false,g.conversation)
    }
   }
   for(const [i,o]of structures.entries())o.visible=!v.buildings[i].felled
@@ -350,8 +355,8 @@ export function valleyArt(scene,g,hero,halo,party,grains){
    if(n.visible){n.position.copy(v.rings[j]);n.material.color.set(j===v.ring?0xffcc33:0xffead4)}
   }
   const celebrating=s.festival&&g.mode===2
-  for(const n of guests){
-   n.visible=celebrating
+  for(const [i,n] of guests.entries()){
+   n.visible=celebrating&&g.village.walks.reserved!==i
    if(!celebrating)continue
    n.position.y=t.floor(n.position.x,n.position.z)
    n.rotation.y=Math.atan2(g.p.x-n.position.x,g.p.z-n.position.z)
@@ -410,11 +415,12 @@ export function valleyArt(scene,g,hero,halo,party,grains){
   for(const p of Object.values(v.points)){
    if(p.area!==zone||!p.root)continue
    if(p.key==='howl'||p.key==='calcifer'){
+    p.root.visible=g.village.walks.reserved!==v.peopleKeys.indexOf(p.key)
     p.root.position.set(p.x,.035,p.z)
     const turn=Math.atan2(v.pos.x-p.x,v.pos.z-p.z)
     // The hearth stays planted. Keep the flame's face tilted toward the room.
     p.root.rotation.y=p.key==='calcifer'?Math.sin(turn)*.49:turn
-    p.root.userData.pose(time,false,distance(p,v.pos)<4,true)
+    p.root.userData.pose(time,false,distance(p,v.pos)<4,true,g.conversation)
    }
    if(p.key==='patient')p.root.visible=v.steps[0]<7
   }

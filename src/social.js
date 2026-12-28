@@ -21,7 +21,8 @@ export const social={key:'social',fresh,valid,create(t,s){
  const departed=new Map()
  const away=j=>!!current?.ids.includes(j)&&(current.walk||!(s.shared===current.round&&(v.zone==='village'||v.zone==='dwelling')))
  const atHome=j=>away(j)?0:Math.min(1,Math.max(0,(g.time-(departed.get(j)??-5))*1.31))
- const fireside=()=>g.mode===2&&v.done(4)&&v.done(5)
+ const resting=()=>t.s.walks?.delay>0?t.s.walks.diary?.[0]?.who:-1
+ const fireside=()=>g.mode===2&&v.done(4)&&v.done(5)&&!(resting()>=4)
  const level=k=>k===16?s.hearth:s.bonds[k]
  const recall=['Remember chasing that last ripple?','That pressed flower is still in my book.','I kept the ribbon from our parcel.','We should bring that picnic blanket again.','The smoke smelled of apples.','I still hear the rain on that roof.','That last marshmallow did get a little crispy.']
  const sites=meetings.map(([name,x,z],i)=>i===6?v.points.castleGate:spot(t,x,z,'social:meet',name,2.55))
@@ -29,9 +30,9 @@ export const social={key:'social',fresh,valid,create(t,s){
  let current=null,last=-1
  function tick(){
   const now=round(),i=fireside()?6:g.rain>.22?5:g.mode===2?4:now%4
-  const available=i===6?[4,5]:[0,1,2,3].filter(j=>v.done(j))
+  const available=i===6?[4,5]:[0,1,2,3].filter(j=>v.done(j)&&j!==resting())
   const reserved=t.walks?.reserved??-1,walk=reserved>=0?t.walks.target():null
-  const code=walk?-10-reserved*4-t.s.walks.stage:now*100+i*10+available.length
+  const code=walk?[reserved,t.s.walks.stage,walk.x,walk.z].join('/'):[now,i,...available].join(':')
   if(last!==code){
    if(!walk&&!current?.walk&&current&&distance(g.p,current.at)<6&&!v.zone&&now===current.round)return
    last=code
@@ -54,8 +55,9 @@ export const social={key:'social',fresh,valid,create(t,s){
   if(!current)return
   const {ids,at}=current
   ids.forEach((j,k)=>{
+   if(current.walk&&j>=4)return // castle residents use separate outdoor figures
    const q=v.points[v.peopleKeys[j]],a=t.s.wildlife.time*.52+k*Math.PI
-   const x=at.x+(k?1.21:-1.21)+Math.cos(a)*.31,z=at.z+Math.sin(a)*.54
+   const x=at.x+(current.walk?-1.88:k?1.21:-1.21)+Math.cos(a)*.24,z=at.z+Math.sin(a)*.4
    q.outing=true
    if(current.i===6){
     if(j===5){q.x=-5.95;q.z=-4.1;q.y=0}

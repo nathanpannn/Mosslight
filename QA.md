@@ -365,3 +365,9 @@ Use `#homes` to build a furnished village home, change the frontage and garden e
 Use `#seasons` on the QA build for eight playable rooms and the gathering. This route exercises the Guardian link, muted input, portrait and landscape rendering, the train, a removable photo, Lantern Run return, ceremony replay, the D5 plot, the original ending and two successive exits. The mobile village route uses the Visit and Exit controls to reach the coastal shell trail.
 
 The transfer tests run all 24 sanctuary orders from a saved blossom with no chapter record. They reload inside each puzzle, reload before and after the gathering, reject early completion, recover a missed glide and check the expedition timer across detours. The pacing route continues from a newly earned blossom through both spring channels and a brook walk. During manual review, check for a visible pulse at each bell while muted and compare seasonal settings on return.
+
+## 0.9.1 · Neighbours and streets
+
+- Run `npm test` for dialogue eligibility and rotation, all 18 routes across reloads, partial puzzle saves, the legacy walk format, ingredient and reward limits, and moving and refunding two-plot projects. The surface test covers all 120 combinations of project, paint and rank.
+- Run the browser review at `qa/runtime.html#streets` after `node build.mjs --qa`. This builds all three halls, uses both halves and their services, invites all six residents, plays every route through the Walks menu, checks both approaches and captures the cottage keepsakes. Keep the tab active for the timed fishing action.
+- Repeat `#living`, `#homes` and `#seasons` for the shower, room, minigame interruption and chapter checks. Run `node qa/pacing.mjs` for progression on foot.

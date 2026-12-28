@@ -152,6 +152,23 @@ export function dwellingArt(g,grains,halo){
   a.cylinder(walnut,0,.547,0,.098,.057,.098)
   const lamp=a.done();lamp.position.x=(i-2)*.41;shelf.add(lamp);return lamp
  })
+ // The shelf and wall hooks follow the resident, independent of editable furniture.
+ const catchArt=assembly()
+ catchArt.box(oak,0,0,0,1.61,.082,.5)
+ catchArt.cylinder(0x7cbfb9,-.47,.17,0,.28,.26,.12)
+ catchArt.cylinder(0xeddba5,-.47,.281,0,.288,.04,.288)
+ catchArt.box(0x795132,.28,.4,0,.88,.72,.071)
+ catchArt.box(0xffecd1,.28,.4,.052,.78,.62,.05)
+ catchArt.ball(0x468aa8,.35,.4,.087,.22,.111,.025)
+ catchArt.add(new T.ConeGeometry(.135,.21,3),0x468aa8,.115,.4,.087,1,1,.3,0,0,-Math.PI/2)
+ catchArt.ball(0x26374a,.47,.43,.11,.026,.026,.012)
+ const catchShelf=catchArt.done();catchShelf.position.set(-2.49,2.28,-4.59);world.add(catchShelf)
+ const lock=assembly()
+ lock.ball(brass,0,0,0,.22,.258,.062)
+ lock.ball(0x388483,0,0,.045,.159,.184,.04)
+ lock.add(new T.TorusGeometry(.069,.016,6,14,4.89),brass,0,0,.09,1,1,1)
+ for(let j=0;j<19;j++)lock.ball(brass,.16*Math.sin(j*.33),.23+.34*(1-Math.cos(j*.33)),0,.034,.046,.032)
+ const locket=lock.done();locket.position.set(2.54,2.45,-4.42);world.add(locket)
  const furnishings=furnishingArt(world,g,mat,halo)
  let current='',mesh
  function update(dt,camera){
@@ -164,6 +181,9 @@ export function dwellingArt(g,grains,halo){
   }
   mat.userData.update({options:{season:1,quality:g.options.quality},mode:g.mode,twilight:g.twilight,rain:0,wet:0})
   picture.visible=h.plot()?.guest>=0&&!!g.village.walks?.memory(h.plot().guest)
+  const memories=g.village.s.walks.souvenirs[h.plot()?.guest]||0
+  catchShelf.visible=!!(memories&1<<11)
+  locket.visible=!!(memories&1<<13)
   const src=g.village.s.walks?.prints?.[h.plot()?.guest]
   if(src!==source){
    source=src;photo.visible=false

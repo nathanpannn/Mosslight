@@ -1,4 +1,4 @@
-import {lots} from './lots.js'
+import {lots,owner} from './lots.js'
 
 // Stable keys keep tutorial progress independent of the order of the lessons.
 const lessons=[
@@ -49,7 +49,7 @@ export const villageGuide={key:'guide',fresh,valid,create(t,d){
   const touch=!!g.stick,use=touch?'tap Visit':'press E',open=touch?'tap Village':'press U'
   const plots=s.plots
   function lot(blue){
-   const l=lots.find(l=>l.i===(blue?23:16)&&!plots[l.i])||lots.find(l=>!l.green&&l.stream===blue&&!plots[l.i])
+   const l=lots.find(l=>l.i===(blue?23:16)&&owner(plots,l.i)===l.i&&!plots[l.i])||lots.find(l=>!l.green&&l.stream===blue&&owner(plots,l.i)===l.i&&!plots[l.i])
    return l?['plot:'+l.i,'Open plot '+l.label]:['plan','Manage plots']
   }
   function manage(i){return i===-1?['plan','Open Plan']:['plot:'+i,'Manage '+lots[i].label]}

@@ -181,7 +181,8 @@ export const events={key:'events',fresh,valid,create(t,s){
    const u=g.time,i=index(),elapsed=u-changed,done=stage()===3
    const q=target()||(done&&[2,5,6].includes(i)&&elapsed<8?path()[i===5?0:2]:null)
    const prevPoint=path()[stage()-1],progress=Math.min(1,Math.max(0,elapsed/3.4))
-   root.visible=!!q&&distance(g.p,q)<([4,7,5].includes(i)?200:85)
+   const walk=t.walks?.reserved>=0&&t.walks.target()
+   root.visible=!!q&&(!walk||distance(q,walk)>6)&&distance(g.p,q)<([4,7,5].includes(i)?200:85)
    trail.forEach((p,j)=>{
     p.visible=root.visible&&!!stage()&&!done
     if(!p.visible)return

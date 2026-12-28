@@ -556,3 +556,158 @@ test('Missed bells reset the echo only, with no dependency on audio or game seas
  for(const j of [2,0,1]){h.moveTo(j);assert.ok(h.use(j))}
  assert.equal(t.s.sanctuaries.panels,8)
 })
+
+import {lines,facts} from '../src/dialogue.js'
+import {walks,walksFeature} from '../src/walks.js'
+import {validVillage,plans} from '../src/village.js'
+import {lotName,owner} from '../src/lots.js'
+import {craftForStorage,furniture,timberFor} from '../src/cottageFurniture.js'
+
+function neighbourhood(raw=storage(),who=0){
+ const g=boot(raw),t=g.village,v=g.valley
+ initCalendar(g);g.farm.wood=100;v.steps[who]=stories[who].length
+ assert.ok(t.build(0,'home')&&t.change(0,'invite',who))
+ return t
+}
+test('Six distinct speakers, 48 stable lines each, last six rotate across reload and required instructions win',()=>{
+ assert.equal(new Set(lines.flat().map(x=>x.id)).size,288)
+ assert.equal(new Set(lines.flat().map(x=>x.text)).size,288)
+ for(const [i,set] of lines.entries()){
+  assert.deepEqual(['place','friendship','story','change','clothing','greeting'].map(key=>set.filter(x=>x.topic===key).length),[12,10,8,8,6,4])
+  assert.ok(set.every(x=>x.text&&x.speaker===i&&x.requires&&x.cooldown>=6))
+  const raw=storage(),t=neighbourhood(raw,i),{v,g,s}=t
+  const recent=[]
+  for(let j=0;j<22;j++){
+   const line=(j===21?boot(raw).village:t).walks.greeting(i)
+   assert.ok(line&&!recent.slice(-6).includes(line),line);recent.push(line)
+  }
+  g.rain=.6;g.wardrobe.equipped.hat='leaf'
+  assert.ok(facts(t,i).has('rain')&&facts(t,i).has('hat'))
+  v.state.active=(i+1)%6
+  assert.equal(t.walks.greeting(i),'');assert.ok(!t.walks.offer(0))
+  v.state.active=-1
+  assert.ok(t.walks.offer(11));assert.match(t.walks.greeting(i),/ripple/)
+  s.walks.memory[i]=0;s.walks.follow=1<<i
+  assert.match(t.walks.greeting(i),/brook/i);assert.equal(boot(raw).village.s.walks.follow,0)
+ }
+})
+function waypoints(t,k,n=-1){
+ const w=t.walks
+ assert.ok(w.offer(k)&&w.accept()&&t.v.go(w.target()),'arrival '+k)
+ if(k===1){assert.ok(!w.share());w.tick(2)}
+ assert.ok(w.share('choose',n)&&t.v.go(w.target()),'second '+k)
+}
+test('Every two-stop outing resumes with its response, completes once and persists a diary entry',()=>{
+ for(const [k,walk] of walks.entries()){
+  const raw=storage(),t=neighbourhood(raw,k%6)
+  waypoints(t,k,({12:0,13:1,14:3,16:2})[k]??-1)
+  const g=boot(raw),u=g.village,v=g.valley,w=u.walks,s=u.s.walks
+  assert.equal(s.stage,2,walk[0]);assert.equal(s.choice,t.s.walks.choice)
+  assert.ok(v.go(w.target()));w.tick(2)
+  v.bag.fish=1;v.bag.coin=5
+  let done
+  const seq=({4:[0,0,1],6:[2,0,1],8:[1,0,1],9:[0,0]})[k]
+  if(seq){
+   if(k!==9){assert.ok(!w.share('pattern',1-seq[0]));assert.equal(s.step,0)}
+   for(const j of seq)done=w.share('pattern',j)
+  }else if(k===11){
+   assert.ok(w.share('cast',-1,0)&&!w.share('reel',-1,300))
+   assert.ok(w.share('cast',-1,340));done=w.share('reel',-1,1540)
+   assert.equal(u.s.farmstead.casts,1)
+  }else if(k===12){
+   assert.ok(!w.share('choose',0));done=w.share('choose',1);assert.equal(s.meals[0],1)
+  }else if(k===14){
+   assert.ok(u.change(0,'move',5));assert.ok(!w.share('apply',1))
+   done=w.share('apply',3);assert.deepEqual(u.s.plots[5].room.style,[3,0,0])
+  }else if([13,15,16].includes(k)){
+   assert.ok(!w.share('choose',0));done=w.share('choose',k===15?1:2)
+  }else if(k===2){done=w.share('awning');assert.equal(v.bag.coin,3)}
+  else done=w.share(k===0?'dye':k===3?'sketch':'photo')
+  assert.ok(done,walk[0]);assert.ok(!w.share());assert.equal(s.visits,1)
+  assert.equal(w.reserved,-1);assert.equal(s.delay,90)
+  assert.equal(boot(raw).village.s.walks.diary[0].what,k)
+  assert.ok(parseSave(exportSave(g)))
+ }
+})
+test('Leaving, changing story and moving out cannot spend a reward twice or lose a resident',()=>{
+ const t=neighbourhood(),{v,s}=t,w=t.walks
+ waypoints(t,0);v.bag.cloth=999999
+ assert.ok(!w.share('dye'));assert.equal(s.walks.seen,0)
+ v.state.active=1;t.social.tick();assert.equal(w.reserved,-1);assert.ok(!w.share())
+ v.state.active=-1;t.social.tick();assert.ok(t.social.current.walk)
+ assert.ok(t.change(0,'release'));assert.equal(w.reserved,-1)
+ assert.equal(s.walks.stage,0);assert.equal(s.walks.diary.length,0)
+ assert.equal(walksFeature.valid({...s.walks,history:[['bogus']]}),false)
+ assert.equal(walksFeature.valid({...s.walks,diary:[{who:0,what:99}]}),false)
+})
+test('Three rain cycles unlock just one extra berry, even if storage is full on the first try',()=>{
+ const raw=storage(),t=neighbourhood(raw),{g,s}=t
+ for(let j=0;j<3;j++){g.rain=.7;t.walks.tick(1);g.rain=0;t.walks.tick(1);t.walks.release()}
+ assert.equal(s.walks.rains,3)
+ t.walks.tick(91);waypoints(t,5);assert.ok(t.walks.share());assert.ok(s.walks.bonus)
+ const f=g.farm
+ g.p.set(1,1,0);g.grounded=true
+ f.beds.push({x:1,z:0,crop:0,age:32})
+ f.fruit[0]=99996;assert.ok(!f.act('pick')&&s.walks.bonus)
+ f.fruit[0]=0;assert.ok(f.act('pick'));assert.equal(f.fruit[0],4)
+ assert.ok(!boot(raw).village.s.walks.bonus)
+})
+test('Every legal paired frontage preserves both access lanes, rejects overlap and refunds exactly once',()=>{
+ const raw=storage(),t=neighbourhood(raw),{g,s}=t
+ assert.ok(t.enter())
+ for(const kind of ['workshop','cafe','stall']){
+  for(let i=0;i<35;i++){
+   const fits=[1,4,5,7,8,11,12,14,15,18,19,28,29,32,33].includes(i)
+   assert.equal(t.canPlace(i,kind),fits,kind+' '+i)
+   if(!fits)continue
+   const before=g.farm.wood
+   assert.ok(t.build(i,kind));assert.equal(owner(s.plots,i+1),i);assert.match(lotName(i,kind),/ \+ /)
+   assert.equal(g.farm.wood,before-plans[kind][1]);assert.ok(!t.build(i+1,'home'))
+   assert.ok(t.change(i+1,'upgrade')&&t.change(i,'upgrade'))
+   assert.equal(boot(raw).village.s.plots[i].rank,3)
+   const bad=structuredClone(s);bad.plots[i+1]=bad.plots[0];assert.ok(!validVillage(bad))
+   const end=i===1?4:1
+   assert.ok(t.change(i+1,'move',end));assert.equal(s.plots[i],null)
+   assert.ok(t.change(end+1,'clear')&&!t.change(end,'clear'));assert.equal(g.farm.wood,before)
+  }
+ }
+})
+test('Workshop and café use the shared stock, prices and buffs. A picnic consumes the prepared meal once',()=>{
+ const raw=storage(),t=neighbourhood(raw),{s,g,v}=t,w=t.walks
+ assert.ok(t.enter()&&t.build(1,'workshop')&&t.build(4,'cafe')&&t.build(7,'seat'))
+ const before=g.farm.wood,cost=timberFor(t,furniture.chair)
+ assert.ok(craftForStorage(t,'chair'));assert.equal(g.farm.wood,before-cost)
+ assert.equal(boot(raw).village.s.furniture.chair,1)
+ v.bag.fish=2;assert.ok(w.serve(0,1));assert.ok(!w.serve(0,1));assert.equal(v.bag.fish,1)
+ v.leave();waypoints(t,7)
+ assert.equal(w.target().lot,7)
+ assert.ok(w.share());assert.equal(s.walks.meals[0],-1);assert.match(w.memory(0),/fish stew/)
+ assert.equal(s.walks.picnicLot,7)
+})
+
+test('An active legacy meeting migrates without losing the print, earned discoveries or next stop',()=>{
+ const raw=storage(),t=neighbourhood(raw),key='mosslight.valley.v1'
+ const old=JSON.parse(raw.getItem(key))
+ old.village.walks={seen:3,visits:4,delay:0,friend:0,offer:6,stage:2,wet:false,
+  lines:[34,0,0,0,0,0],memory:[1,-1,-1,-1,-1,-1],prints:['data:image/jpeg;base64,/9j/AA==',null,null,null,null,null]}
+ raw.setItem(key,JSON.stringify(old))
+ const u=boot(raw).village,w=u.walks
+ assert.equal(u.s.walks.lines[0],34);assert.equal(u.s.walks.prints[0],old.village.walks.prints[0])
+ assert.equal(u.s.walks.stage,2);assert.ok(u.v.go(w.target()))
+ assert.ok(w.share('pattern',2));assert.equal(boot(raw).village.s.walks.step,1)
+ assert.ok(w.share('pattern',0)&&w.share('pattern',1))
+ assert.equal(u.s.walks.seen,67);assert.equal(u.s.walks.visits,5)
+ assert.equal(u.social.away(0),false);assert.equal(t.s.walks.visits,0)
+})
+test('Room colour and a night-market purchase both wait for approval and leave other finishes intact',()=>{
+ const t=neighbourhood(),p=t.s.plots[0]
+ p.room={style:[3,1,2]};p.trim='213'
+ waypoints(t,14,2);assert.ok(t.walks.share('keep'));assert.deepEqual(p.room.style,[3,1,2])
+ t.walks.tick(91);waypoints(t,2)
+ t.v.bag.coin=1;assert.ok(!t.walks.share('awning'));assert.equal(t.s.walks.market,0)
+ assert.ok(t.walks.share('catalogue'));t.v.bag.coin=5
+ const ctx={row:()=>'',card:()=>'',primary:()=>'',btn:()=>'',button:()=>''}
+ for(let j=0;j<2;j++)t.walks.page(ctx,'buy','awning')
+ assert.equal(t.v.bag.coin,3);assert.equal(p.trim,'213')
+ t.walks.page(ctx,'trim','0','0');assert.equal(p.trim,'223')
+})

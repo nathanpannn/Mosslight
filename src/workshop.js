@@ -1,4 +1,4 @@
-import {arrange,spots,furniture,placement,centre,footprint,previewLayout,applyLayout} from './cottageFurniture.js'
+import {timberFor,arrange,spots,furniture,placement,centre,footprint,previewLayout,applyLayout} from './cottageFurniture.js'
 
 export function workshop(t,{render,heading,btn}){
  const {v,s,g,dwelling:h}=t
@@ -70,7 +70,7 @@ export function workshop(t,{render,heading,btn}){
   }).join('')
   const map='<svg aria-label="Furniture footprints and central path" viewBox="-6.55 -5.4 13.1 10.8" style="width:100%;height:124px"><rect x="-6.5" y="-5.4" width="13" height="10.8" fill="#e4d8af"/><rect x="-.8" y="-5.4" width="1.6" height="10.8" fill="#fff8df"/>'+plan+'</svg>'
   const labels=Object.entries(furniture).map(([key,item])=>button('item:'+key,item.name+(s.furniture?.[key]?' · '+s.furniture[key]:''),false,choice===key)).join('')
-  const timber=t.skills?.master('crafting')?Math.max(1,item.wood-2):item.wood
+  const timber=timberFor(t,item)
   const payment=choice===piece?.kind?'Already here. Choose another spot to add a second one.':
    stored?button('place','Place from storage · '+stored,false,true):
    button('craft','Craft & place · '+timber+' wood',g.farm.wood<timber,true)+button('buy','Buy & place · '+item.seeds+' spirit seeds',g.seeds<item.seeds)

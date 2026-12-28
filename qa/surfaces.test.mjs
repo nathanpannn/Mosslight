@@ -10,7 +10,7 @@ import {leafPattern,leafSprayMap} from '../src/foliage.js'
 import {surfaceTexture} from '../src/places.js'
 import {models,modelLevel,detailPass,registerMaps,updateMaps,sideFor} from '../src/detail.js'
 
-test('Check each merged range on 84 plot designs, including repaints and moves',()=>{
+test('Check each merged range on 120 plot designs, including repaints and moves',()=>{
  const mat=joinery(null),tags=mat.userData.finishes
  assert.throws(()=>assembly(mat),/default finish/)
  const expected={rim:'stone',pond:'water',fountain:'water',pad:'matte',petal:'matte',
@@ -20,7 +20,7 @@ test('Check each merged range on 84 plot designs, including repaints and moves',
  for(const kind of Object.keys(plans))for(let rank=1;rank<=3;rank++)for(let paint=0;paint<4;paint++){
   const mesh=project({kind,rank,paint,trim:['111','222','333'][rank-1],guest:0},mat)
   const {parts}=mesh.geometry.userData
-  const required={pond:['rim','pond','pad','petal'],garden:['planter','soil','stem','leaf','petal'],
+  const required={workshop:['collar','cloth'],cafe:['collar','cloth'],stall:['collar','cloth'],pond:['rim','pond','pad','petal'],garden:['planter','soil','stem','leaf','petal'],
    bridge:['rail','cap'],lamp:['paver','collar','petal'],path:['paver','petal'],
    seat:rank===3?['dish','parasol']:[],home:rank===2?['awning']:rank===3?['flowers']:[]}
   for(const name of required[kind])assert.ok(parts.some(p=>p.name===name),kind+'/'+name)
@@ -40,7 +40,7 @@ test('Check each merged range on 84 plot designs, including repaints and moves',
   }
   count++
  }
- assert.equal(count,84)
+ assert.equal(count,120)
 })
 
 test('All texels reachable and wrap in both directions, including non-powers of two',()=>{

@@ -1,4 +1,7 @@
 import {lots,plans,levels,colors,ages} from './village.js'
+import {wide,owner,footprintFits,lotName} from './lots.js'
+import {furniture,craftForStorage,timberFor} from './cottageFurniture.js'
+import {dishes} from './agriculture.js'
 import {designer} from './cottage.js'
 import {people} from './stories.js'
 
@@ -23,34 +26,38 @@ export function villageMenu(g,{render,heading,close,action}){
  function map(from=-1){
   let html='<div class="v-map">'
   for(const l of lots){
-   const p=s.plots[l.i],kind=p?.kind,water=l.stream
+   const anchor=owner(s.plots,l.i),p=s.plots[anchor],kind=p?.kind,water=l.stream
    const reserved=l.green&&!(l.i===31&&s.sanctuaries.receipt)
-   const act=reserved?'heart':from>=0?'move:'+from+':'+l.i:'plot:'+l.i
-   const icon=reserved?l.i===10?'♣':l.i===24?'≋':'·':p?plans[kind][2]:water?'≈':'+'
-   const text=reserved?'':p?plans[kind][0]:l.label
-   html+=btn(act,'<strong>'+icon+'</strong><small>'+text+'</small>',from>=0&&(reserved||p||water!==lots[from].stream),
-    (water?'river ':'')+(p?'occupied ':'')+(p?.guest>=0?'lived':''))
+   const act=reserved?'heart':from>=0?'move:'+from+':'+l.i:'plot:'+anchor
+   const icon=anchor!==l.i?'↤':reserved?l.i===10?'♣':l.i===24?'≋':'·':p?plans[kind][2]:water?'≈':'+'
+   const text=anchor!==l.i?'with '+lots[anchor].label:reserved?'':p?plans[kind][0]:l.label
+   html+=btn(act,'<strong>'+icon+'</strong><small>'+text+'</small>',from>=0&&(l.i===from||!footprintFits(s,l.i,s.plots[from].kind,from)),
+    (wide(kind)?'joined ':'')+(water?'river ':'')+(p?'occupied ':'')+(p?.guest>=0?'lived':''))
   }
   return html+'</div>'
  }
  function plan(from=-1){
-  show(from<0?'Your village':'Choose a new plot', (from<0?t.guide.banner(ctx):'')+'<p>'+(from>=0?'Select an empty plot of the same type.':!t.list().length?
+  show(from<0?'Your village':'Choose a new plot', (from<0?t.guide.banner(ctx):'')+'<p>'+(from>=0?wide(s.plots[from].kind)?'Select the left end of a free pair. Both tiles move together.':'Select an empty plot of the same type.':!t.list().length?
    'Start with a cottage. Pick a green + to build, or a blue square for a bridge.':
    'Pick a plot to build, improve or move it. The central lane and stone ford stay open.')+'</p>'+map(from)+
    (from<0&&t.homes().length?card('Request round '+(t.neighbours.day()+1),t.neighbours.today(),row(btn('friends','See requests'))):'')+
    '<p>Need timber? Chop trees in the valley and collect the logs. Wood is shared with your farm.</p>')
  }
  function plot(i){
+  i=owner(s.plots,i)
   const l=lots[i],p=s.plots[i],wood=g.farm.wood
   if(!p){
    const picks=Object.entries(plans).filter(([k])=>(k==='bridge')===l.stream)
-   show('Plot '+l.label,'<p>Building uses your timber. Dismantling returns it in full.</p><div class="v-recipes">'+picks.map(([k,[label,n,icon]])=>btn('build:'+i+':'+k,
-    '<strong>'+icon+'</strong>'+label+' · '+n+' wood',wood<n)).join('')+'</div>'+row(btn('go:'+i,'Visit plot'),btn('plan','Back to plan')))
+   show('Plot '+l.label,'<p>Building uses your timber. Dismantling returns it in full. Workshops, cafés and market halls extend one tile to the right. Choose two adjoining lots on the same bank, clear of the central lane.</p><div class="v-recipes">'+picks.map(([k,[label,n,icon]])=>btn('build:'+i+':'+k,
+    '<strong>'+icon+'</strong>'+label+' · '+n+' wood'+(wide(k)?'<small>'+ (footprintFits(s,i,k)?lotName(i,k):'Needs a free pair')+'</small>':''),wood<n||!footprintFits(s,i,k))).join('')+'</div>'+row(btn('go:'+i,'Visit plot'),btn('plan','Back to plan')))
    return
   }
   const n=3*p.rank,level=p.rank===3?'Fully upgraded':n+' wood to upgrade'
-  let html=(p.kind==='bridge'?'':card('Plot edge','The main path stays clear.',row(...['Open','Hedge','Fence','Curved path'].map((name,j)=>btn('border:'+i+':'+j,name,(p.border||0)===j)))))+card(plans[p.kind][0]+' · '+l.label,'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
+  let html=(wide(p.kind)||p.kind==='bridge'?'':card('Plot edge','The main path stays clear.',row(...['Open','Hedge','Fence','Curved path'].map((name,j)=>btn('border:'+i+':'+j,name,(p.border||0)===j)))))+card(plans[p.kind][0]+' · '+lotName(i,p.kind),'Level '+p.rank+' of 3 · '+level+' · '+colors[p.paint],
    row(primary('upgrade:'+i,'Upgrade',p.rank===3||wood<n),p.kind==='home'?primary('decorate:'+i,'Decorate'):'',btn('paint:'+i,'Recolour'),btn('go:'+i,'Visit'),btn('relocate:'+i,'Move'),btn('remove:'+i,'Dismantle',p.guest>=0)))
+  if(p.kind==='workshop')html=card('Workshop','Craft into shared storage. Place the piece in any cottage or at your homestead.',row(primary('bench:'+i,'Use the workbench'),btn('market','Tools & upgrades')))+html
+  if(p.kind==='stall')html=card('Open market hall','Sell your harvest, fill local orders or browse today’s cart.',row(primary('market','Trade at the counter')))+html
+  if(p.kind==='cafe')html=card('Village café','Invite a resident to share your meal. The café uses your kitchen ingredients and boosts.',row(primary('table:'+i,'Choose a guest'),btn('kitchen','Eat alone')))+html
   if(p.kind==='home'){
    html=card('Walk inside','Walk straight through the front door or enter here. Use Room inside for finishes and furniture.',row(primary('enterHome:'+i,'Enter cottage')))+html
    html+=card('Cottage frontage','Keep the doorway open. Services use the same kitchen, market and furniture stock.',
@@ -74,6 +81,7 @@ export function villageMenu(g,{render,heading,close,action}){
  }
  function run(id){
   const [op,a,b,c]=id.split(':'),i=Number(a)
+  if(op==='walkMeet')return v.open('field:walks:meet')
   if(op==='walk'||op==='leave'||op==='go'||op==='tree'){
    close()
    if(op==='leave')v.leave()
@@ -88,13 +96,26 @@ export function villageMenu(g,{render,heading,close,action}){
    if(t.dwelling.enter(i))close()
    return
   }
+  if(op==='bench'&&s.plots[i]?.kind==='workshop'){
+   if(b)t.notice=craftForStorage(t,b)?furniture[b].name+' added to storage.':'Check timber and storage space.'
+   return show('Workshop · '+lotName(i,'workshop'),'<div class="v-recipes">'+Object.entries(furniture).map(([kind,item])=>{
+    const cost=timberFor(t,item)
+    return btn('bench:'+i+':'+kind,item.name+' · '+cost+' wood<small>Stored × '+(s.furniture?.[kind]||0)+'</small>',cost>g.farm.wood)
+   }).join('')+'</div>'+row(btn('plot:'+i,'Back to building')))
+  }
+  if(op==='table'&&s.plots[i]?.kind==='cafe'){
+   if(c!==undefined)t.notice=t.walks.serve(+b,+c,i)?people[+b].name+' will bring '+dishes[+c].toLowerCase()+' to your next picnic.':'Check the ingredients, active boosts and guest availability.'
+   const guests=people.filter(q=>t.neighbours.home(q.i)>=0&&v.done(q.i))
+   return show('Café · '+lotName(i,'cafe'),card('Lunch for two','Each dish costs one ingredient and grants the usual kitchen boost. Guests on an outing will be back later.',row(btn('kitchen','Check pantry'),btn('plot:'+i,'Back')))+
+    (guests.map(q=>card(q.name,t.neighbours.info(q.i),row(...dishes.map((name,k)=>btn('table:'+i+':'+q.i+':'+k,name+' · '+['fruit','fish','crop'][k],!!s.farmstead.buffs[k]||t.social.away(q.i)||!!v.step()))))).join('')||'<p>Invite a friend to live in a cottage first.</p>'))
+  }
   if(op==='heart')return heart()
   if(op==='plot')return plot(i)
   if(op==='relocate')return plan(i)
-  if(op==='remove')return show('Dismantle '+lots[i].label+'?',card(plans[s.plots[i].kind][0],'All timber will be returned. Cottage furniture goes into shared storage.',row(btn('plot:'+i,'Cancel'),primary('clear:'+i,'Dismantle'))))
+  if(op==='remove')return show('Dismantle '+lotName(i,s.plots[i].kind)+'?',card(plans[s.plots[i].kind][0],'All timber will be returned. Cottage furniture goes into shared storage.',row(btn('plot:'+i,'Cancel'),primary('clear:'+i,'Dismantle'))))
   if(op==='build'){
    if(t.build(i,b)){close();return}
-   t.notice='You need more wood for that project.'
+   t.notice=t.canPlace(i,b)?'You need more wood for that project.':'Keep both plots and every doorway clear.';return plot(i)
   }
   if(['invite','paint','upgrade','release','clear','move'].includes(op)){
    if(!t.change(i,op,Number(b)))t.notice='That change is unavailable.'
